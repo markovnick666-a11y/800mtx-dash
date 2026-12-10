@@ -142,9 +142,9 @@
   .row2 { display:grid; grid-template-columns:1fr 1fr; gap:6px 10px; }
   .ride { position:relative; }
   .wm { position:absolute; left:0; right:0; top:50%; transform:translateY(-35%) rotate(-8deg); text-align:center; font-size:clamp(22px,calc(8.5 * var(--vh)),44px); font-weight:600; letter-spacing:3px; color:var(--text); opacity:.035; pointer-events:none; white-space:nowrap; }
-  .ride > *:not(.wm) { position:relative; }
+  .ride > *:not(.wm):not(.motobg) { position:relative; }
   /* Мотоцикл на фоне Trip A: уезжает при движении, возвращается на стоянке */
-  #motoCv { position:absolute; z-index:0; pointer-events:none; right:0; top:40%; width:76%; height:auto; aspect-ratio:400/246; opacity:.7; }
+  #motoCv { position:absolute; z-index:0; pointer-events:none; right:2px; top:4px; width:64%; height:auto; aspect-ratio:400/246; opacity:.7; }
   #app.port #motoCv { top:10px; right:8px; width:44%; }
   html.light #motoCv { opacity:1; }
   #app.port .wm { display:none; }
@@ -222,6 +222,7 @@
   .maprow button { height:clamp(32px,calc(10.5 * var(--vh)),42px); padding:0 4px; font-family:inherit; font-size:clamp(11px,calc(3.9 * var(--vh)),14px); font-weight:500; letter-spacing:.2px; border-radius:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .maprow .gm { color:var(--accent); border-color:var(--accent); }
   #app.port .maprow button { height:38px; font-size:13px; }
+  #setBtn { font-size:clamp(14px,calc(4.6 * var(--vh)),17px); font-weight:500; letter-spacing:1px; border-radius:12px; text-transform:uppercase; }
   #menuBtn:active { transform:scale(.98); opacity:.85; }
   /* Меню: все действия в одном месте */
   .sheet.menu { width:min(880px,100%); padding:12px 14px; }
@@ -255,9 +256,9 @@
   /* Портрет */
   #app.port #toast, #app.port #banner { left:5%; right:5%; width:auto; }
   #app.port .main { display:flex; flex-direction:column; gap:6px; overflow:hidden; }
-  #app.port .top { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
-  #app.port .top > .chip { font-size:12px; padding:0 5px; gap:4px; letter-spacing:0; min-width:0; }
-  #app.port .top > #fuelChip, #app.port .top > #sunChip { grid-column:span 2; }
+  #app.port .top > .chip { font-size:12px; padding:0 7px; gap:4px; letter-spacing:.2px; }
+  #app.port #setBtn span { display:none; }
+  #app.port #setBtn { font-size:24px; }
   #app.port .top > #clock { text-align:center; }
   #app.port .top > #svcChip { font-size:11px; }
   #app.port .col { overflow:hidden; }
@@ -326,7 +327,7 @@
   <!-- Пробег -->
   <div class="col">
     <div class="panel ride">
-      <canvas id="motoCv" class="wm" width="400" height="246"></canvas>
+      <canvas id="motoCv" class="motobg" width="400" height="246"></canvas>
       <div>
         <div class="lbl">Trip A</div>
         <div class="bigval" id="tripA">0.0<small>KM</small></div>
@@ -386,7 +387,7 @@
 
 <div class="bottom">
   <button id="menuBtn" onclick="openMenu()">☰ Меню</button>
-  <div></div>
+  <button id="setBtn" onclick="openSettings()">⚙<span> Настройки</span></button>
 </div>
 <button id="lockBtn">🔒 Держи 1,5 с — разблокировать</button>
 <!-- служебные элементы (старые кнопки и датчик перегрузок) — скрыты, чтобы не ломать логику -->
@@ -1833,7 +1834,7 @@ function motoInit() {
   gl.clearColor(0, 0, 0, 0);
   const v = document.createElement('video');
   v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.preload = 'auto'; v.src = 'moto.mp4';
-  v.className = 'wm'; v.style.cssText = 'position:absolute;left:0;bottom:0;width:2px;height:2px;opacity:0.01;pointer-events:none;';
+  v.className = 'motobg'; v.style.cssText = 'position:absolute;left:0;bottom:0;width:2px;height:2px;opacity:0.01;pointer-events:none;';
   c.parentNode.appendChild(v);                      // видео вне страницы браузер ставит на паузу — держим его крошечным внутри блока
   Object.assign(MOTO, { v, gl, tex });
   v.addEventListener('loadeddata', () => { MOTO.ok = true; motoDraw(); });
@@ -1920,7 +1921,6 @@ function openMenu() {
     <h4>Ещё</h4><div class="mgrid">
       ${mItem('🔧', 'ТО', 'openService()')}
       ${mItem('🏆', 'Ачивки', 'openAch()')}
-      ${mItem('⚙', 'Настройки', 'openSettings()')}
     </div>`);
   $('sheet').classList.add('menu');
 }
