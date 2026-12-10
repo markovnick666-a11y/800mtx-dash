@@ -1,9 +1,9 @@
 // Офлайн-режим. Свои файлы: сначала сеть, без сети — кэш.
 // Куски карты (OpenStreetMap) и библиотека карты: сначала кэш — меньше трафика и батареи, знакомые места видны без связи.
-const CACHE = 'dash-1796896504';
+const CACHE = 'dash-1796896653';
 const TILES = 'tiles-v1';
 const MAX_TILES = 1500;
-const FILES = ['./', './index.html', './intro.mp4', './intro.jpg', './moto.mp4', './bike_rear.webp', './bike_side.webp', './start_bg.webp', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png',
+const FILES = ['./', './index.html', './intro2.mp4', './intro2.jpg', './moto.mp4', './bike_rear.webp', './bike_side.webp', './start_bg.webp', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png',
   './fonts/oswald-latin-wght-normal.woff2', './fonts/oswald-latin-ext-wght-normal.woff2', './fonts/oswald-cyrillic-wght-normal.woff2',
   './fonts/inter-latin-wght-normal.woff2', './fonts/inter-latin-ext-wght-normal.woff2', './fonts/inter-cyrillic-wght-normal.woff2', './fonts/plus-jakarta-sans-latin-wght-normal.woff2', './fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2',
   './lib/maplibre-gl.js', './lib/maplibre-gl.css', './lib/pmtiles.js', './lib/basemaps.js',
@@ -34,7 +34,7 @@ self.addEventListener('fetch', e => {
     }));
     return;
   }
-  if (u.origin === location.origin && /\/(intro|moto)\.mp4$/.test(u.pathname)) { e.respondWith(introVideo(e.request, './' + u.pathname.split('/').pop())); return; }
+  if (u.origin === location.origin && /\/(intro2|moto)\.mp4$/.test(u.pathname)) { e.respondWith(introVideo(e.request, './' + u.pathname.split('/').pop())); return; }
   if (u.origin !== location.origin) return;           // погода, поиск, маршруты — всегда из сети
   e.respondWith(
     fetch(e.request).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; })
@@ -45,7 +45,7 @@ self.addEventListener('fetch', e => {
 // Заставка: из кэша; Safari просит видео кусками (Range) — отдаём 206 из сохранённого файла
 async function introVideo(req, name) {
   name = name || './intro.mp4';
-  let full = await caches.match(name);
+  let full = await (await caches.open(CACHE)).match(name);   // только из текущей версии, без старых копий
   if (!full) { try { const r = await fetch(name); if (r.ok) { (await caches.open(CACHE)).put(name, r.clone()); full = r; } else return r; } catch (e) { return new Response('', { status: 404 }); } }
   const buf = await full.arrayBuffer(), size = buf.byteLength;
   const m = /bytes=(\d*)-(\d*)/.exec(req.headers.get('range') || '');
