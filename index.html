@@ -167,6 +167,7 @@
   #mini .leaflet-control-attribution { font-size:8px; background:rgba(0,0,0,.45); color:#999; padding:0 3px; }
   #mini .leaflet-control-attribution a { color:#999; }
   .mmmsg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:8px; font-size:11px; color:var(--muted); pointer-events:none; }
+  .mmbtn, .mmsrc, .mmmsg, .mmroute, .mapoff { -webkit-transform:translateZ(0); transform:translateZ(0); }
   .mmbtn { position:absolute; z-index:500; width:30px; height:30px; padding:0; font-size:18px; line-height:1; background:var(--panel); opacity:.92; }
   .mmsrc { position:absolute; z-index:500; left:6px; bottom:6px; font-size:10px; color:var(--muted); background:var(--panel); padding:1px 6px; border-radius:6px; opacity:.85; pointer-events:none; }
   #mini .maplibregl-ctrl-attrib { font-size:8px; }
@@ -213,6 +214,10 @@
   /* Нижняя строка */
   .bottom { display:grid; grid-template-columns:minmax(0,2.12fr) minmax(0,1fr); gap:6px; }
   #menuBtn { background:var(--accent); border-color:var(--accent); color:var(--onAccent,#001a17); font-size:clamp(15px,calc(5.2 * var(--vh)),19px); font-weight:600; letter-spacing:2px; border-radius:12px; }
+  .maprow { flex:none; display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+  .maprow button { height:clamp(32px,calc(10.5 * var(--vh)),42px); padding:0 4px; font-family:inherit; font-size:clamp(11px,calc(3.9 * var(--vh)),14px); font-weight:500; letter-spacing:.2px; border-radius:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .maprow .gm { color:var(--accent); border-color:var(--accent); }
+  #app.port .maprow button { height:38px; font-size:13px; }
   #menuBtn:active { transform:scale(.98); opacity:.85; }
   /* Меню: все действия в одном месте */
   .sheet.menu { width:min(880px,100%); padding:12px 14px; }
@@ -343,7 +348,11 @@
       <div class="mmsrc" id="miniSrc"></div>
       <div class="mapoff" id="mapOff">🗺 Карта выключена — экономим батарею и трафик<button onclick="toggleMap(true)">Включить карту</button><button onclick="findFuel()">⛽ Ближайшие заправки</button><button onclick="openOffline()">🗺 Офлайн-карты</button></div>
     </div>
-
+    <div class="maprow">
+      <button onclick="openRoute()">🧭 Маршрут</button>
+      <button onclick="findFuel()">⛽ АЗС</button>
+      <button class="gm" onclick="openGMaps()">Google ↗</button>
+    </div>
   </div>
 
   <!-- Наклон + погода -->
@@ -1419,7 +1428,7 @@ applyFont();
   v.addEventListener('ended', end); v.addEventListener('error', () => setTimeout(end, 900));
   sp.addEventListener('click', end);
   const p = v.play(); if (p && p.catch) p.catch(() => setTimeout(end, 1100));   // режим энергосбережения: без автоплея — показываем кадр-логотип
-  setTimeout(end, 3200);
+  setTimeout(end, 7500);
 })();
 
 /* ====== Топливо ====== */
