@@ -143,6 +143,10 @@
   .ride { position:relative; }
   .wm { position:absolute; left:0; right:0; top:50%; transform:translateY(-35%) rotate(-8deg); text-align:center; font-size:clamp(22px,calc(8.5 * var(--vh)),44px); font-weight:600; letter-spacing:3px; color:var(--text); opacity:.035; pointer-events:none; white-space:nowrap; }
   .ride > *:not(.wm) { position:relative; }
+  /* Мотоцикл на фоне Trip A: уезжает при движении, возвращается на стоянке */
+  #motoCv { position:absolute; z-index:0; pointer-events:none; right:0; top:40%; width:76%; height:auto; aspect-ratio:400/246; opacity:.7; }
+  #app.port #motoCv { top:10px; right:8px; width:44%; }
+  html.light #motoCv { opacity:1; }
   #app.port .wm { display:none; }
   .achgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:6px; margin-top:6px; }
   .ach { border:1px solid var(--border); border-radius:10px; padding:7px 9px; background:var(--panel); }
@@ -313,7 +317,7 @@
   <div class="chip fuel" id="fuelChip" onclick="openFuel()">⛽ —</div>
   <div class="chip sunwarn" id="sunChip" style="display:none"></div>
   <div class="chip" id="svcChip" onclick="openService()">🔧 ТО —</div>
-  <div class="chip hold" id="camChip">■ Камера</div>
+  <div class="chip hold" id="camChip" style="display:none !important">■ Камера</div>
   <div class="chip" id="gpsChip"><span class="dot" id="gpsDot"></span>GPS</div>
   <button class="chip" id="sosBtn" onclick="sos()">SOS</button>
 </div>
@@ -322,6 +326,7 @@
   <!-- Пробег -->
   <div class="col">
     <div class="panel ride">
+      <canvas id="motoCv" class="wm" width="400" height="246"></canvas>
       <div>
         <div class="lbl">Trip A</div>
         <div class="bigval" id="tripA">0.0<small>KM</small></div>
@@ -566,7 +571,7 @@ function pruneTracks(keep) {
   });
 }
 function startRide(now) {
-  S.ride = { id:now, start:now, lastMove:now, km:0, moving:0, maxV:0, maxL:0, maxR:0 };
+  S.ride = { id:now, start:now, lastMove:now, km:0, moving:0, maxV:0, maxL:0, maxR:0, turns:{ n:0, l:0, r:0, d30:0, d40:0 } };
   S.maxL = 0; S.maxR = 0; track = []; trackSavedAt = 0; if (miniLine) miniLine.setLatLngs([]);
   toast('▶ Поездка началась', 1200);
   const h = new Date(now).getHours();
@@ -595,7 +600,7 @@ function endRide() {
   const marks = S.marks.filter(m => m.t >= r.start && m.t <= end + RIDE_IDLE).length;
   if (r.km >= 0.3) {
     S.rides.push({ id:r.id, start:r.start, end, km:+r.km.toFixed(2), moving:Math.round(r.moving), maxV:Math.round(r.maxV),
-      maxL:Math.round(r.maxL), maxR:Math.round(r.maxR), marks, trk:!DEMO && track.length > 1 });
+      maxL:Math.round(r.maxL), maxR:Math.round(r.maxR), turns:r.turns || null, marks, trk:!DEMO && track.length > 1 });
     if (S.rides.length > 200) S.rides.shift();
     pruneTracks(40);
   } else { try { localStorage.removeItem(trkKey(r.id)); } catch(e) {} }
@@ -906,6 +911,39 @@ async function deletePack(id) {
 
 /* ====== Ближайшие заправки (OpenStreetMap / Overpass) ====== */
 let fuelList = [];
+async function fetchFuel(lat, lon) {
+  const q = `[out:json][timeout:20];nwr["amenity"="fuel"](around:20000,${lat.toFixed(5)},${lon.toFixed(5)});out center 60;`;
+  const servers = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+  for (const u of servers) {
+    try {
+      const r = await fetch(u, { method:'POST', body:'data=' + encodeURIComponent(q), headers:{ 'Content-Type':'application/x-www-form-urlencoded' } });
+      const t = await r.json();
+      if (t && Array.isArray(t.elements)) return t.elements.map(e => {
+        const la = e.lat || (e.center && e.center.lat), lo = e.lon || (e.center && e.center.lon), tg = e.tags || {};
+        return { lat:la, lon:lo, name:tg.name || tg.brand || tg.operator || 'АЗС', d:hav(lat, lon, la, lo) };
+      }).filter(x => x.lat).sort((a, b) => a.d - b.d).slice(0, 8);
+    } catch (e) {}
+  }
+  return null;
+}
+// Запас хода меньше 100 км — сами показываем ближайшие АЗС на карте (нужен интернет)
+let autoFuel = { pts:[], at:0, lat:null, lon:null, busy:false };
+async function autoFuelCheck() {
+  const s = fuelStats();
+  if (s.range === null || s.range >= 100) { if (autoFuel.pts.length) { autoFuel.pts = []; if (Date.now() > fuelViewUntil) { fuelPts = []; refreshOverlays(true); } } return; }
+  if (!cur || autoFuel.busy || !navigator.onLine) return;
+  const moved = autoFuel.lat === null ? 99 : hav(autoFuel.lat, autoFuel.lon, cur.lat, cur.lon);
+  if (Date.now() - autoFuel.at < 10 * 60000 && moved < 5) return;
+  autoFuel.busy = true;
+  const list = await fetchFuel(cur.lat, cur.lon);
+  autoFuel.busy = false; autoFuel.at = Date.now(); autoFuel.lat = cur.lat; autoFuel.lon = cur.lon;
+  if (!list || !list.length) return;
+  const first = !autoFuel.pts.length;
+  autoFuel.pts = list.slice(0, 5).map(f => [f.lon, f.lat]);
+  if (Date.now() > fuelViewUntil) { fuelPts = autoFuel.pts; refreshOverlays(true); }
+  if (first) toast(`⛽ Запас ${fmtInt(s.range)} км · ближайшая АЗС ${list[0].d < 10 ? list[0].d.toFixed(1) : Math.round(list[0].d)} км`, 4000);
+}
+setInterval(autoFuelCheck, 30000); setTimeout(autoFuelCheck, 8000);
 async function findFuel() {
   if (!cur) { toast('Жду GPS…', 1500); return; }
   toast('Ищу заправки…', 1500);
@@ -934,7 +972,7 @@ async function findFuel() {
     const lo = near.map(x => x[0]), la = near.map(x => x[1]);
     miniMap.fitBounds([[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]], { padding:28, maxZoom:16, animate:false });
     fuelViewUntil = Date.now() + 25000;
-    setTimeout(() => { fuelPts = []; refreshOverlays(true); miniLastT = 0; if (cur) updateMini(cur.lat, cur.lon, true); }, 25000);
+    setTimeout(() => { fuelPts = autoFuel.pts.slice(); refreshOverlays(true); miniLastT = 0; if (cur) updateMini(cur.lat, cur.lon, true); }, 25000);
   }
   showModal(`<h3>⛽ Ближайшие заправки</h3>
     <p>По прямой от тебя, данные OpenStreetMap. Значки видны на мини-карте 25 секунд.</p>
@@ -1064,7 +1102,7 @@ function fmtAch(key, val) {
 function openAch() {
   checkAch(true);
   const v = achValues(); const got = ACH.filter(a => S.ach[a[0]]).length;
-  const rec = `<p>Рекорды: наклон <b style="color:var(--strong)">${Math.round(v.lean)}°</b> · скорость <b style="color:var(--strong)">${Math.round(v.v)} км/ч</b> · торможение <b style="color:var(--strong)">${v.brk.toFixed(2)} G</b> · высота <b style="color:var(--strong)">${Math.round(v.ele)} м</b> · лучшая поездка <b style="color:var(--strong)">${fmtInt(v.ride)} км</b></p>`;
+  const rec = `<p>Рекорды: наклон <b style="color:var(--strong)">${Math.round(v.lean)}°</b> · скорость <b style="color:var(--strong)">${Math.round(v.v)} км/ч</b> · торможение <b style="color:var(--strong)">${v.brk.toFixed(2)} G</b> · высота <b style="color:var(--strong)">${Math.round(v.ele)} м</b> · лучшая поездка <b style="color:var(--strong)">${fmtInt(v.ride)} км</b><br>Поворотов всего <b style="color:var(--strong)">${fmtInt((S.stat.turns || {}).n || 0)}</b> · с наклоном ≥30° <b style="color:var(--strong)">${fmtInt((S.stat.turns || {}).d30 || 0)}</b> · ≥40° <b style="color:var(--strong)">${fmtInt((S.stat.turns || {}).d40 || 0)}</b></p>`;
   showModal(`<h3>🏆 Ачивки · ${got} из ${ACH.length}</h3>${rec}
     <div class="achgrid">${ACH.map(a => { const on = !!S.ach[a[0]]; const pct = Math.min(100, v[a[4]] / a[5] * 100);
       return `<div class="ach ${on ? 'on' : 'lock'}"><b>${a[1]} ${a[2]}</b><small>${a[3]}${on ? ' · ' + new Date(S.ach[a[0]]).toLocaleDateString('ru-RU') : ' · ' + fmtAch(a[4], v[a[4]])}</small>${on ? '' : `<div class="pb"><i style="width:${pct.toFixed(0)}%"></i></div>`}</div>`; }).join('')}</div>
@@ -1122,6 +1160,7 @@ async function openReport(id) {
     <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px">
       ${cell('Дистанция', fmt1(r.km) + ' км')}${cell('В движении', hm(r.moving))}${cell('Всего', hm(st.total / 1000))}${cell('Средняя', Math.round(avg) + ' км/ч')}
       ${cell('Макс', Math.round(r.maxV) + ' км/ч')}${cell('Наклон L / R', Math.round(r.maxL) + '° / ' + Math.round(r.maxR) + '°')}${cell('Высота', st.eMin !== null ? st.eMin + '–' + st.eMax + ' м' : '—')}${cell('Набор', st.eMin !== null ? '+' + Math.round(st.climb) + ' м' : '—')}
+      ${cell('Повороты', turnsTxt(r.turns))}${cell('Наклон ≥30°', r.turns ? (r.turns.d30 || 0) + ' раз' : '—')}${cell('Наклон ≥40°', r.turns ? (r.turns.d40 || 0) + ' раз' : '—')}${cell('Поворотов на 10 км', r.turns && r.km > 0.5 ? (r.turns.n / r.km * 10).toFixed(1) : '—')}
     </div>
     <div class="lbl">Скорость, км/ч</div>${chartSvg(pts, 4, 'var(--accent)', false)}
     <div class="lbl" style="margin-top:8px">Высота, м</div>${chartSvg(pts, 2, '#ffb300', true)}
@@ -1247,6 +1286,7 @@ function onMotion(e) {
   if (v > 3) {
     latG = v * (yaw * Math.PI / 180) / 9.81;
     lean = Math.atan(latG) * 180 / Math.PI * (S.set.flip ? -1 : 1);
+    countTurn(lean, v * 3.6);
     if (v > 5 && Math.abs(lean) < 65) {
       if (lean < 0 && -lean > S.maxL) { S.maxL = -lean; save(); }
       if (lean > 0 && lean > S.maxR) { S.maxR = lean; save(); }
@@ -1286,6 +1326,21 @@ function arc(fromDeg, toDeg) {
   const [x1,y1] = pt(fromDeg), [x2,y2] = pt(toDeg);
   return `M${x1.toFixed(1)} ${y1.toFixed(1)} A50 50 0 0 ${toDeg > fromDeg ? 1 : 0} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
 }
+/* Счётчик поворотов: поворот = наклон больше 15°, закончился, когда наклон вернулся ниже 8° */
+let turnPeak = 0, turnSide = 0;
+function countTurn(ln, kmh) {
+  const a = Math.abs(ln);
+  if (kmh < 15 || a > 65) { turnPeak = 0; return; }
+  if (a >= 15) { if (a > turnPeak) { turnPeak = a; turnSide = ln < 0 ? -1 : 1; } return; }
+  if (a < 8 && turnPeak >= 15) {
+    const add = (o) => { if (!o) return; o.n = (o.n || 0) + 1; o[turnSide < 0 ? 'l' : 'r'] = (o[turnSide < 0 ? 'l' : 'r'] || 0) + 1;
+      if (turnPeak >= 30) o.d30 = (o.d30 || 0) + 1; if (turnPeak >= 40) o.d40 = (o.d40 || 0) + 1; };
+    if (S.ride) { S.ride.turns = S.ride.turns || {}; add(S.ride.turns); }
+    S.stat.turns = S.stat.turns || {}; add(S.stat.turns);
+    turnPeak = 0;
+  }
+}
+function turnsTxt(t) { return t && t.n ? `${t.n} (L ${t.l || 0} / R ${t.r || 0})` : '—'; }
 function renderLeanMax() {
   $('maxL').innerText = Math.round(S.maxL) + '°';
   $('maxR').innerText = Math.round(S.maxR) + '°';
@@ -1499,6 +1554,7 @@ function undoFuel() { if (S.fuel.length && confirm('Удалить послед�
 function svcLeft() { return S.svcAt === null ? null : S.svcAt + S.set.interval - odo(); }
 function renderService() {
   const left = svcLeft(), c = $('svcChip');
+  c.style.display = (left !== null && left <= 500) ? '' : 'none';     // плашка нужна только перед ТО
   if (left === null) { c.innerText = '🔧 ТО —'; c.className = 'chip'; return; }
   if (left < 0) { c.innerText = `🔧 ТО −${fmtInt(-left)} км`; c.className = 'chip bad'; }
   else { c.innerText = `🔧 ТО ${fmtInt(left)} км`; c.className = 'chip' + (left <= 500 ? ' warn' : ''); }
@@ -1572,6 +1628,7 @@ function openSettings() {
         <option value="jakarta" ${S.set.font==='jakarta'?'selected':''}>Plus Jakarta Sans</option>
       </select></div>
     <div class="field">Заставка при запуске <input type="checkbox" id="cSplash" ${S.set.splash!==false?'checked':''}></div>
+    <div class="field">Мотоцикл в блоке Trip <input type="checkbox" id="cMoto" ${S.set.moto!==false?'checked':''}></div>
     <div class="field">Дизайн
       <select id="cFx" style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px">
         <option value="0" ${!S.set.fx?'selected':''}>Простой (экономный)</option>
@@ -1603,7 +1660,7 @@ function saveSettings() {
   const av = parseFloat($('cAvg').value); if (av > 0) S.set.avgDef = av;
   const wk = parseFloat($('cWarn').value); if (wk >= 0) S.set.fuelWarnKm = wk;
   S.set.fx = $('cFx').value === '1';
-  S.set.font = $('cFont').value; S.set.splash = $('cSplash').checked; applyFont();
+  S.set.font = $('cFont').value; S.set.splash = $('cSplash').checked; S.set.moto = $('cMoto').checked; motoApplySetting(); applyFont();
   const o = parseFloat($('cOdo').value); if (o > 0) S.odoOffset = o - S.odoKm;
   S.set.night = $('cNight').value; S.set.theme = $('cTheme').value; renderSun();
   S.set.flip = $('cFlip').checked;
@@ -1693,6 +1750,7 @@ function startDemo() {
     latG = Math.tan(lean * Math.PI / 180);
     if (lean < 0 && -lean > S.maxL) S.maxL = -lean;
     if (lean > 0 && lean > S.maxR) S.maxR = lean;
+    countTurn(lean, v);
     rideUpdate({ lat, lon, ele:300 + dist * 40, v, dKm:d, dt:STEP * SCALE, good:true, now:Date.now() + Math.round(t * SCALE * 1000) });
     $('gpsDot').className = 'dot ok'; gpsTxt.innerText = `±${Math.round(cur.acc)}M`;
     const left = Math.max(0, Math.ceil(DUR - t));
@@ -1751,6 +1809,87 @@ holdable($('camChip'), 700, () => {
   toast(S.rec ? '● Запись отмечена' : '■ Запись остановлена');
 }, () => toast('Держи, чтобы отметить старт/стоп записи', 1300));
 setInterval(renderCam, 1000);
+
+/* ====== Мотоцикл на фоне Trip A ======
+   moto.mp4: верх кадра — цвет, низ — маска прозрачности. Кадры 0–94: уезжает (в конце пусто), 95–166: приезжает и встаёт.
+   На стоянке держим последний кадр «приезжает». */
+const MOTO = { v:null, gl:null, tex:null, target:0, playing:false, moving:false, since:0, ok:false, used:false, seekWait:false };
+const MOTO_A = 95 / 24, MOTO_END = 167 / 24, MOTO_HOME = MOTO_END - 0.03;
+function motoInit() {
+  const c = $('motoCv'); if (!c || MOTO.v) return;
+  let gl = null; try { gl = c.getContext('webgl', { alpha:true, premultipliedAlpha:true, antialias:false, preserveDrawingBuffer:true }); } catch (e) {}
+  if (!gl) { c.style.display = 'none'; return; }
+  const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); return x; };
+  const pr = gl.createProgram();
+  gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p; varying vec2 u; void main(){ u = vec2((p.x+1.)*.5, (1.-p.y)*.5); gl_Position = vec4(p,0.,1.); }'));
+  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, 'precision mediump float; varying vec2 u; uniform sampler2D t; void main(){ vec3 c = texture2D(t, vec2(u.x, u.y*.5)).rgb; float a = texture2D(t, vec2(u.x, .5+u.y*.5)).r; gl_FragColor = vec4(c*step(.02,a), a); }'));
+  gl.linkProgram(pr); gl.useProgram(pr);
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+  [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.clearColor(0, 0, 0, 0);
+  const v = document.createElement('video');
+  v.muted = true; v.defaultMuted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.preload = 'auto'; v.src = 'moto.mp4';
+  v.className = 'wm'; v.style.cssText = 'position:absolute;left:0;bottom:0;width:2px;height:2px;opacity:0.01;pointer-events:none;';
+  c.parentNode.appendChild(v);                      // видео вне страницы браузер ставит на паузу — держим его крошечным внутри блока
+  Object.assign(MOTO, { v, gl, tex });
+  v.addEventListener('loadeddata', () => { MOTO.ok = true; motoDraw(); });
+  v.addEventListener('seeked', () => { MOTO.seekWait = false; motoDraw(); });
+  // iPhone не показывает кадр, пока видео ни разу не запускалось: коротко запускаем и сразу ставим на паузу
+  v.addEventListener('loadedmetadata', () => { if (!MOTO.used) v.currentTime = MOTO_HOME; });
+  const p = v.play(); if (p && p.then) p.then(() => { if (!MOTO.used) { v.pause(); v.currentTime = MOTO_HOME; } }).catch(() => {});
+}
+function motoDraw() {
+  const { v, gl } = MOTO; if (!gl || v.readyState < 2) return;
+  try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); } catch (e) { return; }
+  gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+function motoLoop() {
+  const v = MOTO.v; if (!MOTO.playing) return;
+  motoDraw();
+  if (!MOTO.seekWait && v.currentTime >= MOTO.target - 0.03) {
+    v.pause(); MOTO.playing = false; MOTO.seekWait = true; v.currentTime = MOTO.target;   // держим конечный кадр
+    return;
+  }
+  requestAnimationFrame(motoLoop);
+}
+function motoGo(moving) {
+  const v = MOTO.v; if (!v || !MOTO.ok) return;
+  MOTO.used = true;
+  const t = v.currentTime;
+  let start;
+  if (moving) {                                   // уезжает
+    if (t < MOTO_A && t >= MOTO_A - 0.1) return;  // уже уехал
+    start = t < MOTO_A - 0.1 && MOTO.playing ? t : 0;
+    MOTO.target = MOTO_A - 0.04;
+  } else {                                        // приезжает и встаёт
+    if (t >= MOTO_HOME - 0.05) return;            // уже стоит
+    start = t >= MOTO_A ? t : MOTO_A + 0.01;
+    MOTO.target = MOTO_HOME;
+  }
+  MOTO.seekWait = true; v.currentTime = start;
+  const p = v.play(); if (p && p.catch) p.catch(() => {});
+  if (!MOTO.playing) { MOTO.playing = true; requestAnimationFrame(motoLoop); }
+}
+function motoApplySetting() {
+  const c = $('motoCv'); if (!c) return;
+  c.style.display = S.set.moto === false ? 'none' : '';
+  if (S.set.moto !== false) motoInit();
+}
+setInterval(() => {
+  if (!MOTO.v || S.set.moto === false) return;
+  const fresh = DEMO || (Date.now() - lastFixT < 8000);
+  const kmh = fresh ? speedMs * 3.6 : 0, now = Date.now();
+  const want = MOTO.moving ? kmh >= 3 : kmh >= 8;              // гистерезис, чтобы не дёргался на светофорах
+  if (want !== MOTO.moving) {
+    if (!MOTO.since) MOTO.since = now;
+    if (now - MOTO.since >= (want ? 1500 : 4000)) { MOTO.moving = want; MOTO.since = 0; motoGo(want); }
+  } else MOTO.since = 0;
+}, 500);
+motoApplySetting();
 
 /* ====== Блокировка экрана ====== */
 let locked = false;
