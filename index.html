@@ -1510,7 +1510,7 @@ applyFont();
   v.addEventListener('ended', end); v.addEventListener('error', () => setTimeout(end, 900));
   sp.addEventListener('click', end);
   const p = v.play(); if (p && p.catch) p.catch(() => setTimeout(end, 1100));   // режим энергосбережения: без автоплея — показываем кадр-логотип
-  setTimeout(end, 13000);
+  setTimeout(end, 8000);
 })();
 
 /* ====== Топливо ====== */
