@@ -187,7 +187,9 @@
 
   .lean { flex:1 1 0; display:flex; flex-direction:column; justify-content:space-between; gap:4px; }
   .leanrow { flex:1 1 0; min-height:0; display:flex; align-items:center; justify-content:center; gap:10px; }
-  .lean .leanrow svg { width:auto; height:100%; max-height:64px; max-width:55%; flex:0 1 auto; }
+  .leanpic { flex:0 1 auto; height:100%; max-height:120px; aspect-ratio:1/1; display:flex; align-items:flex-end; justify-content:center; position:relative; }
+  .leanpic::after { content:''; position:absolute; left:15%; right:15%; bottom:0; height:2px; background:var(--track); border-radius:2px; }
+  #leanImg { height:92%; width:auto; transform-origin:50% 98%; transition:transform .25s linear; will-change:transform; }
   .lean #leanVal { font-size:clamp(20px,calc(8 * var(--vh)),32px); }
   .pbtns { display:flex; gap:6px; flex:none; }
   .pbtns > button { flex:1 1 0; min-width:0; height:clamp(26px,calc(8.4 * var(--vh)),32px); padding:0 4px; font-size:clamp(12px,calc(4.3 * var(--vh)),15px); border-radius:10px; white-space:nowrap; }
@@ -219,6 +221,13 @@
   .maprow .gm { color:var(--accent); border-color:var(--accent); }
   #app.port .maprow button { height:38px; font-size:13px; }
   #setBtn { font-size:clamp(14px,calc(4.6 * var(--vh)),17px); font-weight:500; letter-spacing:1px; border-radius:12px; text-transform:uppercase; }
+  .startbike { width:min(70%, 420px); max-height:38vh; object-fit:contain; margin-bottom:4px; filter:drop-shadow(0 10px 18px rgba(0,0,0,.6)); }
+  /* Ночная тема: мотоцикл и фото — в красных тонах, как вся панель */
+  html.night #motoCv { filter:grayscale(1) brightness(1.5) sepia(1) hue-rotate(-50deg) saturate(6) brightness(.85); }
+  html.night #leanImg, html.night .startbike { filter:grayscale(1) brightness(1.4) sepia(1) hue-rotate(-50deg) saturate(6) brightness(.85); }
+  @media (max-height:520px) { .startbike { max-height:27vh; margin:0; } #start { gap:7px; padding:8px 24px; } #start .small { font-size:12px; line-height:1.35; } #start .big { font-size:22px; } }
+  /* Ночная тема: значки-эмодзи и цветные полоски тоже красные */
+  html.night .top > .chip, html.night .maprow button, html.night .mgrid button i, html.night #wxSun, html.night #wxRain, html.night #wxBars, html.night #setBtn, html.night .mmbtn, html.night #lockBtn { filter:grayscale(1) sepia(1) hue-rotate(-50deg) saturate(5) brightness(.95); }
   #menuBtn:active { transform:scale(.98); opacity:.85; }
   /* Меню: все действия в одном месте */
   .sheet.menu { width:min(880px,100%); padding:12px 14px; }
@@ -368,13 +377,7 @@
     <div class="panel lean">
       <div class="wxtop"><div class="lbl">Наклон</div><div class="mini">L <b id="maxL">0°</b> · R <b id="maxR">0°</b></div></div>
       <div class="leanrow">
-        <svg viewBox="0 0 120 70">
-          <path d="M10 62 A50 50 0 0 1 110 62" fill="none" style="stroke:var(--track)" stroke-width="8" stroke-linecap="round"/>
-          <path id="maxLArc" fill="none" style="stroke:var(--accDim)" stroke-width="8" stroke-linecap="round"/>
-          <path id="maxRArc" fill="none" style="stroke:var(--accDim)" stroke-width="8" stroke-linecap="round"/>
-          <g id="needle" transform="rotate(0 60 62)"><line x1="60" y1="62" x2="60" y2="16" style="stroke:var(--accent)" stroke-width="4" stroke-linecap="round"/></g>
-          <circle cx="60" cy="62" r="5" style="fill:var(--strong)"/>
-        </svg>
+        <div class="leanpic"><img id="leanImg" src="bike_rear.webp" alt=""></div>
         <div id="leanVal">0°</div>
       </div>
     </div>
@@ -389,6 +392,13 @@
 <button id="lockBtn">🔒 Держи 1,5 с — разблокировать</button>
 <!-- служебные элементы (старые кнопки и датчик перегрузок) — скрыты, чтобы не ломать логику -->
 <div id="legacy" style="display:none">
+        <svg viewBox="0 0 120 70">
+          <path d="M10 62 A50 50 0 0 1 110 62" fill="none" style="stroke:var(--track)" stroke-width="8" stroke-linecap="round"/>
+          <path id="maxLArc" fill="none" style="stroke:var(--accDim)" stroke-width="8" stroke-linecap="round"/>
+          <path id="maxRArc" fill="none" style="stroke:var(--accDim)" stroke-width="8" stroke-linecap="round"/>
+          <g id="needle" transform="rotate(0 60 62)"><line x1="60" y1="62" x2="60" y2="16" style="stroke:var(--accent)" stroke-width="4" stroke-linecap="round"/></g>
+          <circle cx="60" cy="62" r="5" style="fill:var(--strong)"/>
+        </svg>
   <button id="orBtn"></button><button id="fixBtn"></button><button id="dimBtn"></button><button id="rstA"></button>
   <div id="markBtn"><span id="markInfo"></span></div><b id="gLat"></b>
       <svg class="gg" viewBox="-50 -50 100 100">
@@ -409,6 +419,7 @@
 <div id="banner" onclick="this.style.display='none'"></div>
 
 <div id="start">
+  <img class="startbike" src="bike_side.webp" alt="">
   <div class="big">800MT-X DASH</div>
   <div class="small">Нажми «Старт» и разреши доступ к <b>геопозиции</b> и <b>датчикам движения</b>: они нужны для пробега, наклона и погоды.<br>Все кнопки — в «☰ Меню» внизу. Перед первой поездкой поставь мотоцикл ровно: ☰ Меню → Настройки → «Калибровка наклона».</div>
   <button onclick="startDash()">СТАРТ</button>
@@ -1351,6 +1362,7 @@ function renderLean() {
   $('leanVal').style.fontSize = '';
   const L = Math.max(-60, Math.min(60, lean));
   $('needle').setAttribute('transform', `rotate(${(L*1.5).toFixed(1)} 60 62)`);
+  $('leanImg').style.transform = `rotate(${L.toFixed(1)}deg)`;     // мотоцикл (вид сзади) наклоняется как вы
   const a = Math.round(Math.abs(lean));
   $('leanVal').innerText = a < 1 ? '0°' : `${a}° ${lean < 0 ? 'L' : 'R'}`;
   $('gLat').innerText = Math.abs(latG).toFixed(2);
@@ -1481,7 +1493,7 @@ applyFont();
   v.addEventListener('ended', end); v.addEventListener('error', () => setTimeout(end, 900));
   sp.addEventListener('click', end);
   const p = v.play(); if (p && p.catch) p.catch(() => setTimeout(end, 1100));   // режим энергосбережения: без автоплея — показываем кадр-логотип
-  setTimeout(end, 7500);
+  setTimeout(end, 13000);
 })();
 
 /* ====== Топливо ====== */

@@ -1,9 +1,9 @@
 // Офлайн-режим. Свои файлы: сначала сеть, без сети — кэш.
 // Куски карты (OpenStreetMap) и библиотека карты: сначала кэш — меньше трафика и батареи, знакомые места видны без связи.
-const CACHE = 'dash-1796894852';
+const CACHE = 'dash-1796895903';
 const TILES = 'tiles-v1';
 const MAX_TILES = 1500;
-const FILES = ['./', './index.html', './intro.mp4', './intro.jpg', './moto.mp4', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png',
+const FILES = ['./', './index.html', './intro.mp4', './intro.jpg', './moto.mp4', './bike_rear.webp', './bike_side.webp', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png',
   './fonts/oswald-latin-wght-normal.woff2', './fonts/oswald-latin-ext-wght-normal.woff2', './fonts/oswald-cyrillic-wght-normal.woff2',
   './fonts/inter-latin-wght-normal.woff2', './fonts/inter-latin-ext-wght-normal.woff2', './fonts/inter-cyrillic-wght-normal.woff2', './fonts/plus-jakarta-sans-latin-wght-normal.woff2', './fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2',
   './lib/maplibre-gl.js', './lib/maplibre-gl.css', './lib/pmtiles.js', './lib/basemaps.js',
