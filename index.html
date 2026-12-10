@@ -1,0 +1,1904 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="800MT-X">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>800MT-X Dash</title>
+<style>
+  @font-face { font-family:"Oswald"; font-weight:200 700; font-display:swap; src:url("fonts/oswald-latin-wght-normal.woff2") format("woff2"); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family:"Oswald"; font-weight:200 700; font-display:swap; src:url("fonts/oswald-latin-ext-wght-normal.woff2") format("woff2"); unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+  @font-face { font-family:"Oswald"; font-weight:200 700; font-display:swap; src:url("fonts/oswald-cyrillic-wght-normal.woff2") format("woff2"); unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+  @font-face { font-family:"Inter"; font-weight:100 900; font-display:swap; src:url("fonts/inter-latin-wght-normal.woff2") format("woff2"); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family:"Inter"; font-weight:100 900; font-display:swap; src:url("fonts/inter-latin-ext-wght-normal.woff2") format("woff2"); unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+  @font-face { font-family:"Inter"; font-weight:100 900; font-display:swap; src:url("fonts/inter-cyrillic-wght-normal.woff2") format("woff2"); unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
+  @font-face { font-family:"Plus Jakarta Sans"; font-weight:200 800; font-display:swap; src:url("fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2"); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+  @font-face { font-family:"Plus Jakarta Sans"; font-weight:200 800; font-display:swap; src:url("fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2") format("woff2"); unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+  html.f-inter body { font-family:"Inter", -apple-system, sans-serif; letter-spacing:-.2px; }
+  html.f-jakarta body { font-family:"Plus Jakarta Sans", "Inter", -apple-system, sans-serif; letter-spacing:-.2px; }
+  html.f-inter .bigval, html.f-jakarta .bigval { letter-spacing:-2px; }
+  /* Заставка при запуске: видео 2 с, внутри #app — следует положению экрана */
+  #splash { position:fixed; inset:0; z-index:5000; background:#000; box-shadow:0 0 0 600px #000; overflow:hidden; transition:opacity .35s ease; }
+  #splash.out { opacity:0; box-shadow:none; }
+  #splash video { position:absolute; left:0; top:0; width:100%; height:100%; object-fit:contain; background:#000;
+    -webkit-mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent), linear-gradient(to bottom,transparent,#000 8%,#000 92%,transparent);
+    -webkit-mask-composite:source-in; mask-image:linear-gradient(to right,transparent,#000 9%,#000 91%,transparent), linear-gradient(to bottom,transparent,#000 8%,#000 92%,transparent); mask-composite:intersect; }
+  #app.port #splash video { left:50%; top:50%; width:150%; height:auto; transform:translate(-50%,-50%);
+    -webkit-mask-image:linear-gradient(to right,transparent,#000 14%,#000 86%,transparent), linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent);
+    -webkit-mask-composite:source-in; mask-image:linear-gradient(to right,transparent,#000 14%,#000 86%,transparent), linear-gradient(to bottom,transparent,#000 12%,#000 88%,transparent); mask-composite:intersect; }
+  #splash video::-webkit-media-controls, #splash video::-webkit-media-controls-start-playback-button { display:none !important; -webkit-appearance:none; }
+  @media (prefers-reduced-motion:reduce) { #splash { display:none; } }
+  :root {
+    --bg:#000; --panel:#0d1112; --border:#1e2629; --accent:#00e5cc;
+    --text:#fff; --muted:#6e7a7d; --danger:#ff3b30; --warn:#ffb300;
+    --strong:#fff; --onAcc:#000; --accBg:#0f2b28; --sheet:#111617; --input:#000;
+    --rain:#3aa0ff; --rainDim:#1f3a3d; --soft:#cfd8da; --track:#1e2629; --accDim:#00e5cc55; --onDanger:#fff;
+  }
+  html.light {
+    --bg:#eef1f2; --panel:#ffffff; --border:#cfd6d9; --accent:#00a693;
+    --text:#0b0f10; --muted:#5d6a6d; --danger:#e5352b; --warn:#e09a00;
+    --strong:#000; --onAcc:#fff; --accBg:#dcf4f0; --sheet:#ffffff; --input:#f3f5f6;
+    --rain:#1f7ae0; --rainDim:#d5e3e6; --soft:#2a3335; --track:#dde3e5; --accDim:#00a69355; --onDanger:#fff;
+  }
+  html.night {
+    --bg:#000; --panel:#000; --border:#3d0a05; --accent:#ff2a1a;
+    --text:#ff3b2b; --muted:#a3241a; --danger:#ff2a1a; --warn:#ff5a2a;
+    --strong:#ff4433; --onAcc:#000; --accBg:#1a0300; --sheet:#050000; --input:#000;
+    --rain:#ff5a2a; --rainDim:#330800; --soft:#e0352a; --track:#2a0603; --accDim:#ff2a1a55; --onDanger:#000;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  input { user-select:text; -webkit-user-select:text; }
+  html, body { height:100%; background:var(--bg); }
+  body {
+    color:var(--text); font-family:"Oswald", "Arial Narrow", -apple-system, sans-serif; font-weight:300;
+    height:100vh; height:100dvh; width:100vw; overflow:hidden; margin:0;
+    font-variant-numeric:tabular-nums;
+  }
+  #probe { position:fixed; visibility:hidden; pointer-events:none;
+    padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 40px) calc(env(safe-area-inset-left) + 10px); }
+  #app {
+    --vh:3.75px;
+    position:fixed; top:0; left:0; width:760px; height:340px;
+    transform-origin:0 0;
+    display:grid; grid-template-rows:auto minmax(0,1fr) clamp(38px,calc(13 * var(--vh)),50px); grid-template-columns:minmax(0,1fr); gap:6px;
+  }
+  .panel { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:8px 10px; min-height:0; }
+  .lbl { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; font-weight:600; }
+  .muted { color:var(--muted); }
+
+  /* Верхняя строка */
+  /* Верхняя строка: одинаковые плашки на всю ширину, при нехватке места — второй ряд */
+  .top { display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-width:0; }
+  .top > .chip { flex:1 0 auto; height:30px; display:flex; align-items:center; justify-content:center; gap:6px; padding:0 8px; border-radius:10px; font-size:13px; font-weight:500; letter-spacing:.6px; }
+  .top > #clock { flex:none; }
+  #svcChip, #fuelChip { cursor:pointer; }
+  #demoChip { background:var(--danger); border-color:var(--danger); color:var(--onDanger); }
+  #gpsChip { color:var(--muted); }
+  #lockBtn { position:fixed; z-index:95; display:none; left:6px; bottom:6px; width:calc(70% - 9px); height:clamp(38px,calc(12 * var(--vh)),48px); font-family:inherit; text-transform:uppercase; letter-spacing:.6px; font-weight:500; overflow:hidden; background:var(--panel); border:1px solid var(--border); color:#fff; border-radius:16px; padding:3px 18px; font-size:17px; height:30px; color:var(--text); }
+  #lockBtn.on { display:block; background:var(--danger); border-color:var(--danger); color:#fff; font-size:15px; }
+  #lockBtn::after { content:''; position:absolute; left:0; top:0; bottom:0; width:calc(var(--p,0) * 100%); background:rgba(255,255,255,.35); pointer-events:none; }
+  #lockOverlay { position:fixed; inset:0; z-index:90; display:none; box-shadow:inset 0 0 0 3px rgba(255,59,48,.7); border-radius:4px; }
+  #camChip { cursor:pointer; position:relative; overflow:hidden; }
+  #camChip.rec { background:var(--danger); border-color:var(--danger); color:var(--onDanger); }
+  #camChip.rec .rdot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--onDanger); margin-right:5px; animation:blink 1s infinite; }
+  @keyframes blink { 50% { opacity:.2; } }
+  @keyframes blinkStep { 0% { opacity:1; } 50% { opacity:.25; } }
+  .sunwarn { background:var(--panel); border-color:var(--warn); color:var(--warn); animation:blinkStep 1.2s steps(1) infinite; }
+  .chip.fuelblink { animation:blinkStep 1s steps(1) infinite; }
+  #camChip.rec .rdot { animation:blinkStep 1s steps(1) infinite; }
+  /* «Эффектный» дизайн: тени, свечение, плавное мигание */
+  html.fx .panel, html.fx #markBtn, html.fx .bottom button { box-shadow:0 4px 18px rgba(0,0,0,.45); }
+  html.fx .sunwarn { animation:sunglow 1.2s ease-in-out infinite; }
+  html.fx .chip.fuelblink { animation:sunglow 1s ease-in-out infinite; }
+  html.fx #markBtn { box-shadow:0 0 22px var(--accDim); }
+  @keyframes sunglow { 0%,100% { opacity:1; box-shadow:0 0 12px currentColor; } 50% { opacity:.35; box-shadow:none; } }
+  html:not(.fx) .dot.ok { box-shadow:none; }
+  html:not(.fx) #toast { box-shadow:none; }
+  #dim { position:fixed; inset:0; background:#000; opacity:0; pointer-events:none; z-index:3000; }
+  .chip.fuel { position:relative; overflow:hidden; color:var(--strong); }
+  .chip.fuel .fbar { position:absolute; left:0; top:0; bottom:0; opacity:.32; pointer-events:none; }
+  .chip.fuel span { position:relative; }
+  .mapoff { position:absolute; inset:0; z-index:600; display:none; flex-direction:column; align-items:center; justify-content:center; gap:8px; background:var(--panel); color:var(--muted); font-size:12px; text-align:center; padding:8px; }
+  .mapoff button { padding:10px 14px; font-size:13px; }
+  .mmx { left:6px; top:6px; }
+  .mmoff { left:6px; top:40px; font-size:15px; }
+  .mmfuel { right:auto; left:auto; top:auto; bottom:6px; width:28px; height:28px; font-size:14px; }
+  .hold { position:relative; overflow:hidden; }
+  .hold::after { content:''; position:absolute; left:0; top:0; bottom:0; width:calc(var(--p,0) * 100%); background:rgba(0,229,204,.28); pointer-events:none; }
+  .hold small { display:block; font-size:10px; color:var(--muted); font-weight:600; margin-top:2px; }
+  #clock { font-size:17px; min-width:52px; }
+  .chip { padding:4px 9px; border-radius:10px; background:var(--panel); border:1px solid var(--border); font-size:12px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; flex-shrink:1; }
+  .chip.warn { color:var(--onAcc); background:var(--warn); border-color:var(--warn); }
+  .chip.bad { color:var(--onDanger); background:var(--danger); border-color:var(--danger); }
+  .spacer { flex:1; }
+  .gps { display:flex; align-items:center; gap:5px; font-size:12px; color:var(--muted); }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--danger); }
+  .dot.ok { background:var(--accent); box-shadow:0 0 8px var(--accent); }
+  .dot.weak { background:var(--warn); }
+  .iconbtn { background:var(--panel); border:1px solid var(--border); color:var(--text); border-radius:14px; padding:4px 10px; font-size:13px; font-weight:500; }
+  #sosBtn { background:var(--danger); border-color:var(--danger); color:var(--onDanger); display:none; font-family:inherit; }
+
+  /* Единый регистр на экране приборов: всё прописными (окна и подсказки — обычным текстом) */
+  .top, .main, .bottom { text-transform:uppercase; }
+  .top button, .main button, .bottom button { text-transform:uppercase; }
+  #leanVal.na { font-size:clamp(14px,calc(5.4 * var(--vh)),20px); white-space:nowrap; }
+  .maplibregl-ctrl-attrib, .leaflet-control-attribution, .mmsrc { text-transform:none; }
+  .mmbtn.mmgo, .mmbtn.mmrt { font-size:12px; letter-spacing:.6px; }
+  /* Основная зона */
+  .main { display:grid; grid-template-columns:minmax(0,0.82fr) minmax(0,1.3fr) minmax(0,1fr); grid-template-rows:minmax(0,1fr); gap:6px; min-height:0; overflow:hidden; }
+  .col { display:flex; flex-direction:column; gap:6px; min-height:0; overflow:hidden; }
+  .col > * { min-height:0; }
+  .panel { overflow:hidden; }
+
+  .ride { flex:1 1 0; display:flex; flex-direction:column; justify-content:space-between; }
+  .bigval { font-size:clamp(24px,calc(14.5 * var(--vh)),76px); font-weight:300; line-height:1; letter-spacing:0; }
+  .bigval small { font-size:15px; color:var(--accent); letter-spacing:1px; margin-left:4px; font-weight:500; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:6px 10px; }
+  .ride { position:relative; }
+  .wm { position:absolute; left:0; right:0; top:50%; transform:translateY(-35%) rotate(-8deg); text-align:center; font-size:clamp(22px,calc(8.5 * var(--vh)),44px); font-weight:600; letter-spacing:3px; color:var(--text); opacity:.035; pointer-events:none; white-space:nowrap; }
+  .ride > *:not(.wm) { position:relative; }
+  #app.port .wm { display:none; }
+  .achgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:6px; margin-top:6px; }
+  .ach { border:1px solid var(--border); border-radius:10px; padding:7px 9px; background:var(--panel); }
+  .ach b { display:block; font-size:13px; color:var(--strong); }
+  .ach small { font-size:11px; color:var(--muted); }
+  .ach.lock { opacity:.45; }
+  .ach .pb { height:4px; background:var(--track); border-radius:2px; margin-top:5px; overflow:hidden; }
+  .ach .pb i { display:block; height:100%; background:var(--accent); }
+  .ach.on { border-color:var(--accent); }
+  .tripstats { display:flex; gap:18px; align-items:flex-end; margin-top:4px; }
+  .tripstats .v2 { font-size:clamp(16px,calc(7 * var(--vh)),28px); font-weight:300; line-height:1.05; }
+  .tripstats .u { font-size:11px; color:var(--accent); font-weight:500; padding-bottom:3px; }
+  #app.vshort .tripstats .v2 { font-size:15px; }
+  .v { font-size:clamp(14px,calc(5.4 * var(--vh)),20px); font-weight:400; margin-top:1px; }
+
+  #markBtn {
+    flex:0 0 clamp(30px, calc(10 * var(--vh)), 38px); border-radius:10px; background:var(--accent); color:var(--onAcc); cursor:pointer;
+    font-weight:600; display:flex; flex-direction:row; align-items:center; justify-content:center; gap:12px; text-align:center;
+  }
+  .minimap { flex:1 1 0; padding:0; position:relative; overflow:hidden; isolation:isolate; }
+  #mini { position:absolute; inset:0; background:var(--panel); z-index:0; }
+  #mini .leaflet-control-attribution { font-size:8px; background:rgba(0,0,0,.45); color:#999; padding:0 3px; }
+  #mini .leaflet-control-attribution a { color:#999; }
+  .mmmsg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:8px; font-size:11px; color:var(--muted); pointer-events:none; }
+  .mmbtn { position:absolute; z-index:500; width:30px; height:30px; padding:0; font-size:18px; line-height:1; background:var(--panel); opacity:.92; }
+  .mmsrc { position:absolute; z-index:500; left:6px; bottom:6px; font-size:10px; color:var(--muted); background:var(--panel); padding:1px 6px; border-radius:6px; opacity:.85; pointer-events:none; }
+  #mini .maplibregl-ctrl-attrib { font-size:8px; }
+  html.night #mini canvas { filter:sepia(1) saturate(5) hue-rotate(-45deg) brightness(.75); }
+  .mmrt { left:auto; right:6px; bottom:6px; width:auto; height:28px; padding:0 9px; font-size:11px; }
+  .mmroute { position:absolute; z-index:500; left:6px; top:6px; right:42px; background:var(--panel); border:1px solid var(--warn); color:var(--strong); border-radius:10px; padding:4px 8px; font-size:12px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:.95; }
+  .mmroute span { color:var(--muted); font-weight:600; }
+  .reslist button { display:block; width:100%; text-align:left; padding:10px; margin-top:6px; font-size:13px; font-weight:600; }
+  #mmZin { right:6px; top:6px; } #mmZout { right:6px; top:40px; } #mmMe { right:6px; top:74px; font-size:20px; }
+  .mmgo { left:6px; bottom:6px; width:auto; height:28px; padding:0 9px; font-size:11px; color:var(--accent); border-color:var(--accent); }
+  #markBtn .mk { font-size:clamp(14px,calc(5 * var(--vh)),18px); letter-spacing:3px; line-height:1; }
+  #markBtn span { white-space:nowrap; font-size:clamp(9px,calc(2.8 * var(--vh)),11px); letter-spacing:1px; font-weight:500; opacity:.75; }
+  #markBtn:active { transform:scale(.98); opacity:.85; }
+  .camrow { flex:1 1 0; display:flex; gap:6px; }
+  .camrow button { flex:1.3 1 0; min-width:0; height:100%; font-size:clamp(12px,calc(4.8 * var(--vh)),18px); padding:2px; }
+  .camrow button + button { flex:1 1 0; }
+
+  .lean { flex:1 1 0; display:flex; flex-direction:column; justify-content:space-between; gap:4px; }
+  .leanrow { flex:1 1 0; min-height:0; display:flex; align-items:center; justify-content:center; gap:10px; }
+  .lean .leanrow svg { width:auto; height:100%; max-height:64px; max-width:55%; flex:0 1 auto; }
+  .lean #leanVal { font-size:clamp(20px,calc(8 * var(--vh)),32px); }
+  .pbtns { display:flex; gap:6px; flex:none; }
+  .pbtns > button { flex:1 1 0; min-width:0; height:clamp(26px,calc(8.4 * var(--vh)),32px); padding:0 4px; font-size:clamp(12px,calc(4.3 * var(--vh)),15px); border-radius:10px; white-space:nowrap; }
+  .lbtns #lockBtn { padding:0 4px; height:clamp(26px,calc(8.4 * var(--vh)),32px); font-size:clamp(13px,calc(4.6 * var(--vh)),16px); border-radius:10px; }
+  .tbtns > button:first-child { flex:1.6 1 0; }
+  .lbtns #dimBtn { flex:1.5 1 0; }
+  .lean svg { width:34%; height:100%; max-height:100px; flex:none; }
+  .lean svg.gg { width:23%; max-height:90px; }
+  .leaninfo { min-width:0; overflow:hidden; }
+  #app.port .lean svg.gg { display:none; }
+  .leaninfo { flex:1; display:flex; flex-direction:column; gap:3px; }
+  #leanVal { font-size:clamp(20px,calc(9 * var(--vh)),34px); font-weight:300; line-height:1; white-space:nowrap; }
+  .mini { font-size:clamp(10px,calc(3.3 * var(--vh)),12px); color:var(--muted); font-weight:600; white-space:nowrap; }
+  .mini b { color:var(--strong); font-size:clamp(11px,calc(3.8 * var(--vh)),14px); }
+
+  .wx { flex:1 1 0; display:flex; flex-direction:column; justify-content:space-between; gap:4px; }
+  .wxtop { display:flex; justify-content:space-between; align-items:baseline; }
+  #wxRain { font-size:clamp(12px,calc(4.2 * var(--vh)),15px); line-height:1.35; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bars { display:flex; gap:3px; align-items:flex-end; height:18px; flex:0 1 18px; overflow:hidden; }
+  #wxRain, .wxtop, #wxSun { flex-shrink:0; }
+  .bars div { flex:1; background:var(--rainDim); border-radius:2px; min-height:3px; }
+  .bars div.r { background:var(--rain); }
+
+  /* Нижняя строка */
+  .bottom { display:grid; grid-template-columns:minmax(0,2.12fr) minmax(0,1fr); gap:6px; }
+  #menuBtn { background:var(--accent); border-color:var(--accent); color:var(--onAccent,#001a17); font-size:clamp(15px,calc(5.2 * var(--vh)),19px); font-weight:600; letter-spacing:2px; border-radius:12px; }
+  #menuBtn:active { transform:scale(.98); opacity:.85; }
+  /* Меню: все действия в одном месте */
+  .sheet.menu { width:min(880px,100%); padding:12px 14px; }
+  .menuhead { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+  .menuhead b { font-size:16px; letter-spacing:2px; text-transform:uppercase; }
+  .menuhead button { width:40px; height:34px; padding:0; font-size:18px; }
+  .menu h4 { margin:8px 0 4px; font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); font-weight:500; }
+  .mgrid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; }
+  .mgrid button { height:58px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:2px 3px; font-family:inherit; font-size:12px; font-weight:500; letter-spacing:.4px; text-transform:uppercase; border-radius:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mgrid button i { font-style:normal; font-size:20px; line-height:1; }
+  .mgrid button.on { border-color:var(--accent); color:var(--accent); }
+  #app.port .mgrid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #app.port .mgrid button { height:64px; }
+  button { background:var(--panel); color:var(--text); border:1px solid var(--border); border-radius:10px; font-size:14px; font-weight:400; font-family:inherit; letter-spacing:.5px; cursor:pointer; }
+  button:active { opacity:.7; }
+  .btn-acc { background:var(--accBg); border-color:var(--accent); color:var(--accent); }
+
+  #app.vshort .lbl { font-size:9px; letter-spacing:.5px; }
+  #app.vshort .v { font-size:13px; }
+  #app.vshort .row2 { gap:0 10px; }
+  #app.vshort .lean svg { width:38%; }
+  #app.short .panel { padding:5px 8px; }
+  #app.top2:not(.port) .bigval { font-size:clamp(22px,calc(11 * var(--vh)),56px); }
+  #app.top2:not(.port) .tripstats .v2 { font-size:clamp(15px,calc(5.6 * var(--vh)),24px); }
+  #app.top2:not(.port) .pbtns > button, #app.top2:not(.port) .lbtns #lockBtn { height:26px; }
+  #app.top2:not(.port) .v { font-size:clamp(13px,calc(4.6 * var(--vh)),18px); }
+  #app.short .hold small { display:none; }
+
+  #app.short #clock { font-size:15px; }
+  #app.short .row2 { gap:2px 10px; }
+  /* Портрет */
+  #app.port #toast, #app.port #banner { left:5%; right:5%; width:auto; }
+  #app.port .main { display:flex; flex-direction:column; gap:6px; overflow:hidden; }
+  #app.port .top { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+  #app.port .top > .chip { font-size:12px; padding:0 5px; gap:4px; letter-spacing:0; min-width:0; }
+  #app.port .top > #fuelChip, #app.port .top > #sunChip { grid-column:span 2; }
+  #app.port .top > #clock { text-align:center; }
+  #app.port .top > #svcChip { font-size:11px; }
+  #app.port .col { overflow:hidden; }
+  #app.port .main > .col:nth-child(1) { flex:none; }
+  #app.port .main > .col:nth-child(2) { flex:1 1 0; min-height:160px; }
+  #app.port .main > .col:nth-child(3) { flex:none; flex-direction:row; height:clamp(120px, 17%, 150px); }
+  #app.port .main > .col:nth-child(3) > .panel { flex:1 1 0; min-width:0; }
+  #app.port .ride { flex:none; gap:6px; }
+  #app.port .bigval { font-size:54px; }
+  #app.port .tripstats .v2 { font-size:22px; }
+  #app.port .v { font-size:18px; }
+  #app.port #markBtn { flex:0 0 40px; }
+  #app.port .pbtns > button, #app.port .lbtns #lockBtn { height:30px; font-size:13px; padding:0 2px; }
+  #app.port .tbtns { max-width:300px; }
+  #app.port .lbtns { gap:4px; }
+  #app.port .lbtns #dimBtn { font-size:12px; }
+  #app.port .bottom { grid-template-columns:minmax(0,3fr) minmax(0,1fr); }
+  #app.port #lockBtn { width:calc(75% - 9px); }
+  .cgrp { display:flex; gap:6px; align-items:center; }
+  .obtn { background:var(--panel); border:1px solid var(--border); color:var(--text); border-radius:16px; height:30px; padding:0 11px; font-size:15px; font-weight:500; }
+  .obtn.on { background:var(--accent); border-color:var(--accent); color:var(--onAcc); }
+
+  /* Модальные окна */
+  #modal { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; padding:16px; }
+  .sheet { background:var(--sheet); color:var(--text); border:1px solid var(--border); border-radius:16px; padding:16px; width:min(560px, 100%); max-height:100%; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+  #rmap.mapdark .leaflet-tile-pane { filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6); }
+  #rmap .leaflet-control-attribution { font-size:9px; background:rgba(0,0,0,.5); color:#aaa; }
+  #rmap .leaflet-control-attribution a { color:#aaa; }
+  .sheet.wide { width:min(900px, 100%); }
+  .sheet h3 { font-size:17px; margin-bottom:10px; }
+  .sheet p { font-size:13px; color:var(--muted); margin-bottom:10px; line-height:1.4; }
+  .field { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid var(--border); font-size:14px; }
+  .field input[type=number], .field input[type=text], .field input[type=tel] {
+    background:var(--input); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px; font-size:16px; width:150px; text-align:right;
+  }
+  .field input[type=checkbox] { width:22px; height:22px; accent-color:var(--accent); }
+  .sheet .btns { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  .sheet .btns button { flex:1; padding:12px; min-width:120px; }
+  .list { font-size:13px; line-height:1.6; max-height:160px; overflow-y:auto; margin-bottom:6px; color:var(--soft); }
+
+  #toast { position:fixed; left:auto; right:6px; top:calc(var(--topH,32px) + 52px); transform:none; width:calc(34% - 6px); font-size:clamp(14px,calc(5 * var(--vh)),19px) !important; padding:10px 12px !important; box-shadow:0 6px 20px rgba(0,0,0,.5); background:var(--accent); color:var(--onAcc); font-weight:600; font-size:22px; padding:14px 26px; border-radius:14px; z-index:99; text-align:center; display:none; pointer-events:none; }
+  #banner { position:fixed; left:auto; right:6px; bottom:auto; top:calc(var(--topH,32px) + 52px); transform:none; width:calc(34% - 6px); text-align:center; z-index:98; background:var(--danger); color:var(--onDanger); font-weight:500; padding:10px 16px; border-radius:12px; z-index:40; display:none; font-size:14px; }
+
+  #start { position:fixed; inset:0; z-index:100; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center; padding:24px; }
+  #start .big { font-size:26px; font-weight:600; letter-spacing:2px; }
+  #start .small { font-size:13px; color:var(--muted); max-width:440px; line-height:1.45; }
+  #start button { background:var(--accent); color:var(--onAcc); border:none; font-size:17px; padding:15px 40px; }
+</style>
+</head>
+<body>
+<div id="app">
+<div id="splash"><video id="introVid" src="intro.mp4" poster="intro.jpg" muted playsinline webkit-playsinline preload="auto"></video></div>
+
+<div class="top">
+  <div id="clock">00:00</div>
+  <div class="chip" id="demoChip" style="display:none">DEMO</div>
+  <div class="chip fuel" id="fuelChip" onclick="openFuel()">⛽ —</div>
+  <div class="chip sunwarn" id="sunChip" style="display:none"></div>
+  <div class="chip" id="svcChip" onclick="openService()">🔧 ТО —</div>
+  <div class="chip hold" id="camChip">■ Камера</div>
+  <div class="chip" id="gpsChip"><span class="dot" id="gpsDot"></span>GPS</div>
+  <button class="chip" id="sosBtn" onclick="sos()">SOS</button>
+</div>
+
+<div class="main">
+  <!-- Пробег -->
+  <div class="col">
+    <div class="panel ride">
+      <div>
+        <div class="lbl">Trip A</div>
+        <div class="bigval" id="tripA">0.0<small>KM</small></div>
+        <div class="tripstats"><div><div class="lbl">Макс</div><div class="v2" id="tripMax">0</div></div><div><div class="lbl">Средняя</div><div class="v2" id="tripAvg">0</div></div><div class="u">км/ч</div></div>
+      </div>
+      <div class="row2">
+        <div><div class="lbl">Поездка</div><div class="v" id="rideKm">—</div></div>
+        <div><div class="lbl">Сегодня</div><div class="v" id="dayKm">0.0</div></div>
+        <div><div class="lbl">В движении</div><div class="v" id="moving">0:00</div></div>
+        <div><div class="lbl">ODO</div><div class="v" id="odo">0</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Камера -->
+  <div class="col">
+    <div class="panel minimap" id="miniWrap">
+      <div id="mini"></div>
+      <div class="mmmsg" id="miniMsg">ожидаю GPS… · офлайн-карты — ☰ меню</div>
+      <button class="mmbtn" id="mmZin" onclick="miniZoom(1)">+</button>
+      <button class="mmbtn" id="mmZout" onclick="miniZoom(-1)">−</button>
+      <button class="mmbtn" id="mmMe" onclick="centerMe()">⌖</button>
+      <div class="mmroute" id="mmRoute" style="display:none"></div>
+      <div class="mmsrc" id="miniSrc"></div>
+      <div class="mapoff" id="mapOff">🗺 Карта выключена — экономим батарею и трафик<button onclick="toggleMap(true)">Включить карту</button><button onclick="findFuel()">⛽ Ближайшие заправки</button><button onclick="openOffline()">🗺 Офлайн-карты</button></div>
+    </div>
+
+  </div>
+
+  <!-- Наклон + погода -->
+  <div class="col">
+    <div class="panel wx" onclick="refreshWeather(true)">
+      <div class="wxtop"><div class="lbl">Дождь · 60 мин</div><div class="mini"><span id="wxWind"></span><span id="wxTemp">--°</span></div></div>
+      <div id="wxRain" class="muted">нет данных</div>
+      <div class="bars" id="wxBars"><div></div><div></div><div></div><div></div></div>
+      <div class="mini" id="wxSun">Закат --:--</div>
+    </div>
+    <div class="panel lean">
+      <div class="wxtop"><div class="lbl">Наклон</div><div class="mini">L <b id="maxL">0°</b> · R <b id="maxR">0°</b></div></div>
+      <div class="leanrow">
+        <svg viewBox="0 0 120 70">
+          <path d="M10 62 A50 50 0 0 1 110 62" fill="none" style="stroke:var(--track)" stroke-width="8" stroke-linecap="round"/>
+          <path id="maxLArc" fill="none" style="stroke:var(--accDim)" stroke-width="8" stroke-linecap="round"/>
+          <path id="maxRArc" fill="none" style="stroke:var(--accDim)" stroke-width="8" stroke-linecap="round"/>
+          <g id="needle" transform="rotate(0 60 62)"><line x1="60" y1="62" x2="60" y2="16" style="stroke:var(--accent)" stroke-width="4" stroke-linecap="round"/></g>
+          <circle cx="60" cy="62" r="5" style="fill:var(--strong)"/>
+        </svg>
+        <div id="leanVal">0°</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom">
+  <button id="menuBtn" onclick="openMenu()">☰ Меню</button>
+  <div></div>
+</div>
+<button id="lockBtn">🔒 Держи 1,5 с — разблокировать</button>
+<!-- служебные элементы (старые кнопки и датчик перегрузок) — скрыты, чтобы не ломать логику -->
+<div id="legacy" style="display:none">
+  <button id="orBtn"></button><button id="fixBtn"></button><button id="dimBtn"></button><button id="rstA"></button>
+  <div id="markBtn"><span id="markInfo"></span></div><b id="gLat"></b>
+      <svg class="gg" viewBox="-50 -50 100 100">
+        <circle r="46" fill="none" style="stroke:var(--track)" stroke-width="2"/>
+        <circle r="23" fill="none" style="stroke:var(--track)" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <line x1="-46" y1="0" x2="46" y2="0" style="stroke:var(--track)" stroke-width="1"/>
+        <line x1="0" y1="-46" x2="0" y2="46" style="stroke:var(--track)" stroke-width="1"/>
+        <polyline id="ggTrail" fill="none" style="stroke:var(--accDim)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle id="ggDot" r="6" style="fill:var(--accent)"/>
+        <text x="0" y="-36" text-anchor="middle" font-size="9" style="fill:var(--muted)">разгон</text>
+        <text x="0" y="42" text-anchor="middle" font-size="9" style="fill:var(--muted)">тормоз</text>
+      </svg>
+</div>
+
+<div id="modal"><div class="sheet" id="sheet"></div></div>
+<div id="toast"></div>
+<div id="lockOverlay"></div>
+<div id="banner" onclick="this.style.display='none'"></div>
+
+<div id="start">
+  <div class="big">800MT-X DASH</div>
+  <div class="small">Нажми «Старт» и разреши доступ к <b>геопозиции</b> и <b>датчикам движения</b>: они нужны для пробега, наклона и погоды.<br>Перед первой поездкой поставь мотоцикл ровно, открой ⚙ и нажми «Калибровка наклона».</div>
+  <button onclick="startDash()">СТАРТ</button>
+  <button onclick="startDemo()" style="background:var(--panel);color:var(--text);border:1px solid var(--border);font-size:14px;padding:10px 24px">▶ Симуляция 2 мин</button>
+</div>
+</div><!-- /app -->
+<div id="probe"></div>
+<div id="probe2" style="position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"></div>
+<div id="dim"></div>
+<svg width="0" height="0" style="position:absolute"><filter id="redfx" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0.75 0.15 0 0  0.03 0.06 0.01 0 0  0 0 0 0 0  0 0 0 1 0"/></filter></svg>
+
+<script>
+/* ====== Хранилище ====== */
+const $ = id => document.getElementById(id);
+const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
+const KEY = 'dash2';
+const DEF = {
+  odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
+  maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
+  fuel:[], svcAt:null, marks:[],
+  set:{ font:'oswald', splash:true, fx:false, dim:100, mapOff:false, aux:7, avgDef:5.0, fuelWarnKm:60, theme:'classic', night:'auto', scale:1, orient:'land', orFix:false, rotDir:90, tank:22.5, interval:5000, sos:false, sosPhone:'', flip:false, shortcut:'Insta360' },
+  cal:null, wx:null, started:false, rec:null
+};
+let S;
+try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); S.set = Object.assign({}, DEF.set, S.set || {}); S.stat = Object.assign({}, DEF.stat, S.stat || {}); S.ach = S.ach || {}; }
+catch(e) { S = JSON.parse(JSON.stringify(DEF)); }
+if (S.set.tank === 18.5) S.set.tank = 22.5;
+let saveT = null;
+var save = function(now) {
+  clearTimeout(saveT);
+  const w = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
+  now ? w() : (saveT = setTimeout(w, 1500));
+}
+const odo = () => S.odoKm + S.odoOffset;
+const today = () => new Date().toLocaleDateString('sv');
+const fmt1 = n => (Math.round(n*10)/10).toFixed(1);
+const fmtInt = n => Math.round(n).toLocaleString('ru-RU');
+
+function toast(t, ms=1400) { const el=$('toast'); el.innerText=t; el.style.display='block'; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display='none', ms); }
+function banner(t) { const el=$('banner'); if (!t) { el.style.display='none'; return; } el.innerText=t; el.style.display='block'; }
+
+/* ====== Часы ====== */
+function tick() {
+  $('clock').innerText = new Date().toTimeString().slice(0,5);
+  if (S.dayDate !== today()) { S.dayDate = today(); S.dayKm = 0; save(); }
+  if (S.ride && Date.now() - S.ride.lastMove > RIDE_IDLE) endRide();
+  renderRide(); renderSun();
+}
+
+/* ====== Пробег ====== */
+function renderRide() {
+  $('tripA').innerHTML = fmt1(S.tripA) + '<small>KM</small>';
+  $('tripMax').innerText = Math.round(S.tripMax || 0);
+  $('tripAvg').innerText = (S.tripMoving || 0) > 60 ? Math.round(S.tripA / (S.tripMoving / 3600)) : 0;
+  $('rideKm').innerText = S.ride ? fmt1(S.ride.km) : '—';
+  $('dayKm').innerText = fmt1(S.dayKm);
+  const m = Math.floor((S.ride ? S.ride.moving : 0) / 60);
+  $('moving').innerText = `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`;
+  $('odo').innerText = fmtInt(odo());
+  renderFuel(); renderService();
+}
+function resetTrip(w) {
+  S.tripA = 0; S.tripMax = 0; S.tripMoving = 0;
+  save(true); renderRide(); renderLeanMax(); toast(`Trip ${w} сброшен`);
+}
+
+/* ====== GPS ====== */
+function hav(a, b, c, d) {
+  const R=6371, r=Math.PI/180, dLat=(c-a)*r, dLon=(d-b)*r;
+  const x=Math.sin(dLat/2)**2 + Math.cos(a*r)*Math.cos(c*r)*Math.sin(dLon/2)**2;
+  return R*2*Math.atan2(Math.sqrt(x), Math.sqrt(1-x));
+}
+let cur = null, lastPt = null, lastFixT = 0, speedMs = 0, prevSpeed = null, prevSpeedT = 0, gLong = 0;
+let watchId = null;
+function startGps() {
+  if (!('geolocation' in navigator) || watchId !== null) return;
+  watchId = navigator.geolocation.watchPosition(onFix, err => {
+    $('gpsDot').className = 'dot';
+    gpsTxt.innerText = err.code === 1 ? 'НЕТ ДОСТУПА' : 'ПОИСК…';
+  }, { enableHighAccuracy:true, maximumAge:0, timeout:15000 });
+}
+function onFix(p) {
+  if (DEMO) return;
+  applyFix(p);
+}
+function applyFix(p) {
+  const { latitude:lat, longitude:lon, speed, accuracy } = p.coords;
+  const now = Date.now();
+  cur = { lat, lon, acc:accuracy, t:now };
+  if (accuracy < 1500) S.lastPos = [+lat.toFixed(5), +lon.toFixed(5)];
+  updateMini(lat, lon, accuracy < 1500);
+  if (S.route && accuracy < 100) routeProgress(lat, lon);
+  const good = accuracy < 35;
+  $('gpsDot').className = 'dot ' + (good ? 'ok' : 'weak');
+  gpsTxt.innerText = `±${Math.round(accuracy)}M`;
+
+  speedMs = speed && speed > 0 ? speed : 0;
+  // продольные перегрузки (разгон/торможение) по изменению скорости
+  if (prevSpeed !== null) {
+    const dt = (now - prevSpeedT) / 1000;
+    if (dt > 0.3 && dt < 3) {
+      const g = (speedMs - prevSpeed) / dt / 9.81;
+      gLong = gLong * 0.5 + g * 0.5;
+      if (accuracy < 20 && speedMs > 4 && -gLong > S.stat.maxBrk && -gLong < 1.3) S.stat.maxBrk = -gLong;
+    }
+  }
+  prevSpeed = speedMs; prevSpeedT = now;
+  if (accuracy < 20) {
+    if (speedMs * 3.6 > S.stat.maxV && speedMs * 3.6 < 260) S.stat.maxV = speedMs * 3.6;
+    const alt = p.coords.altitude, aa = p.coords.altitudeAccuracy;
+    if (alt != null && (aa == null || aa < 25) && alt > S.stat.maxEle && alt < 4500) S.stat.maxEle = alt;
+  }
+  checkAch(false);
+
+  const dtFix = lastFixT ? Math.min(5, (now - lastFixT) / 1000) : 0;
+  lastFixT = now;
+  let dKm = 0;
+
+  // пробег
+  if (good) {
+    if (lastPt) {
+      const d = hav(lastPt.lat, lastPt.lon, lat, lon);
+      if (d > 0.005) {
+        if (d < 0.5) {
+          S.odoKm += d; S.tripA += d; dKm = d;
+          if (speedMs * 3.6 > (S.tripMax || 0) && speedMs * 3.6 < 300) S.tripMax = speedMs * 3.6;
+          if (S.dayDate !== today()) { S.dayDate = today(); S.dayKm = 0; }
+          S.dayKm += d;
+        }
+        lastPt = { lat, lon };
+      }
+    } else lastPt = { lat, lon };
+  }
+  if (speedMs * 3.6 > 5) S.tripMoving = (S.tripMoving || 0) + dtFix;
+  rideUpdate({ lat, lon, ele:p.coords.altitude, v:speedMs * 3.6, dKm, dt:dtFix, good, now });
+  save();
+  renderRide();
+  maybeWeather();
+}
+
+/* ====== Поездки: автостарт, журнал, GPX ====== */
+const RIDE_IDLE = 30 * 60 * 1000;           // 30 мин без движения — поездка закрыта
+let track = [], trackSavedAt = 0;
+function trkKey(id) { return 'trk_' + id; }
+function loadTrack(id) { try { return JSON.parse(localStorage.getItem(trkKey(id)) || '[]'); } catch(e) { return []; } }
+function saveTrack(force) {
+  if (DEMO || !S.ride) return;
+  if (!force && Date.now() - trackSavedAt < 30000) return;
+  trackSavedAt = Date.now();
+  try { localStorage.setItem(trkKey(S.ride.id), JSON.stringify(track)); }
+  catch(e) { pruneTracks(5); try { localStorage.setItem(trkKey(S.ride.id), JSON.stringify(track)); } catch(e2) {} }
+}
+function pruneTracks(keep) {
+  const ids = S.rides.filter(r => r.trk).map(r => r.id);
+  ids.slice(0, Math.max(0, ids.length - keep)).forEach(id => {
+    try { localStorage.removeItem(trkKey(id)); } catch(e) {}
+    const r = S.rides.find(x => x.id === id); if (r) r.trk = false;
+  });
+}
+function startRide(now) {
+  S.ride = { id:now, start:now, lastMove:now, km:0, moving:0, maxV:0, maxL:0, maxR:0 };
+  S.maxL = 0; S.maxR = 0; track = []; trackSavedAt = 0; if (miniLine) miniLine.setLatLngs([]);
+  toast('▶ Поездка началась', 1200);
+  const h = new Date(now).getHours();
+  if (lastIsNight === true) S.stat.night = (S.stat.night || 0) + 1;
+  if (h >= 4 && h < 6) S.stat.early = (S.stat.early || 0) + 1;
+}
+function rideUpdate(f) {
+  if (!S.ride) { if (f.v > 10) startRide(f.now); else return; }
+  const r = S.ride;
+  r.km += f.dKm;
+  if (f.v > 5) { r.moving += f.dt; r.lastMove = f.now; }
+  if (f.v > r.maxV && f.good) r.maxV = f.v;
+  r.maxL = Math.max(r.maxL, S.maxL); r.maxR = Math.max(r.maxR, S.maxR);
+  const last = track[track.length - 1];
+  if (f.good && (!last || f.now - last[3] >= 3000)) {
+    track.push([+f.lat.toFixed(6), +f.lon.toFixed(6), f.ele != null ? Math.round(f.ele) : null, f.now, Math.round(f.v), Math.round(lean)]);
+    if (miniLine) miniLine.addLatLng([f.lat, f.lon]);
+    saveTrack(false);
+  }
+  if (f.now - r.lastMove > RIDE_IDLE) endRide();
+}
+function endRide() {
+  const r = S.ride; if (!r) return;
+  saveTrack(true);
+  const end = r.lastMove;
+  const marks = S.marks.filter(m => m.t >= r.start && m.t <= end + RIDE_IDLE).length;
+  if (r.km >= 0.3) {
+    S.rides.push({ id:r.id, start:r.start, end, km:+r.km.toFixed(2), moving:Math.round(r.moving), maxV:Math.round(r.maxV),
+      maxL:Math.round(r.maxL), maxR:Math.round(r.maxR), marks, trk:!DEMO && track.length > 1 });
+    if (S.rides.length > 200) S.rides.shift();
+    pruneTracks(40);
+  } else { try { localStorage.removeItem(trkKey(r.id)); } catch(e) {} }
+  if (r.moving > S.stat.nonstop) S.stat.nonstop = r.moving;
+  S.ride = null; track = [];
+  save(true); renderRide(); checkAch(true);
+}
+function hm(sec) { const m = Math.floor(sec / 60); return `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`; }
+function rideRow(r, live) {
+  const d = new Date(r.start), e = new Date(live ? Date.now() : r.end);
+  const avg = r.moving > 60 ? r.km / (r.moving / 3600) : 0;
+  return `<div class="logitem"><div onclick="openReport(${live ? 'null' : r.id})" style="cursor:pointer;flex:1">
+      <b>${live ? '● Сейчас' : d.toLocaleDateString('ru-RU', { day:'2-digit', month:'2-digit' })}</b> ${d.toTimeString().slice(0,5)}–${e.toTimeString().slice(0,5)}<br>
+      <b>${fmt1(r.km)} км</b> · ${hm(r.moving)} в движ. · ср ${Math.round(avg)} · макс ${Math.round(r.maxV)} км/ч · наклон L${Math.round(r.maxL)}° R${Math.round(r.maxR)}°${r.marks ? ` · меток ${r.marks}` : ''}
+    </div>
+    ${live ? '<button onclick="endRide();closeModal();openLog()">Завершить</button>' : `<button onclick="openReport(${r.id})">Отчёт 🗺</button>`}
+  </div>`;
+}
+function openLog() {
+  const totalKm = S.rides.reduce((a, r) => a + r.km, 0);
+  const list = S.rides.slice().reverse().slice(0, 50).map(r => rideRow(r, false)).join('');
+  showModal(`
+    <h3>📒 Журнал поездок <button style="float:right;padding:6px 10px;font-size:12px" onclick="openAch()">🏆 Ачивки</button></h3>
+    <p>Поездка начинается сама, когда едешь быстрее 10 км/ч, и закрывается после 30 минут стоянки. Нажми на поездку — откроется отчёт с картой маршрута. Всего в журнале: ${S.rides.length} поездок, ${fmtInt(totalKm)} км.</p>
+    ${S.ride ? rideRow(S.ride, true) : ''}
+    ${list || (S.ride ? '' : '<p>Поездок пока нет.</p>')}
+    <div class="btns"><button onclick="closeModal()">Закрыть</button></div>`);
+}
+/* ====== Мини-карта (векторная, офлайн-пакеты Protomaps) ======
+   Пакеты карт лежат в памяти телефона кусками по 4 МБ (Cache Storage). MapLibre рисует их без интернета.
+   Если пакета для текущего места нет — используется онлайн-карта OpenStreetMap (если есть связь). */
+let fuelViewUntil = 0;
+let miniMap = null, miniInit = false, miniZ = 14, miniStyleKey = '', miniReady = false;
+let trackCoords = [], trackDirty = false, fuelPts = [];
+const MAPS_BASE = () => (S.set.mapsBase || 'https://markov-800mtx-maps.netlify.app').replace(/\/+$/, '');
+let vecP = null;
+function loadVector() {
+  if (window.maplibregl && window.pmtiles && window.basemaps) return Promise.resolve();
+  if (vecP) return vecP;
+  const add = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'lib/maplibre-gl.css'; document.head.appendChild(css);
+  vecP = Promise.all([add('lib/maplibre-gl.js'), add('lib/pmtiles.js'), add('lib/basemaps.js')]).then(() => {
+    const proto = new pmtiles.Protocol();
+    maplibregl.addProtocol('pmtiles', proto.tile);
+    window._pmProto = proto;
+  }).catch(e => { vecP = null; throw e; });
+  return vecP;
+}
+// источник pmtiles, читающий куски из Cache Storage
+class CacheSource {
+  constructor(p) { this.p = p; this.mem = new Map(); }
+  getKey() { return this.p.id; }
+  async chunk(n) {
+    if (this.mem.has(n)) { const b = this.mem.get(n); this.mem.delete(n); this.mem.set(n, b); return b; }
+    const c = await caches.open('pm-' + this.p.id);
+    const r = await c.match(`https://pm.local/${this.p.id}/${n}`);
+    if (!r) throw new Error('chunk missing');
+    const b = await r.arrayBuffer();
+    this.mem.set(n, b); if (this.mem.size > 4) this.mem.delete(this.mem.keys().next().value);   // держим в памяти ≤ 4 куска (16 МБ)
+    return b;
+  }
+  async getBytes(off, len) {
+    const CH = this.p.chunk, out = new Uint8Array(len); let pos = 0;
+    while (pos < len) {
+      const o = off + pos, n = Math.floor(o / CH), w = o - n * CH;
+      const b = await this.chunk(n); const take = Math.min(len - pos, b.byteLength - w);
+      if (take <= 0) break;
+      out.set(new Uint8Array(b, w, take), pos); pos += take;
+    }
+    return { data: out.buffer.slice(0, pos) };
+  }
+}
+const pmAdded = {};
+function packFor(lat, lon) {
+  const ps = Object.values(S.packs || {}).filter(p => p.done && lon >= p.bbox[0] && lon <= p.bbox[2] && lat >= p.bbox[1] && lat <= p.bbox[3]);
+  ps.sort((a, b) => (a.bbox[2] - a.bbox[0]) * (a.bbox[3] - a.bbox[1]) - (b.bbox[2] - b.bbox[0]) * (b.bbox[3] - b.bbox[1]));
+  return ps[0] || null;
+}
+function themeNow() { const h = document.documentElement; return h.classList.contains('light') ? 'light' : h.classList.contains('night') ? 'night' : 'classic'; }
+function baseUrl() { return location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, ''); }
+function buildStyle(pack) {
+  const th = themeNow();
+  if (!pack) return { key:'osm', style:{ version:8, glyphs: baseUrl() + 'assets/fonts/{fontstack}/{range}.pbf',
+    sources:{ base:{ type:'raster', tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize:256, maxzoom:19, attribution:'© OpenStreetMap' } },
+    layers:[{ id:'base', type:'raster', source:'base' }] } };
+  if (!pmAdded[pack.id]) { _pmProto.add(new pmtiles.PMTiles(new CacheSource(pack))); pmAdded[pack.id] = true; }
+  const fl = th === 'light' ? 'light' : th === 'night' ? 'black' : 'dark';
+  return { key: pack.id + ':' + fl, style:{ version:8, glyphs: baseUrl() + 'assets/fonts/{fontstack}/{range}.pbf',
+    sprite: baseUrl() + 'assets/sprites/v4/' + (fl === 'light' ? 'light' : 'dark'),
+    sources:{ protomaps:{ type:'vector', url:'pmtiles://' + pack.id, attribution:'© OpenStreetMap' } },
+    layers: basemaps.layers('protomaps', basemaps.namedFlavor(fl), { lang:'en' }) } };
+}
+function cssVar(n, d) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || d; }
+const EMPTY = { type:'FeatureCollection', features:[] };
+function addOverlays() {
+  const m = miniMap; if (!m) return;
+  const acc = cssVar('--accent', '#00e5cc'), warn = cssVar('--warn', '#ffb300');
+  const src = (id) => { if (!m.getSource(id)) m.addSource(id, { type:'geojson', data:EMPTY }); };
+  ['route','dest','track','fuel','me'].forEach(src);
+  const lay = (o) => { if (!m.getLayer(o.id)) m.addLayer(o); };
+  lay({ id:'route', type:'line', source:'route', paint:{ 'line-color':warn, 'line-width':5, 'line-opacity':.85 }, layout:{ 'line-cap':'round', 'line-join':'round' } });
+  lay({ id:'track', type:'line', source:'track', paint:{ 'line-color':acc, 'line-width':4, 'line-opacity':.9 }, layout:{ 'line-cap':'round', 'line-join':'round' } });
+  lay({ id:'dest', type:'circle', source:'dest', paint:{ 'circle-radius':7, 'circle-color':'#ff3b30', 'circle-stroke-color':'#fff', 'circle-stroke-width':2 } });
+  lay({ id:'fuel', type:'circle', source:'fuel', paint:{ 'circle-radius':7, 'circle-color':'#ffb300', 'circle-stroke-color':'#000', 'circle-stroke-width':2 } });
+  lay({ id:'me', type:'circle', source:'me', paint:{ 'circle-radius':8, 'circle-color':acc, 'circle-stroke-color':'#fff', 'circle-stroke-width':2 } });
+  miniReady = true; trackDirty = true; refreshOverlays(true);
+}
+function fc(lineCoords) { return { type:'FeatureCollection', features: lineCoords.length > 1 ? [{ type:'Feature', geometry:{ type:'LineString', coordinates:lineCoords } }] : [] }; }
+function pts(arr) { return { type:'FeatureCollection', features: arr.map(c => ({ type:'Feature', geometry:{ type:'Point', coordinates:c } })) }; }
+function refreshOverlays(all) {
+  const m = miniMap; if (!m || !miniReady) return;
+  if (trackDirty || all) { const s = m.getSource('track'); if (s) s.setData(fc(trackCoords)); trackDirty = false; }
+  if (all) {
+    m.getSource('route').setData(S.route ? fc(S.route.geom.map(g => [g[1], g[0]])) : EMPTY);
+    m.getSource('dest').setData(S.route ? pts([[S.route.lon, S.route.lat]]) : EMPTY);
+    m.getSource('fuel').setData(pts(fuelPts));
+  }
+  if (cur) m.getSource('me').setData(pts([[cur.lon, cur.lat]]));
+}
+// совместимость со старым кодом трека
+const miniLine = {
+  setLatLngs(a) { trackCoords = a.map(p => [p[1], p[0]]); trackDirty = true; },
+  addLatLng(ll) { trackCoords.push([ll[1], ll[0]]); trackDirty = true; },
+  bringToFront() {}, setStyle() {}
+};
+function applyMiniStyle(force) {
+  if (!miniMap) return;
+  const c = cur ? [cur.lat, cur.lon] : (() => { const m = miniMap.getCenter(); return [m.lat, m.lng]; })();
+  const pack = packFor(c[0], c[1]);
+  const st = buildStyle(pack);
+  if (!force && st.key === miniStyleKey) return;
+  miniStyleKey = st.key; miniReady = false;
+  miniMap.setStyle(st.style, { diff:false });
+  miniMap.once('style.load', addOverlays);
+  $('miniSrc').innerText = (pack ? '📦 ' + pack.name : '🌐 онлайн') + ' · © OpenStreetMap';
+}
+function initMini(lat, lon) {
+  if (miniInit || S.set.mapOff) return; miniInit = true;
+  trackCoords = track.map(p => [p[1], p[0]]);
+  loadVector().then(() => {
+    const pack = packFor(lat, lon), st = buildStyle(pack);
+    miniStyleKey = st.key;
+    miniMap = new maplibregl.Map({ container:'mini', style:st.style, center:[lon, lat], zoom:miniZ, interactive:false,
+      attributionControl:false, fadeDuration:0, renderWorldCopies:false, pixelRatio:Math.min(2, devicePixelRatio || 1), maxPitch:0 });
+    miniMap.once('style.load', addOverlays);
+    $('miniMsg').style.display = 'none';
+    $('miniSrc').innerText = (pack ? '📦 ' + pack.name : '🌐 онлайн') + ' · © OpenStreetMap';
+    if (!pack && !navigator.onLine) { $('miniMsg').innerText = 'нет офлайн-карты для этого места — ⬇ → 📂 импорт карты из файла'; $('miniMsg').style.display = ''; }
+  }).catch(() => { miniInit = false; $('miniMsg').innerText = 'карта не загрузилась — открой приложение один раз с интернетом'; });
+}
+let miniLastT = 0, miniLastP = null;
+// пока GPS ищет спутники (без интернета это может занять минуты) — показываем последнюю точку или импортированный остров
+function packCenter() {
+  const ps = Object.values(S.packs || {}).filter(p => p.done); if (!ps.length) return null;
+  const C = { 'bali-lombok':[-8.507,115.263], 'sumbawa':[-8.49,117.42], 'flores-sumba':[-8.49,119.88], 'java':[-7.80,110.37], 'sumatra':[-0.95,100.35], 'sulawesi':[-5.14,119.42] };
+  const p = ps.find(x => x.id === 'bali-lombok') || ps[0];
+  if (C[p.id]) return C[p.id];
+  const b = p.bbox; return [(b[1] + b[3]) / 2, (b[0] + b[2]) / 2];
+}
+setTimeout(() => {
+  if (miniInit || cur || S.set.mapOff || location.hash === '#demo') return;
+  const p = S.lastPos || packCenter(); if (!p) return;
+  initMini(p[0], p[1]);
+  setTimeout(() => { if (!cur && $('miniSrc')) $('miniSrc').innerText += ' · ищу GPS'; }, 1500);
+}, 1800);
+function updateMini(lat, lon, good) {
+  if (!good || S.set.mapOff || document.hidden) return;
+  if (!miniInit) { initMini(lat, lon); return; }
+  if (!miniMap) return;
+  const now = Date.now();
+  const moved = miniLastP ? hav(miniLastP[0], miniLastP[1], lat, lon) : 1;
+  if (now - miniLastT < 2500 && moved < 0.3) return;        // карта обновляется раз в 2,5 с
+  if (now < fuelViewUntil) return;
+  miniLastT = now; miniLastP = [lat, lon];
+  applyMiniStyle(false);                                     // сменился остров — переключаем пакет
+  miniMap.jumpTo({ center:[lon, lat], zoom:miniZ });
+  refreshOverlays(false);
+}
+function toggleMap(on) {
+  S.set.mapOff = !on; save(true);
+  $('mapOff').style.display = on ? 'none' : 'flex';
+  if (on) { miniLastT = 0; if (cur) { if (!miniInit) initMini(cur.lat, cur.lon); else { updateMini(cur.lat, cur.lon, true); setTimeout(() => miniMap && miniMap.resize(), 200); } } }
+  toast(on ? '🗺 Карта включена' : '🗺 Карта выключена', 1000);
+}
+function miniZoom(d) { miniZ = Math.max(9, Math.min(17, miniZ + d)); if (miniMap) miniMap.jumpTo({ zoom:miniZ }); }
+function openGMaps() {
+  if (S.route) {
+    const d = `${S.route.lat},${S.route.lon}`;
+    location.href = `comgooglemaps://?daddr=${d}&directionsmode=driving`;
+    const t0 = Date.now();
+    setTimeout(() => { if (!document.hidden && Date.now() - t0 < 1600) location.href = `https://www.google.com/maps/dir/?api=1&destination=${d}&travelmode=driving`; }, 900);
+    return;
+  }
+  const q = cur ? `${cur.lat.toFixed(6)},${cur.lon.toFixed(6)}` : '';
+  location.href = `comgooglemaps://?center=${q}&zoom=15`;
+  const t = Date.now();
+  setTimeout(() => { if (!document.hidden && Date.now() - t < 1600) location.href = `https://www.google.com/maps/search/?api=1&query=${q}`; }, 900);
+}
+window.addEventListener('resize', () => setTimeout(() => { if (miniMap) miniMap.resize(); }, 300));
+// смена темы — перерисовать карту в нужной палитре
+const _applyNight = applyNight;
+applyNight = function(x) { _applyNight(x); if (miniMap) applyMiniStyle(false); };
+
+/* ====== Офлайн-карты: пакеты по островам ====== */
+let pmDl = null, packIndex = null;
+const PACKS_EMBED = { packs:[
+  { id:'bali-lombok', name:'Бали + Ломбок', bbox:[114.40,-8.95,116.75,-8.05], maxzoom:15, size:84324603, chunks:21, chunk:4194304 },
+  { id:'sumbawa', name:'Сумбава', bbox:[116.75,-9.15,119.25,-8.05], maxzoom:14, size:6687890, chunks:2, chunk:4194304 },
+  { id:'flores-sumba', name:'Флорес + Сумба', bbox:[118.85,-10.40,123.10,-8.05], maxzoom:14, size:20541861, chunks:5, chunk:4194304 },
+  { id:'java', name:'Ява', bbox:[105.00,-8.85,114.65,-5.80], maxzoom:13, size:117913362, chunks:29, chunk:4194304 },
+  { id:'sumatra', name:'Суматра', bbox:[95.00,-6.00,106.50,6.00], maxzoom:13, size:135504510, chunks:33, chunk:4194304 },
+  { id:'sulawesi', name:'Сулавеси', bbox:[118.70,-6.20,125.30,2.00], maxzoom:13, size:35947296, chunks:9, chunk:4194304 }
+]};
+// Импорт пакета из файла (Файлы iPhone, Google Диск, Telegram…) — без интернета и без сервера
+async function importPackFiles(files) {
+  for (const f of files) {
+    if (pmDl) break;
+    try {
+      const head = new DataView(await f.slice(0, 127).arrayBuffer());
+      const magic = String.fromCharCode(...new Uint8Array(head.buffer, 0, 7));
+      if (magic !== 'PMTiles') { toast(`${f.name}: это не файл карты .pmtiles`, 2500); continue; }
+      const e7 = o => head.getInt32(o, true) / 1e7;
+      const bbox = [e7(102), e7(106), e7(110), e7(114)];
+      const base = f.name.replace(/\.pmtiles$/i, '');
+      const known = PACKS_EMBED.packs.find(p => p.id === base);
+      const id = known ? known.id : base.toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+      const CH = 4194304, chunks = Math.ceil(f.size / CH);
+      const c = await caches.open('pm-' + id);
+      S.packs = S.packs || {};
+      S.packs[id] = { id, name: known ? known.name : base, bbox, maxzoom: head.getUint8(101), chunk:CH, chunks, size:f.size, got:0, done:false };
+      pmDl = { id, name:S.packs[id].name, n:0, total:chunks, stop:false, fail:0 };
+      for (let n = 0; n < chunks && !pmDl.stop; n++) {
+        const buf = await f.slice(n * CH, Math.min(f.size, (n + 1) * CH)).arrayBuffer();
+        await c.put(`https://pm.local/${id}/${n}`, new Response(buf));
+        pmDl.n = n + 1; S.packs[id].got = n + 1;
+        const el = $('offProg'); if (el) el.innerText = `Импорт ${S.packs[id].name}: ${pmDl.n} из ${chunks} (${mb(Math.min(f.size, (n + 1) * CH))} из ${mb(f.size)} МБ)`;
+      }
+      S.packs[id].done = !pmDl.stop; save(true); delete pmAdded[id];
+      toast(S.packs[id].done ? `🗺 ${S.packs[id].name} — сохранено офлайн` : 'Импорт остановлен', 2500);
+    } catch(e) { toast('Не удалось прочитать файл: ' + (e.message || e), 3000); }
+    pmDl = null;
+  }
+  if (miniMap) applyMiniStyle(true);
+  if ($('pmList')) openOffline();
+}
+async function loadPackIndex() {
+  try { const r = await fetch(MAPS_BASE() + '/maps/index.json', { cache:'no-store' }); packIndex = await r.json(); S.packIndex = packIndex; save(true); }
+  catch(e) { packIndex = S.packIndex || null; }
+  if (!packIndex || !packIndex.packs) packIndex = PACKS_EMBED;
+  return packIndex;
+}
+function mb(b) { return (b / 1048576).toFixed(b > 100 * 1048576 ? 0 : 1); }
+async function openOffline() {
+  showModal('<h3>🗺 Офлайн-карты</h3><p>Загружаю список…</p>');
+  const idx = await loadPackIndex();
+  let est = ''; try { const e = await navigator.storage.estimate(); est = `Занято приложением: ${mb(e.usage)} МБ${e.quota ? ' из ~' + mb(e.quota) + ' МБ доступных' : ''}.`; } catch(e) {}
+  if (!idx) { showModal(`<h3>🗺 Офлайн-карты</h3><p>Не удалось получить список карт. Нужен интернет (Wi-Fi), чтобы скачать пакеты в первый раз.</p><div class="btns"><button onclick="closeModal()">Закрыть</button></div>`); return; }
+  const rows = idx.packs.map(p => {
+    const have = S.packs && S.packs[p.id];
+    const st = pmDl && pmDl.id === p.id ? `⬇ ${Math.round(pmDl.n / p.chunks * 100)}%` : have && have.done ? '✅ скачано' : have ? `частично ${Math.round((have.got || 0) / p.chunks * 100)}%` : '';
+    return `<div class="logitem"><div><b>${esc(p.name)}</b> · ${mb(p.size)} МБ <span style="color:var(--muted)">${st}</span></div>
+      <span style="display:flex;gap:6px">${have && have.done ? `<button onclick="deletePack('${p.id}')">Удалить</button>` : `<button class="btn-acc" ${pmDl ? 'disabled' : ''} onclick="downloadPack('${p.id}')">Скачать</button>`}</span></div>`;
+  }).join('');
+  showModal(`<h3>🗺 Офлайн-карты</h3>
+    <p>Скачай нужные острова по <b>Wi-Fi</b> — дальше мини-карта работает <b>без интернета и без SIM</b>, GPS работает от спутников. Карта сама переключается на пакет того острова, где ты едешь. ${est}</p>
+    <p><b>Способ 1 — из файла:</b> положи файлы <b>.pmtiles</b> (папка «800mtx-maps» на компьютере) в Google Диск или Telegram «Избранное», затем нажми кнопку ниже и выбери файл в «Файлах». Можно сразу несколько.</p>
+    <div class="btns" style="margin:0 0 8px"><button class="btn-acc" ${pmDl ? 'disabled' : ''} onclick="$('pmFile').click()">📂 Импорт карты из файла</button></div>
+    <input type="file" id="pmFile" multiple style="display:none" onchange="importPackFiles([...this.files]); this.value=''">
+    <p><b>Способ 2 — скачать с сервера карт</b> (если он настроен в ⚙):</p>
+    <div id="pmList">${rows}</div>
+    <p id="offProg" style="margin-top:8px">${pmDl ? `Качаю ${esc(pmDl.name)}: ${pmDl.n} из ${pmDl.total}` : ''}</p>
+    <div class="btns">${pmDl ? '<button onclick="pmDl.stop=true">Остановить</button>' : ''}<button onclick="closeModal()">Закрыть</button></div>
+    <p style="font-size:11px;margin-top:6px">Данные карт © участники OpenStreetMap, сборка Protomaps.</p>`);
+}
+async function downloadPack(id) {
+  if (pmDl) return;
+  const idx = packIndex || S.packIndex; const p = idx && idx.packs.find(x => x.id === id); if (!p) return;
+  S.packs = S.packs || {};
+  S.packs[id] = Object.assign({ got:0 }, S.packs[id] || {}, { id, name:p.name, bbox:p.bbox, chunk:p.chunk, chunks:p.chunks, size:p.size, maxzoom:p.maxzoom, done:false });
+  const c = await caches.open('pm-' + id);
+  pmDl = { id, name:p.name, n:0, total:p.chunks, stop:false, fail:0 };
+  for (let n = 0; n < p.chunks && !pmDl.stop; n++) {
+    const key = `https://pm.local/${id}/${n}`;
+    if (!(await c.match(key))) {
+      let ok = false;
+      for (let t = 0; t < 3 && !ok; t++) {
+        try { const r = await fetch(`${MAPS_BASE()}/maps/${id}/${String(n).padStart(3, '0')}.bin`, { cache:'no-store' }); if (r.ok) { await c.put(key, new Response(await r.arrayBuffer())); ok = true; } } catch(e) {}
+      }
+      if (!ok) { pmDl.fail++; break; }
+    }
+    pmDl.n = n + 1; S.packs[id].got = n + 1;
+    const el = $('offProg'); if (el) el.innerText = `Качаю ${p.name}: ${pmDl.n} из ${pmDl.total} (${mb(Math.min(p.size, (n + 1) * p.chunk))} из ${mb(p.size)} МБ)`;
+  }
+  const done = !pmDl.stop && !pmDl.fail && pmDl.n === p.chunks;
+  S.packs[id].done = done; save(true);
+  toast(done ? `🗺 ${p.name} — сохранено офлайн` : pmDl.fail ? 'Обрыв связи — нажми «Скачать» ещё раз, докачает' : 'Загрузка остановлена', 2500);
+  pmDl = null; delete pmAdded[id];
+  if (miniMap) applyMiniStyle(true);
+  if ($('pmList')) openOffline();
+}
+async function deletePack(id) {
+  const p = S.packs && S.packs[id]; if (!p) return;
+  if (!confirm(`Удалить офлайн-карту «${p.name}» из памяти телефона?`)) return;
+  await caches.delete('pm-' + id); delete S.packs[id]; save(true);
+  if (miniMap) applyMiniStyle(true);
+  toast('Удалено', 1200); openOffline();
+}
+
+/* ====== Ближайшие заправки (OpenStreetMap / Overpass) ====== */
+let fuelList = [];
+async function findFuel() {
+  if (!cur) { toast('Жду GPS…', 1500); return; }
+  toast('Ищу заправки…', 1500);
+  const q = `[out:json][timeout:20];nwr["amenity"="fuel"](around:20000,${cur.lat.toFixed(5)},${cur.lon.toFixed(5)});out center 60;`;
+  const servers = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+  let j = null;
+  for (const u of servers) {      // перебираем зеркала, пока одно не ответит
+    try {
+      const r = await fetch(u, { method:'POST', body:'data=' + encodeURIComponent(q), headers:{ 'Content-Type':'application/x-www-form-urlencoded' } });
+      const t = await r.json();
+      if (t && Array.isArray(t.elements)) { j = t; break; }
+    } catch(e) {}
+  }
+  if (!j) { toast('Сервис заправок недоступен', 2000); return; }
+  try {
+    fuelList = (j.elements || []).map(e => {
+      const la = e.lat || (e.center && e.center.lat), lo = e.lon || (e.center && e.center.lon);
+      const t = e.tags || {};
+      return { lat:la, lon:lo, name:t.name || t.brand || t.operator || 'АЗС', d:hav(cur.lat, cur.lon, la, lo) };
+    }).filter(x => x.lat).sort((a, b) => a.d - b.d).slice(0, 8);
+  } catch(e) { toast('Нет интернета', 1800); return; }
+  if (!fuelList.length) { toast('В радиусе 20 км заправок не найдено', 2500); return; }
+  if (miniMap && miniReady) {
+    fuelPts = fuelList.map(f => [f.lon, f.lat]); refreshOverlays(true);
+    const near = fuelList.slice(0, 3).map(f => [f.lon, f.lat]).concat([[cur.lon, cur.lat]]);
+    const lo = near.map(x => x[0]), la = near.map(x => x[1]);
+    miniMap.fitBounds([[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]], { padding:28, maxZoom:16, animate:false });
+    fuelViewUntil = Date.now() + 25000;
+    setTimeout(() => { fuelPts = []; refreshOverlays(true); miniLastT = 0; if (cur) updateMini(cur.lat, cur.lon, true); }, 25000);
+  }
+  showModal(`<h3>⛽ Ближайшие заправки</h3>
+    <p>По прямой от тебя, данные OpenStreetMap. Значки видны на мини-карте 25 секунд.</p>
+    ${fuelList.map((f, i) => `<div class="logitem"><div><b>${f.d < 10 ? f.d.toFixed(1) : Math.round(f.d)} км</b> · ${esc(f.name)}</div>
+      <span style="display:flex;gap:6px"><button onclick="fuelGo(${i},false)">На карте</button><button class="btn-acc" onclick="fuelGo(${i},true)">Google Maps</button></span></div>`).join('')}
+    <div class="btns"><button onclick="closeModal()">Закрыть</button></div>`);
+}
+function fuelGo(i, gmaps) {
+  const f = fuelList[i]; if (!f) return;
+  if (gmaps) { const d = `${f.lat},${f.lon}`; location.href = `comgooglemaps://?daddr=${d}&directionsmode=driving`; const t0 = Date.now(); setTimeout(() => { if (!document.hidden && Date.now() - t0 < 1600) location.href = `https://www.google.com/maps/dir/?api=1&destination=${d}`; }, 900); return; }
+  closeModal(); setRoute({ name:'⛽ ' + f.name, lat:f.lat, lon:f.lon });
+}
+
+/* ====== Маршрут (OpenStreetMap: поиск Nominatim, дорога OSRM) ====== */
+let routeLine = null, destPin = null, routeCum = null, lastReroute = 0;
+function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
+function parseCoords(q) {
+  const m = q.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || q.match(/[?&](?:q|ll|query|destination|daddr)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || q.match(/^\s*(-?\d+\.\d+)\s*[, ]\s*(-?\d+\.\d+)\s*$/);
+  return m ? { lat:+m[1], lon:+m[2] } : null;
+}
+function openRoute() {
+  showModal(`
+    <h3>🧭 Маршрут</h3>
+    <p>Найди место по названию (например «Kintamani», «Batur», «Canggu Shortcut») или вставь координаты. Дорога строится по OpenStreetMap и рисуется на мини-карте. Маршрут, построенный в самом Google Maps, сюда не передаётся: Google не даёт его читать.</p>
+    <div class="field" style="gap:8px"><input type="text" id="rq" placeholder="Куда едем?" style="flex:1;width:auto;text-align:left" onkeydown="if(event.key==='Enter')searchPlace()"><button class="btn-acc" style="padding:10px 14px" onclick="searchPlace()">Найти</button></div>
+    <div class="reslist" id="rres"></div>
+    ${S.route ? `<p style="margin-top:10px">Сейчас: <b style="color:var(--strong)">${esc(S.route.name)}</b></p>` : ''}
+    <div class="btns">${S.route ? '<button onclick="clearRoute();closeModal()">Сбросить маршрут</button>' : ''}<button onclick="closeModal()">Закрыть</button></div>`);
+  setTimeout(() => { const i = $('rq'); if (i) i.focus(); }, 150);
+}
+let placeResults = [];
+async function searchPlace() {
+  const q = ($('rq').value || '').trim(); if (!q) return;
+  const c = parseCoords(q);
+  if (c) { setRoute({ name:`${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}`, lat:c.lat, lon:c.lon }); return; }
+  $('rres').innerHTML = '<p>Ищу…</p>';
+  let url = `https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=ru,en&q=${encodeURIComponent(q)}`;
+  if (cur) url += `&viewbox=${(cur.lon-1.5).toFixed(3)},${(cur.lat+1.5).toFixed(3)},${(cur.lon+1.5).toFixed(3)},${(cur.lat-1.5).toFixed(3)}`;
+  try {
+    placeResults = await (await fetch(url)).json();
+    $('rres').innerHTML = placeResults.length ? placeResults.map((r, i) => `<button onclick="pickPlace(${i})">${esc(r.display_name)}</button>`).join('') : '<p>Ничего не нашлось. Попробуй по-английски или другое название.</p>';
+  } catch(e) { $('rres').innerHTML = '<p>Нет интернета.</p>'; }
+}
+function pickPlace(i) { const r = placeResults[i]; if (!r) return; setRoute({ name:r.display_name.split(',').slice(0, 2).join(','), lat:+r.lat, lon:+r.lon }); }
+async function setRoute(dest) {
+  if (!cur) { toast('Жду GPS…', 1500); return; }
+  toast('Строю маршрут…', 1200);
+  const ok = await fetchRoute(dest, cur.lat, cur.lon);
+  if (ok) { closeModal(); toast('🧭 ' + dest.name, 1600); }
+  else toast('Не удалось построить маршрут', 2000);
+}
+async function fetchRoute(dest, lat, lon) {
+  try {
+    const u = `https://router.project-osrm.org/route/v1/driving/${lon},${lat};${dest.lon},${dest.lat}?overview=full&geometries=geojson`;
+    const j = await (await fetch(u)).json();
+    if (!j.routes || !j.routes[0]) return false;
+    const rt = j.routes[0];
+    let g = rt.geometry.coordinates.map(c => [+c[1].toFixed(5), +c[0].toFixed(5)]);
+    if (g.length > 3000) { const k = Math.ceil(g.length / 3000); g = g.filter((_, i) => i % k === 0 || i === g.length - 1); }
+    S.route = { name:dest.name, lat:dest.lat, lon:dest.lon, geom:g, km:rt.distance / 1000, min:rt.duration / 60 };
+    lastReroute = Date.now(); routeCum = null;
+    save(true); drawRoute(); routeProgress(lat, lon);
+    return true;
+  } catch(e) { return false; }
+}
+function drawRoute() {
+  if (!S.route) $('mmRoute').style.display = 'none';
+  refreshOverlays(true);
+}
+function routeProgress(lat, lon) {
+  const r = S.route; if (!r || !r.geom || r.geom.length < 2) return;
+  if (!routeCum) { routeCum = [0]; for (let i = 1; i < r.geom.length; i++) routeCum.push(routeCum[i-1] + hav(r.geom[i-1][0], r.geom[i-1][1], r.geom[i][0], r.geom[i][1])); }
+  let best = 1e9, bi = 0;
+  for (let i = 0; i < r.geom.length; i++) { const d = hav(lat, lon, r.geom[i][0], r.geom[i][1]); if (d < best) { best = d; bi = i; } }
+  const left = routeCum[routeCum.length - 1] - routeCum[bi] + best;
+  const mins = r.km > 0 ? left / r.km * r.min : 0;
+  const el = $('mmRoute'); el.style.display = 'block';
+  el.innerHTML = `${esc(r.name)} <span>· ${left < 10 ? left.toFixed(1) : Math.round(left)} км · ~${Math.round(mins)} мин</span>`;
+  if (hav(lat, lon, r.lat, r.lon) < 0.15) { toast('🏁 Приехали', 2500); clearRoute(); return; }
+  if (best > 0.3 && Date.now() - lastReroute > 60000) { lastReroute = Date.now(); fetchRoute(r, lat, lon); }   // ушёл с маршрута — перестраиваем
+}
+function clearRoute() { S.route = null; routeCum = null; save(true); drawRoute(); }
+
+/* ====== Ачивки ====== */
+function achValues() {
+  const rides = S.rides || [];
+  const lean = Math.max(S.stat.maxLean || 0, S.maxL || 0, S.maxR || 0, ...rides.map(r => Math.max(r.maxL || 0, r.maxR || 0)));
+  S.stat.maxLean = lean;
+  const bestRide = Math.max(S.ride ? S.ride.km : 0, ...rides.map(r => r.km), 0);
+  const total = rides.reduce((a, r) => a + r.km, 0) + (S.ride ? S.ride.km : 0);
+  const nonstop = Math.max(S.stat.nonstop || 0, S.ride ? S.ride.moving : 0) / 3600;
+  return { lean, v:S.stat.maxV || 0, brk:S.stat.maxBrk || 0, ride:bestRide, total, ele:S.stat.maxEle || 0,
+           night:S.stat.night || 0, early:S.stat.early || 0, marks:S.marks.length, rides:rides.length, fuel:S.fuel.length, nonstop };
+}
+const ACH = [
+  ['lean20','🌀','Первый вираж','наклон 20°','lean',20], ['lean30','🌀','Уверенный вираж','наклон 30°','lean',30],
+  ['lean40','🔥','Глубокий вираж','наклон 40°','lean',40], ['lean45','🦵','Колено на асфальте','наклон 45°','lean',45],
+  ['v100','💨','Сотка','100 км/ч','v',100], ['v130','💨','Трасса','130 км/ч','v',130], ['v160','🚀','Ракета','160 км/ч','v',160],
+  ['brk5','🛑','Жёсткий тормоз','0.5 G','brk',0.5], ['brk8','🛑','Экстренное','0.8 G','brk',0.8],
+  ['r100','🛣','Сотня за раз','100 км за поездку','ride',100], ['r300','🛣','Дальнобой','300 км за поездку','ride',300], ['r500','🌏','Железная задница','500 км за поездку','ride',500],
+  ['t1k','📈','Тысяча','1 000 км всего','total',1000], ['t5k','📈','Пять тысяч','5 000 км всего','total',5000], ['t10k','🏅','Десятка','10 000 км всего','total',10000],
+  ['e1000','⛰','Горы','высота 1 000 м','ele',1000], ['e1500','🌋','Кинтамани','высота 1 500 м','ele',1500], ['e2000','🏔','Над облаками','высота 2 000 м','ele',2000],
+  ['night','🌙','Ночной райдер','поездка после заката','night',1], ['early','🌅','Ранняя пташка','старт с 4 до 6 утра','early',1],
+  ['nonstop2','⏱','Без перекуров','2 часа в движении за поездку','nonstop',2],
+  ['m10','🎬','Режиссёр','10 меток MARK','marks',10], ['m50','🎬','Продюсер','50 меток MARK','marks',50],
+  ['rides10','🏍','Завсегдатай','10 поездок','rides',10], ['rides50','🏍','Ветеран','50 поездок','rides',50],
+  ['fuel10','⛽','Постоянный клиент','10 заправок','fuel',10]
+];
+let achCheckT = 0;
+function checkAch(force) {
+  if (DEMO) return;
+  if (!force && Date.now() - achCheckT < 10000) return;
+  achCheckT = Date.now();
+  const v = achValues(); const fresh = [];
+  for (const a of ACH) if (!S.ach[a[0]] && v[a[4]] >= a[5]) { S.ach[a[0]] = Date.now(); fresh.push(a); }
+  if (fresh.length) { save(true); fresh.forEach((a, i) => setTimeout(() => toast(`🏆 ${a[1]} ${a[2]}\n${a[3]}`, 3000), i * 3200)); }
+}
+function fmtAch(key, val) {
+  if (key === 'brk') return val.toFixed(2) + ' G';
+  if (key === 'nonstop') return val.toFixed(1) + ' ч';
+  if (key === 'lean') return Math.round(val) + '°';
+  if (key === 'v') return Math.round(val) + ' км/ч';
+  if (key === 'ele') return Math.round(val) + ' м';
+  if (key === 'ride' || key === 'total') return fmtInt(val) + ' км';
+  return Math.round(val);
+}
+function openAch() {
+  checkAch(true);
+  const v = achValues(); const got = ACH.filter(a => S.ach[a[0]]).length;
+  const rec = `<p>Рекорды: наклон <b style="color:var(--strong)">${Math.round(v.lean)}°</b> · скорость <b style="color:var(--strong)">${Math.round(v.v)} км/ч</b> · торможение <b style="color:var(--strong)">${v.brk.toFixed(2)} G</b> · высота <b style="color:var(--strong)">${Math.round(v.ele)} м</b> · лучшая поездка <b style="color:var(--strong)">${fmtInt(v.ride)} км</b></p>`;
+  showModal(`<h3>🏆 Ачивки · ${got} из ${ACH.length}</h3>${rec}
+    <div class="achgrid">${ACH.map(a => { const on = !!S.ach[a[0]]; const pct = Math.min(100, v[a[4]] / a[5] * 100);
+      return `<div class="ach ${on ? 'on' : 'lock'}"><b>${a[1]} ${a[2]}</b><small>${a[3]}${on ? ' · ' + new Date(S.ach[a[0]]).toLocaleDateString('ru-RU') : ' · ' + fmtAch(a[4], v[a[4]])}</small>${on ? '' : `<div class="pb"><i style="width:${pct.toFixed(0)}%"></i></div>`}</div>`; }).join('')}</div>
+    <div class="btns"><button onclick="closeModal()">Закрыть</button></div>`);
+  $('sheet').classList.add('wide');
+}
+
+/* ====== Отчёт о поездке с картой ====== */
+let leafletP = null;
+function loadLeaflet() {
+  if (window.L) return Promise.resolve();
+  if (leafletP) return leafletP;
+  leafletP = new Promise((res, rej) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
+    const js = document.createElement('script'); js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'; js.onload = res; js.onerror = () => { leafletP = null; rej(); }; document.head.appendChild(js);
+  });
+  return leafletP;
+}
+function speedColor(v) { return v < 30 ? '#2ecc71' : v < 60 ? '#00e5cc' : v < 90 ? '#ffb300' : '#ff3b30'; }
+function reportStats(r, pts) {
+  let eMin = null, eMax = null, climb = 0, lastE = null;
+  for (const p of pts) {
+    if (p[2] == null) continue;
+    eMin = eMin === null ? p[2] : Math.min(eMin, p[2]); eMax = eMax === null ? p[2] : Math.max(eMax, p[2]);
+    if (lastE === null) lastE = p[2]; else if (Math.abs(p[2] - lastE) >= 4) { if (p[2] > lastE) climb += p[2] - lastE; lastE = p[2]; }
+  }
+  const total = (r.end || Date.now()) - r.start;
+  return { eMin, eMax, climb, total };
+}
+function chartSvg(pts, idx, color, fill) {
+  const vals = pts.map(p => p[idx]).filter(v => v != null);
+  if (vals.length < 2) return '<div class="muted" style="font-size:12px">нет данных</div>';
+  const mn = Math.min(...vals), mx = Math.max(...vals), rng = Math.max(1, mx - mn);
+  const t0 = pts[0][3], t1 = pts[pts.length - 1][3], tr = Math.max(1, t1 - t0);
+  const pp = pts.filter(p => p[idx] != null).map(p => `${((p[3] - t0) / tr * 1000).toFixed(1)},${(100 - (p[idx] - mn) / rng * 92 - 4).toFixed(1)}`);
+  return `<svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width:100%;height:70px;display:block">
+    ${fill ? `<polygon points="0,100 ${pp.join(' ')} 1000,100" fill="${color}" opacity=".18"/>` : ''}
+    <polyline points="${pp.join(' ')}" fill="none" stroke="${color}" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)"><span>${new Date(t0).toTimeString().slice(0,5)}</span><span>${Math.round(mn)}–${Math.round(mx)}</span><span>${new Date(t1).toTimeString().slice(0,5)}</span></div>`;
+}
+async function openReport(id) {
+  const live = id === null;
+  const r = live ? Object.assign({}, S.ride, { end:Date.now() }) : S.rides.find(x => x.id === id);
+  if (!r) return;
+  const pts = live ? track.slice() : loadTrack(id);
+  const st = reportStats(r, pts);
+  const avg = r.moving > 60 ? r.km / (r.moving / 3600) : 0;
+  const marks = S.marks.filter(m => m.t >= r.start && m.t <= (r.end || Date.now()) + 60000 && m.lat !== null);
+  const d = new Date(r.start);
+  const cell = (l, v) => `<div style="background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:7px 9px"><div class="lbl">${l}</div><div style="font-size:17px;font-weight:800;color:var(--strong)">${v}</div></div>`;
+  showModal(`
+    <h3>🗺 Поездка ${d.toLocaleDateString('ru-RU')} · ${d.toTimeString().slice(0,5)}–${new Date(r.end || Date.now()).toTimeString().slice(0,5)}</h3>
+    <div id="rmap" style="height:max(180px, calc(55 * var(--vh)));border-radius:12px;overflow:hidden;border:1px solid var(--border);background:var(--panel);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px">${pts.length > 1 ? 'Загружаю карту…' : 'Трек не записан'}</div>
+    <div style="display:flex;gap:10px;font-size:11px;color:var(--muted);margin:6px 0 10px">скорость: <span style="color:#2ecc71">■ &lt;30</span><span style="color:#00e5cc">■ 30–60</span><span style="color:#ffb300">■ 60–90</span><span style="color:#ff3b30">■ 90+</span> · ★ метки</div>
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px">
+      ${cell('Дистанция', fmt1(r.km) + ' км')}${cell('В движении', hm(r.moving))}${cell('Всего', hm(st.total / 1000))}${cell('Средняя', Math.round(avg) + ' км/ч')}
+      ${cell('Макс', Math.round(r.maxV) + ' км/ч')}${cell('Наклон L / R', Math.round(r.maxL) + '° / ' + Math.round(r.maxR) + '°')}${cell('Высота', st.eMin !== null ? st.eMin + '–' + st.eMax + ' м' : '—')}${cell('Набор', st.eMin !== null ? '+' + Math.round(st.climb) + ' м' : '—')}
+    </div>
+    <div class="lbl">Скорость, км/ч</div>${chartSvg(pts, 4, 'var(--accent)', false)}
+    <div class="lbl" style="margin-top:8px">Высота, м</div>${chartSvg(pts, 2, '#ffb300', true)}
+    ${marks.length ? `<p style="margin-top:8px">Метки: ${marks.map((m, i) => `★${i+1} ${new Date(m.t).toTimeString().slice(0,5)}`).join(' · ')}</p>` : ''}
+    <div class="btns">
+      ${!live && r.trk ? `<button class="btn-acc" onclick="shareGpx(${r.id})">GPX (Google Earth / Insta360)</button>` : ''}
+      <button onclick="${live ? 'closeModal()' : 'openLog()'}">Назад</button>
+    </div>`);
+  $('sheet').classList.add('wide');
+  if (pts.length < 2) return;
+  try { await loadLeaflet(); } catch(e) { $('rmap').innerText = 'Нет интернета для карты'; return; }
+  const el = $('rmap'); if (!el) return; el.innerHTML = ''; el.style.display = 'block';
+  const dark = !document.documentElement.classList.contains('light');
+  const map = L.map(el, { zoomControl:true, attributionControl:true });
+  map.attributionControl.setPrefix(false);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
+  el.classList.toggle('mapdark', dark);
+  // трек цветными отрезками по скорости
+  let seg = [[pts[0][0], pts[0][1]]], col = speedColor(pts[0][4] || 0);
+  for (let i = 1; i < pts.length; i++) {
+    const c = speedColor(pts[i][4] || 0);
+    seg.push([pts[i][0], pts[i][1]]);
+    if (c !== col || i === pts.length - 1) { L.polyline(seg, { color:col, weight:5, opacity:.95 }).addTo(map); seg = [[pts[i][0], pts[i][1]]]; col = c; }
+  }
+  const dot = (p, c) => L.circleMarker([p[0], p[1]], { radius:7, color:'#fff', weight:2, fillColor:c, fillOpacity:1 }).addTo(map);
+  dot(pts[0], '#2ecc71').bindTooltip('Старт'); dot(pts[pts.length - 1], '#ff3b30').bindTooltip('Финиш');
+  marks.forEach((m, i) => L.marker([m.lat, m.lon], { icon:L.divIcon({ html:`<div style="color:#ffb300;font-size:20px;text-shadow:0 0 3px #000">★</div>`, className:'', iconSize:[20,20], iconAnchor:[10,10] }) }).addTo(map).bindTooltip('★' + (i+1) + ' ' + new Date(m.t).toTimeString().slice(0,5)));
+  map.fitBounds(L.latLngBounds(pts.map(p => [p[0], p[1]])), { padding:[18,18] });
+  setTimeout(() => map.invalidateSize(), 200);
+}
+
+function gpxFor(r, pts) {
+  const esc = t => new Date(t).toISOString();
+  const seg = pts.map(p => `<trkpt lat="${p[0]}" lon="${p[1]}">${p[2] != null ? `<ele>${p[2]}</ele>` : ''}<time>${esc(p[3])}</time></trkpt>`).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="800MT-X Dash" xmlns="http://www.topografix.com/GPX/1/1">
+<metadata><name>800MT-X ${new Date(r.start).toLocaleString('ru-RU')}</name><time>${esc(r.start)}</time></metadata>
+<trk><name>800MT-X ride</name><trkseg>
+${seg}
+</trkseg></trk></gpx>`;
+}
+async function shareGpx(id) {
+  const r = S.rides.find(x => x.id === id); const pts = loadTrack(id);
+  if (!r || pts.length < 2) { toast('Трек не найден'); return; }
+  const d = new Date(r.start);
+  const name = `800MTX_${d.toLocaleDateString('sv')}_${d.toTimeString().slice(0,5).replace(':','-')}.gpx`;
+  const blob = new Blob([gpxFor(r, pts)], { type:'application/gpx+xml' });
+  try {
+    const file = new File([blob], name, { type:'application/gpx+xml' });
+    if (navigator.canShare && navigator.canShare({ files:[file] })) { await navigator.share({ files:[file], title:name }); return; }
+  } catch(e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ====== MARK ====== */
+function mark() {
+  const t = Date.now();
+  const clip = S.rec ? Math.round((t - S.rec) / 1000) : null;
+  S.marks.push({ t, clip, lat:cur ? +cur.lat.toFixed(6) : null, lon:cur ? +cur.lon.toFixed(6) : null, km:+odo().toFixed(1) });
+  save(true);
+  const n = S.marks.length;
+  toast(`МЕТКА #${n} · ${new Date(t).toTimeString().slice(0,8)}` + (clip !== null ? `\nв клипе ${mmss(clip)}` : ''));
+  renderMarks();
+}
+function renderMarks() {
+  const todays = S.marks.filter(m => new Date(m.t).toLocaleDateString('sv') === today());
+  $('markInfo').innerText = `сегодня ${todays.length}` + (todays.length ? ` · ${new Date(todays[todays.length-1].t).toTimeString().slice(0,5)}` : '');
+}
+function marksText(list) {
+  const lines = list.map((m, i) => {
+    const d = new Date(m.t);
+    const loc = m.lat !== null ? ` — https://maps.google.com/?q=${m.lat},${m.lon}` : '';
+    return `#${i+1} ${d.toLocaleDateString('ru-RU')} ${d.toTimeString().slice(0,8)}${m.clip != null ? ` · клип ${mmss(m.clip)}` : ''} · ${m.km} км${loc}`;
+  });
+  return `800MT-X — метки для монтажа (время телефона)\n` + lines.join('\n');
+}
+function openMarks() {
+  const todays = S.marks.filter(m => new Date(m.t).toLocaleDateString('sv') === today());
+  const items = (todays.length ? todays : S.marks.slice(-30)).map((m,i) => `#${i+1} · ${new Date(m.t).toTimeString().slice(0,8)}${m.clip != null ? ` · клип ${mmss(m.clip)}` : ''} · ${m.km} км`).join('<br>') || 'Меток пока нет';
+  showModal(`
+    <h3>Метки (${S.marks.length} всего, сегодня ${todays.length})</h3>
+    <p>Каждая метка — точное время и место. В Insta360 у каждого клипа есть время начала записи: монтажёр открывает клип и переходит к нужной минуте. Часы камеры синхронизируются с телефоном при подключении к приложению Insta360.</p>
+    <div class="list">${items}</div>
+    <div class="btns">
+      <button class="btn-acc" onclick="shareMarks(true)">Отправить сегодняшние</button>
+      <button onclick="shareMarks(false)">Отправить все</button>
+      <button onclick="clearMarks()">Очистить</button>
+      <button onclick="closeModal()">Закрыть</button>
+    </div>`);
+}
+async function shareMarks(onlyToday) {
+  const list = onlyToday ? S.marks.filter(m => new Date(m.t).toLocaleDateString('sv') === today()) : S.marks;
+  if (!list.length) { toast('Нет меток'); return; }
+  const text = marksText(list);
+  try { if (navigator.share) { await navigator.share({ text }); return; } } catch(e) { return; }
+  try { await navigator.clipboard.writeText(text); toast('Скопировано'); } catch(e) { alert(text); }
+}
+function clearMarks() { if (confirm('Удалить все метки?')) { S.marks = []; save(true); renderMarks(); closeModal(); } }
+function openInsta() {
+  location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(S.set.shortcut || 'Insta360');
+}
+
+/* ====== Наклон и перегрузки ====== */
+// Угол наклона считается по физике поворота: tan(угол) = скорость × угловая скорость рысканья / g.
+// Акселерометр в повороте «обманывается», а гироскоп + GPS-скорость — нет.
+let g0 = S.cal, yaw = 0, lean = 0, latG = 0, calBuf = null, motionOn = false;
+let motionN = 0;
+function onMotion(e) {
+  if (DEMO) return;
+  motionN++;
+  const moving = cur && Date.now() - cur.t < 3000 && speedMs > 3;
+  if (!calBuf && (moving ? motionN % 2 : motionN % 8)) return;   // в движении ~30 Гц, на месте ~8 Гц
+  const a = e.accelerationIncludingGravity, rr = e.rotationRate;
+  if (!a || a.x === null) return;
+  if (calBuf) { calBuf.push([a.x, a.y, a.z]); }
+  if (!g0) return;
+  if (!rr || rr.alpha === null) return;
+  // угловая скорость вокруг вертикали мотоцикла (deg/s)
+  const w = (rr.beta * g0[0] + rr.gamma * g0[1] + rr.alpha * g0[2]);
+  yaw = yaw * 0.8 + w * 0.2;
+  const fresh = cur && Date.now() - cur.t < 3000;
+  const v = fresh ? speedMs : 0;
+  if (v > 3) {
+    latG = v * (yaw * Math.PI / 180) / 9.81;
+    lean = Math.atan(latG) * 180 / Math.PI * (S.set.flip ? -1 : 1);
+    if (v > 5 && Math.abs(lean) < 65) {
+      if (lean < 0 && -lean > S.maxL) { S.maxL = -lean; save(); }
+      if (lean > 0 && lean > S.maxR) { S.maxR = lean; save(); }
+    }
+  } else {
+    // на месте: показываем статический крен относительно калибровки (проверка датчика / угол на подножке)
+    const n = Math.hypot(a.x, a.y, a.z) || 1, g = [a.x/n, a.y/n, a.z/n];
+    const dot = Math.max(-1, Math.min(1, g[0]*g0[0] + g[1]*g0[1] + g[2]*g0[2]));
+    const cz = g0[0]*g[1] - g0[1]*g[0];
+    const tilt = Math.acos(dot) * 180 / Math.PI * (cz < 0 ? -1 : 1) * (S.set.flip ? -1 : 1);
+    lean = lean * 0.8 + tilt * 0.2; latG *= 0.9;
+  }
+}
+let motionAsked = false;
+function startMotion() {
+  if (motionOn || motionAsked) return;
+  motionAsked = true;
+  const go = () => { window.addEventListener('devicemotion', onMotion); motionOn = true; };
+  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+    DeviceMotionEvent.requestPermission().then(r => { if (r === 'granted') go(); else toast('Нет доступа к датчикам', 2500); }).catch(()=>{});
+  } else go();
+}
+function calibrate() {
+  calBuf = [];
+  toast('Калибровка… не трогай телефон', 1600);
+  setTimeout(() => {
+    const b = calBuf; calBuf = null;
+    if (!b || b.length < 10) { toast('Нет данных датчиков', 2500); return; }
+    const m = [0,1,2].map(i => b.reduce((s, v) => s + v[i], 0) / b.length);
+    const n = Math.hypot(...m);
+    g0 = m.map(x => x / n); S.cal = g0; save(true);
+    toast('Наклон откалиброван');
+  }, 1500);
+}
+function arc(fromDeg, toDeg) {
+  const pt = d => { const r = (d - 90) * Math.PI / 180; return [60 + 50*Math.cos(r), 62 + 50*Math.sin(r)]; };
+  const [x1,y1] = pt(fromDeg), [x2,y2] = pt(toDeg);
+  return `M${x1.toFixed(1)} ${y1.toFixed(1)} A50 50 0 0 ${toDeg > fromDeg ? 1 : 0} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+}
+function renderLeanMax() {
+  $('maxL').innerText = Math.round(S.maxL) + '°';
+  $('maxR').innerText = Math.round(S.maxR) + '°';
+  $('maxLArc').setAttribute('d', S.maxL > 1 ? arc(0, -Math.min(S.maxL, 60) * 1.5) : '');
+  $('maxRArc').setAttribute('d', S.maxR > 1 ? arc(0, Math.min(S.maxR, 60) * 1.5) : '');
+}
+function renderLean() {
+  if (!DEMO && !motionOn) { $('leanVal').innerText = 'нет датчика'; $('leanVal').style.fontSize = '14px'; renderLeanMax(); return; }
+  if (!DEMO && !g0) { $('leanVal').innerText = 'калибруй ⚙'; $('leanVal').style.fontSize = '14px'; renderLeanMax(); return; }
+  $('leanVal').style.fontSize = '';
+  const L = Math.max(-60, Math.min(60, lean));
+  $('needle').setAttribute('transform', `rotate(${(L*1.5).toFixed(1)} 60 62)`);
+  const a = Math.round(Math.abs(lean));
+  $('leanVal').innerText = a < 1 ? '0°' : `${a}° ${lean < 0 ? 'L' : 'R'}`;
+  $('gLat').innerText = Math.abs(latG).toFixed(2);
+  // круг перегрузок: вбок — боковая G, вверх — разгон, вниз — торможение (1 G = край круга)
+  const gx = Math.max(-1.1, Math.min(1.1, latG * (S.set.flip ? -1 : 1))), gy = Math.max(-1.1, Math.min(1.1, -gLongS));
+  const px = (gx * 46).toFixed(1), py = (gy * 46).toFixed(1);
+  $('ggDot').setAttribute('cx', px); $('ggDot').setAttribute('cy', py);
+  ggTrail.push(px + ',' + py); if (ggTrail.length > 16) ggTrail.shift();
+  $('ggTrail').setAttribute('points', ggTrail.join(' '));
+  renderLeanMax();
+}
+let ggTrail = [], gLongS = 0;
+setInterval(() => { gLongS = gLongS * 0.6 + (cur && Date.now() - cur.t < 3000 ? gLong : 0) * 0.4; }, 250);
+setInterval(() => { if (!document.hidden) renderLean(); }, 250);
+
+/* ====== Погода и закат (Open-Meteo, без ключа) ====== */
+// Обновление: при первом фиксе; при смещении ≥40 км; раз в 2 ч, если сдвинулся ≥3 км; раз в 12 ч в любом случае. Тап по карточке — вручную.
+let wxBusy = false;
+function maybeWeather() {
+  if (DEMO) return;
+  if (!cur || cur.acc > 200) return;
+  const w = S.wx;
+  if (!w) return refreshWeather();
+  const dist = hav(w.lat, w.lon, cur.lat, cur.lon);
+  const age = (Date.now() - w.t) / 3600000;
+  if (dist >= 40 || (age >= 2 && dist >= 3) || age >= 12) refreshWeather();
+}
+async function refreshWeather(manual) {
+  if (!cur) { if (manual) toast('Жду GPS…'); return; }
+  if (wxBusy) return; wxBusy = true;
+  if (manual) toast('Обновляю погоду…', 1000);
+  const { lat, lon } = cur;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}`
+    + `&current=temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m&wind_speed_unit=kmh&minutely_15=precipitation&hourly=precipitation_probability`
+    + `&daily=sunrise,sunset&timezone=auto&forecast_days=2`;
+  try {
+    const r = await fetch(url); const d = await r.json();
+    S.wx = { t:Date.now(), lat, lon, d }; save(true);
+    renderWeather();
+  } catch(e) { if (manual) toast('Нет интернета', 2000); }
+  wxBusy = false;
+}
+function localNowISO(offsetSec) {
+  // текущее время в часовом поясе точки прогноза
+  const t = new Date(Date.now() + offsetSec * 1000);
+  return t.toISOString().slice(0,16);
+}
+function renderWeather() {
+  const w = S.wx; if (!w || !w.d) return;
+  const d = w.d, off = d.utc_offset_seconds || 0, nowIso = localNowISO(off);
+  if (d.current) {
+    $('wxTemp').innerText = Math.round(d.current.temperature_2m) + '°C';
+    const w = d.current.wind_speed_10m, g = d.current.wind_gusts_10m;
+    $('wxWind').innerText = w != null ? `💨 ${Math.round(w)}${g != null && g > w + 8 ? '–' + Math.round(g) : ''} км/ч · ` : '';
+  }
+  // осадки на 4 ближайших 15-минутных интервала
+  const mt = d.minutely_15 ? d.minutely_15.time : [], mp = d.minutely_15 ? d.minutely_15.precipitation : [];
+  let i = mt.findIndex(t => t > nowIso); i = Math.max(0, i - 1);
+  const next = mp.slice(i, i + 4);
+  const bars = $('wxBars').children;
+  for (let k = 0; k < 4; k++) {
+    const v = next[k] || 0;
+    bars[k].style.height = Math.min(18, 3 + v * 12) + 'px';
+    bars[k].className = v >= 0.1 ? 'r' : '';
+  }
+  let prob = null;
+  if (d.hourly) { const hi = d.hourly.time.findIndex(t => t > nowIso); if (hi > 0) prob = d.hourly.precipitation_probability[hi - 1]; }
+  const el = $('wxRain');
+  const first = next.findIndex(v => v >= 0.1);
+  if (!next.length) { el.innerText = 'нет данных'; el.style.color = ''; }
+  else if (first === 0) { el.innerText = '🌧 Идёт дождь'; el.style.color = 'var(--rain)'; }
+  else if (first > 0) { el.innerText = `🌧 Дождь через ~${first * 15} мин`; el.style.color = 'var(--rain)'; }
+  else { el.innerText = 'Сухо ближайший час' + (prob !== null ? ` · ${prob}%` : ''); el.style.color = prob !== null && prob >= 50 ? 'var(--warn)' : 'var(--accent)'; }
+  renderSun();
+}
+function renderSun() {
+  const w = S.wx;
+  if (!w || !w.d || !w.d.daily) { applyNight(null); return; }
+  const d = w.d, off = d.utc_offset_seconds || 0, nowIso = localNowISO(off);
+  const sets = d.daily.sunset || [], rises = d.daily.sunrise || [];
+  const next = sets.find(x => x > nowIso) || sets[sets.length - 1];
+  if (!next) return;
+  const toMin = iso => { const [h, m] = iso.slice(11,16).split(':').map(Number); return h*60 + m; };
+  let diff = toMin(next) - toMin(nowIso); if (next.slice(0,10) > nowIso.slice(0,10)) diff += 1440;
+  const age = Math.round((Date.now() - w.t) / 60000);
+  const ageTxt = age < 60 ? `${age}м` : `${Math.floor(age/60)}ч`;
+  $('wxSun').innerHTML = `🌅 Закат <b>${next.slice(11,16)}</b> · ${Math.floor(diff/60)}ч ${diff%60}м <span style="opacity:.5">· обн. ${ageTxt}</span>`;
+  // мигающее предупреждение за 30 минут до заката
+  const chip = $('sunChip');
+  if (diff > 0 && diff <= 30) { chip.style.display = ''; chip.innerText = `🌅 Закат ${diff} мин`; }
+  else chip.style.display = 'none';
+  // ночь: после заката сегодня и до восхода
+  const todaySet = sets.find(x => x.slice(0,10) === nowIso.slice(0,10));
+  const todayRise = rises.find(x => x.slice(0,10) === nowIso.slice(0,10));
+  const isNight = (todaySet && nowIso >= todaySet) || (todayRise && nowIso < todayRise);
+  applyNight(!!isNight);
+}
+function applyDim() {
+  const v = S.set.dim || 100;
+  $('dim').style.opacity = v >= 100 ? 0 : v >= 50 ? 0.45 : 0.72;
+  $('dimBtn').innerText = '☀' + v;
+}
+function cycleDim() {
+  S.set.dim = (S.set.dim || 100) >= 100 ? 50 : (S.set.dim >= 50 ? 25 : 100);
+  save(true); applyDim(); applyNight(null);
+  toast(S.set.dim === 25 ? '☀25 · жара: тусклый экран, тёмная тема' : '☀' + S.set.dim + (S.set.dim === 100 ? ' · максимум = яркость iPhone' : ''), 1500);
+}
+let lastIsNight = null;
+function applyNight(isNight) {
+  if (isNight !== null && isNight !== undefined) lastIsNight = isNight;
+  let base = S.set.theme || 'classic';
+  if ((S.set.dim || 100) <= 25 && base === 'light') base = 'classic';   // на 25% — тёмная тема, OLED тратит меньше и меньше греется
+  document.documentElement.classList.toggle('fx', !!S.set.fx);
+  const t = (S.set.night !== 'off' && lastIsNight === true) ? 'night' : base;
+  const h = document.documentElement;
+  h.classList.toggle('light', t === 'light'); h.classList.toggle('night', t === 'night');
+  const mc = document.querySelector('meta[name=theme-color]'); if (mc) mc.content = t === 'light' ? '#eef1f2' : '#000000';
+}
+applyNight(null);
+applyDim();
+function applyFont() { const h = document.documentElement; h.classList.toggle('f-inter', S.set.font === 'inter'); h.classList.toggle('f-jakarta', S.set.font === 'jakarta'); }
+applyFont();
+(function () {
+  const sp = $('splash'), v = $('introVid'); if (!sp) return;
+  if (S.set.splash === false || location.hash === '#demo' || (matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { sp.remove(); return; }
+  let done = false;
+  const end = () => { if (done) return; done = true; sp.classList.add('out'); setTimeout(() => sp.remove(), 400); };
+  v.addEventListener('ended', end); v.addEventListener('error', () => setTimeout(end, 900));
+  sp.addEventListener('click', end);
+  const p = v.play(); if (p && p.catch) p.catch(() => setTimeout(end, 1100));   // режим энергосбережения: без автоплея — показываем кадр-логотип
+  setTimeout(end, 3200);
+})();
+
+/* ====== Топливо ====== */
+function fuelCap(f) { return f && f.cap ? f.cap : S.set.tank; }
+function fuelStats() {
+  const f = S.fuel; let liters = 0, dist = 0, lastFull = -1;
+  for (let i = 0; i < f.length; i++) {
+    if (!f[i].full) continue;
+    if (lastFull >= 0) {
+      let l = 0; for (let j = lastFull + 1; j <= i; j++) l += f[j].l;
+      const dd = f[i].odo - f[lastFull].odo;
+      if (dd > 20) { liters += l; dist += dd; }
+    }
+    lastFull = i;
+  }
+  const own = dist > 0 ? liters / dist * 100 : null;
+  const avg = own || S.set.avgDef || 5;
+  const last = f.length ? f[f.length - 1] : null;
+  const since = last ? odo() - last.odo : null;
+  let rem = null, cap = null;
+  if (lastFull >= 0) {
+    cap = fuelCap(f[lastFull]);
+    let add = 0; for (let j = lastFull + 1; j < f.length; j++) add += f[j].l;
+    rem = Math.max(0, Math.min(cap, cap + add - avg * (odo() - f[lastFull].odo) / 100));
+  }
+  const range = rem !== null ? rem / avg * 100 : null;
+  return { avg, own, since, rem, cap, range, frac: rem !== null ? rem / cap : null, count:f.length };
+}
+function renderFuel() {
+  const s = fuelStats(), c = $('fuelChip');
+  if (!s.count || s.rem === null) { c.className = 'chip fuel'; c.innerHTML = '<span>⛽ Отметь заправку</span>'; return; }
+  const col = s.frac > 0.5 ? '#2ecc71' : s.frac > 0.25 ? '#ffb300' : '#ff3b30';
+  c.innerHTML = `<div class="fbar" style="width:${Math.round(s.frac * 100)}%;background:${col}"></div><span>⛽ ${fmtInt(s.range)} км · ${s.rem.toFixed(1)} л</span>`;
+  c.style.borderColor = col;
+  c.className = 'chip fuel' + (s.range <= (S.set.fuelWarnKm || 60) ? ' fuelblink' : '');
+}
+function openFuel() {
+  const s = fuelStats();
+  const hist = S.fuel.slice(-8).reverse().map(f => `${new Date(f.t).toLocaleDateString('ru-RU')} · ${f.l} л${f.full ? (f.cap && f.cap > S.set.tank ? ' (полный + доп.)' : ' (полный)') : ''} · ${fmtInt(f.odo)} км`).join('<br>') || 'Заправок пока нет';
+  showModal(`
+    <h3>⛽ Заправка</h3>
+    <p>${s.rem !== null ? `В баке ~<b style="color:var(--strong)">${s.rem.toFixed(1)} л</b> из ${s.cap} · запас хода ~<b style="color:var(--strong)">${fmtInt(s.range)} км</b><br>` : ''}Расход: <b style="color:var(--strong)">${s.avg.toFixed(1)} л/100 км</b> ${s.own ? '(по твоим заправкам)' : '(паспортный, пока мало данных — точнее станет после двух заправок до полного)'}</p>
+    <div class="field">Литров залил <input type="number" id="fL" inputmode="decimal" step="0.01" placeholder="0.00"></div>
+    <div class="field">До полного <input type="checkbox" id="fFull" checked onchange="$('fAuxRow').style.display=this.checked?'flex':'none'"></div>
+    <div class="field" id="fAuxRow">Заправил и доп. баки (+${S.set.aux} л) <input type="checkbox" id="fAux"></div>
+    <div class="field">Пробег по приборке (необязательно) <input type="number" id="fOdo" inputmode="numeric" placeholder="${fmtInt(odo())}"></div>
+    <div class="list" style="margin-top:8px">${hist}</div>
+    <div class="btns">
+      <button class="btn-acc" onclick="saveFuel()">Сохранить</button>
+      <button onclick="undoFuel()">Удалить последнюю</button>
+      <button onclick="closeModal()">Отмена</button>
+    </div>`);
+  setTimeout(() => $('fL').focus(), 100);
+}
+function saveFuel() {
+  const l = parseFloat(($('fL').value || '').replace(',', '.'));
+  if (!(l > 0 && l < 60)) { toast('Введи литры'); return; }
+  const o = parseFloat($('fOdo').value);
+  if (o > 0) S.odoOffset = o - S.odoKm;
+  const full = $('fFull').checked;
+  const cap = full ? S.set.tank + ($('fAux').checked ? (S.set.aux || 0) : 0) : null;
+  S.fuel.push({ t:Date.now(), l, full, cap, odo:+odo().toFixed(1) });
+  save(true); closeModal(); renderRide(); toast(`Записал ${l} л`);
+}
+function undoFuel() { if (S.fuel.length && confirm('Удалить последнюю заправку?')) { S.fuel.pop(); save(true); closeModal(); renderRide(); } }
+
+/* ====== ТО ====== */
+function svcLeft() { return S.svcAt === null ? null : S.svcAt + S.set.interval - odo(); }
+function renderService() {
+  const left = svcLeft(), c = $('svcChip');
+  if (left === null) { c.innerText = '🔧 ТО —'; c.className = 'chip'; return; }
+  if (left < 0) { c.innerText = `🔧 ТО −${fmtInt(-left)} км`; c.className = 'chip bad'; }
+  else { c.innerText = `🔧 ТО ${fmtInt(left)} км`; c.className = 'chip' + (left <= 500 ? ' warn' : ''); }
+}
+let svcWarned = false;
+function checkServiceAlert() {
+  const left = svcLeft();
+  if (left !== null && left <= 300 && !svcWarned) {
+    svcWarned = true;
+    banner(left < 0 ? `🔧 ТО просрочено на ${fmtInt(-left)} км` : `🔧 До ТО осталось ${fmtInt(left)} км`);
+    setTimeout(() => banner(null), 8000);
+  }
+}
+function openService() {
+  const left = svcLeft();
+  showModal(`
+    <h3>🔧 Техобслуживание</h3>
+    <p>${left === null ? 'ТО ещё не отмечено.' : left < 0 ? `Просрочено на ${fmtInt(-left)} км.` : `Следующее ТО через ${fmtInt(left)} км (на ${fmtInt(S.svcAt + S.set.interval)} км).`}</p>
+    <div class="field">Интервал, км <input type="number" id="sInt" inputmode="numeric" value="${S.set.interval}"></div>
+    <div class="field">Пробег по приборке сейчас (необязательно) <input type="number" id="sOdo" inputmode="numeric" placeholder="${fmtInt(odo())}"></div>
+    <div class="btns">
+      <button class="btn-acc" onclick="serviceDone()">ТО сделано сейчас</button>
+      <button onclick="saveInterval()">Сохранить интервал</button>
+      <button onclick="closeModal()">Закрыть</button>
+    </div>`);
+}
+function saveInterval() { const v = parseInt($('sInt').value); if (v > 0) { S.set.interval = v; save(true); renderService(); closeModal(); } }
+function serviceDone() {
+  const v = parseInt($('sInt').value); if (v > 0) S.set.interval = v;
+  const o = parseFloat($('sOdo').value); if (o > 0) S.odoOffset = o - S.odoKm;
+  S.svcAt = odo(); svcWarned = false; save(true); closeModal(); renderRide(); toast('ТО отмечено');
+}
+
+/* ====== SOS ====== */
+function renderSos() { $('sosBtn').style.display = S.set.sos ? 'flex' : 'none'; }
+function sos() {
+  const phone = (S.set.sosPhone || '').replace(/\D/g, '');
+  if (!phone) { toast('Укажи номер в ⚙', 2000); return; }
+  if (!confirm('Открыть WhatsApp с SOS и твоей геопозицией?')) return;
+  const loc = cur ? `https://maps.google.com/?q=${cur.lat.toFixed(6)},${cur.lon.toFixed(6)}` : '(GPS нет)';
+  const msg = `SOS! Нужна помощь. Я здесь: ${loc} (точность ±${cur ? Math.round(cur.acc) : '?'} м, ${new Date().toTimeString().slice(0,5)})`;
+  location.href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+}
+
+/* ====== Настройки ====== */
+function openSettings() {
+  showModal(`
+    <h3>⚙ Настройки</h3>
+    <div class="field">Масштаб интерфейса
+      <span style="display:flex;gap:6px;align-items:center">
+        <button style="width:44px;height:40px;font-size:20px" onclick="setScale(-0.05)">−</button>
+        <b id="scaleVal" style="min-width:52px;text-align:center">${Math.round(S.set.scale*100)}%</b>
+        <button style="width:44px;height:40px;font-size:20px" onclick="setScale(0.05)">+</button>
+      </span></div>
+    <div class="field">Тема
+      <select id="cTheme" style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px">
+        <option value="classic" ${S.set.theme==='classic'?'selected':''}>Классика</option>
+        <option value="light" ${S.set.theme==='light'?'selected':''}>Светлая</option>
+        <option value="night" ${S.set.theme==='night'?'selected':''}>Ночная (красная)</option>
+      </select></div>
+    <p style="margin:2px 0 6px">Экран iPhone X — OLED: чёрный пиксель не светится. Классика и Ночная тратят меньше батареи и меньше греют, чем Светлая.</p>
+    <div class="field">Ночная тема после заката
+      <select id="cNight" style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px">
+        <option value="auto" ${S.set.night!=='off'?'selected':''}>Включать сама</option>
+        <option value="off" ${S.set.night==='off'?'selected':''}>Не включать</option>
+      </select></div>
+    <div class="field">Шрифт
+      <select id="cFont" style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px">
+        <option value="oswald" ${(S.set.font||'oswald')==='oswald'?'selected':''} style="font-family:Oswald">Oswald (тонкий, вытянутый)</option>
+        <option value="inter" ${S.set.font==='inter'?'selected':''}>Inter</option>
+        <option value="jakarta" ${S.set.font==='jakarta'?'selected':''}>Plus Jakarta Sans</option>
+      </select></div>
+    <div class="field">Заставка при запуске <input type="checkbox" id="cSplash" ${S.set.splash!==false?'checked':''}></div>
+    <div class="field">Дизайн
+      <select id="cFx" style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px">
+        <option value="0" ${!S.set.fx?'selected':''}>Простой (экономный)</option>
+        <option value="1" ${S.set.fx?'selected':''}>Эффектный (тени, свечение)</option>
+      </select></div>
+    <div class="field">Сервер офлайн-карт <input type="text" id="cMaps" value="${S.set.mapsBase || ''}" placeholder="https://…netlify.app"></div>
+    <div class="field">Основной бак, л <input type="number" id="cTank" inputmode="decimal" step="0.1" value="${S.set.tank}"></div>
+    <div class="field">Доп. баки, л <input type="number" id="cAux" inputmode="decimal" step="0.1" value="${S.set.aux}"></div>
+    <div class="field">Расход по умолчанию, л/100 <input type="number" id="cAvg" inputmode="decimal" step="0.1" value="${S.set.avgDef}"></div>
+    <div class="field">Мигать «⛽» при запасе, км <input type="number" id="cWarn" inputmode="numeric" value="${S.set.fuelWarnKm}"></div>
+    <div class="field">Выставить ODO по приборке <input type="number" id="cOdo" inputmode="numeric" placeholder="${fmtInt(odo())}"></div>
+    <div class="field">Наклон L/R перепутаны <input type="checkbox" id="cFlip" ${S.set.flip ? 'checked' : ''}></div>
+    <div class="field">Кнопка SOS <input type="checkbox" id="cSos" ${S.set.sos ? 'checked' : ''}></div>
+    <div class="field">Номер WhatsApp для SOS <input type="tel" id="cPhone" placeholder="+62…" value="${S.set.sosPhone}"></div>
+    <div class="btns">
+      <button class="btn-acc" onclick="saveSettings()">Сохранить</button>
+      <button onclick="closeModal();calibrate()">Калибровка наклона</button>
+      <button onclick="resetMax()">Сброс MAX наклона</button>
+      <button onclick="openOffline()">🗺 Офлайн-карты</button>
+      <button onclick="closeModal();startDemo()">▶ Симуляция 2 мин</button>
+      <button onclick="closeModal()">Закрыть</button>
+    </div>
+    <p style="margin-top:10px">Калибровка: мотоцикл стоит ровно (на подножке-«центре» или его держат), телефон в креплении. ${S.cal ? '✅ откалибровано' : '⚠️ ещё не откалибровано'}</p>`);
+}
+function saveSettings() {
+  S.set.mapsBase = ($('cMaps').value || '').trim();
+  const t = parseFloat($('cTank').value); if (t > 0) S.set.tank = t;
+  const ax = parseFloat($('cAux').value); if (ax >= 0) S.set.aux = ax;
+  const av = parseFloat($('cAvg').value); if (av > 0) S.set.avgDef = av;
+  const wk = parseFloat($('cWarn').value); if (wk >= 0) S.set.fuelWarnKm = wk;
+  S.set.fx = $('cFx').value === '1';
+  S.set.font = $('cFont').value; S.set.splash = $('cSplash').checked; applyFont();
+  const o = parseFloat($('cOdo').value); if (o > 0) S.odoOffset = o - S.odoKm;
+  S.set.night = $('cNight').value; S.set.theme = $('cTheme').value; renderSun();
+  S.set.flip = $('cFlip').checked;
+  S.set.sos = $('cSos').checked;
+  S.set.sosPhone = $('cPhone').value.trim();
+  save(true); closeModal(); renderRide(); renderSos(); toast('Сохранено');
+}
+function resetMax() { S.maxL = 0; S.maxR = 0; save(true); renderLeanMax(); toast('MAX сброшен'); }
+
+
+/* ====== Симуляция ====== */
+let DEMO = false;
+function startDemo() {
+  if (DEMO) return;
+  const backup = JSON.stringify(S);
+  DEMO = true;
+  $('start').style.display = 'none';
+  $('demoChip').style.display = '';
+  // отдельные демо-данные: реальные пробег/заправки/метки не трогаем
+  S = JSON.parse(JSON.stringify(DEF));
+  Object.assign(S, { started:true, odoKm:12480, dayDate:today(), dayKm:31.2, svcAt:7950,
+    fuel:[{t:1,l:17.8,full:true,odo:12010},{t:2,l:14.9,full:true,odo:12290}], set:Object.assign({}, DEF.set, { sos:true }) });
+  const realSave = save; save = () => {};             // в демо ничего не пишем в память
+  // маршрут: Убуд → Тегаллаланг → Кинтамани
+  // реальная дорога Убуд → Кинтамани (OSRM, упрощённая)
+  const way = '-8.50689,115.26251;-8.50859,115.2665;-8.50931,115.27128;-8.51796,115.26901;-8.52381,115.26829;-8.52385,115.27355;-8.52252,115.28409;-8.52357,115.29217;-8.51572,115.29306;-8.49968,115.29281;-8.49825,115.29123;-8.49415,115.29127;-8.48447,115.29412;-8.4817,115.29286;-8.48111,115.29152;-8.46799,115.29439;-8.4568,115.30189;-8.45567,115.30414;-8.45229,115.30718;-8.44989,115.30868;-8.44643,115.30975;-8.44575,115.31067;-8.44329,115.30896;-8.43537,115.30683;-8.41932,115.30909;-8.41922,115.31104;-8.41796,115.31204;-8.41738,115.31391;-8.41757,115.31841;-8.41126,115.32028;-8.40229,115.32481;-8.39643,115.32824;-8.38986,115.33345;-8.38144,115.33604;-8.3757,115.33717;-8.36855,115.34141;-8.36738,115.34377;-8.36374,115.34446;-8.36209,115.34659;-8.34934,115.34371;-8.33966,115.34252;-8.33461,115.34254;-8.32603,115.34414;-8.31786,115.34663;-8.30697,115.35236;-8.29756,115.3564;-8.29621,115.35795;-8.29153,115.35965;-8.28813,115.36232;-8.28688,115.36449;-8.28377,115.36509;-8.2831,115.36482;-8.28213,115.36256;-8.28106,115.36161;-8.2798,115.35765;-8.27817,115.35502;-8.2782,115.35299;-8.27703,115.35071;-8.27307,115.3476;-8.27039,115.34421;-8.26664,115.34081;-8.26224,115.33985;-8.25933,115.33757'.split(';').map(p => p.split(',').map(Number));
+  const segLen = []; let total = 0;
+  for (let i = 1; i < way.length; i++) { const d = hav(...way[i-1], ...way[i]); segLen.push(d); total += d; }
+  const SCALE = 6;          // 2 мин симуляции ≈ 12 мин езды
+  const DUR = 120, STEP = 0.2;
+  let t = 0, dist = 0, lastSpd = 0, marked = false, vs = 0;
+  // профиль скорости (км/ч) и наклона (°)
+  const spd = t => {
+    if (t < 8) return t / 8 * 50;
+    if (t < 30) return 52 + 8 * Math.sin(t / 3);
+    if (t < 35) return 52 - (t - 30) / 5 * 32;              // деревня
+    if (t < 45) return 20 + (t - 35) / 10 * 52;
+    if (t < 80) return 46 + 8 * Math.sin(t * 1.1);           // серпантин
+    if (t < 84) return 60 - (t - 80) / 4 * 50;               // резкое торможение
+    if (t < 90) return 10 + (t - 84) / 6 * 45;
+    if (t < 110) return 62 + 5 * Math.sin(t / 2);
+    return Math.max(0, 62 * (1 - (t - 110) / 9));
+  };
+  const lean0 = t => (t >= 45 && t < 80) ? 36 * Math.sin(2 * Math.PI * (t - 45) / 6.5) : 7 * Math.sin(t / 2.3);
+  const posAt = d => {
+    let acc = 0;
+    for (let i = 0; i < segLen.length; i++) {
+      if (d <= acc + segLen[i]) { const f = (d - acc) / segLen[i]; return [way[i][0] + (way[i+1][0]-way[i][0])*f, way[i][1] + (way[i+1][1]-way[i][1])*f]; }
+      acc += segLen[i];
+    }
+    return way[way.length - 1];
+  };
+  // погода: пробуем реальную, иначе демо-прогноз
+  const fakeWx = () => {
+    const off = 28800, base = Date.now() + off*1000 - 3600000;
+    const time = [...Array(96)].map((_, i) => new Date(base + i*900000).toISOString().slice(0,16));
+    S.wx = { t:Date.now(), lat:way[0][0], lon:way[0][1], d:{ utc_offset_seconds:off, current:{ temperature_2m:24 },
+      minutely_15:{ time, precipitation:time.map((_, i) => i === 6 ? 0.4 : i === 7 ? 1.2 : 0) },
+      hourly:{ time:[], precipitation_probability:[] },
+      daily:{ sunset:[new Date(Date.now() + off*1000 + 2.5*3600000).toISOString().slice(0,16)] } } };
+    renderWeather();
+  };
+  fakeWx();
+  cur = { lat:way[0][0], lon:way[0][1], acc:5, t:Date.now() };
+  refreshWeather();
+  lastPt = null; lastFixT = 0; prevSpeed = null;
+  renderRide(); renderMarks(); renderSos();
+
+  const iv = setInterval(() => {
+    t += STEP;
+    vs = vs * 0.85 + Math.max(0, spd(t)) * 0.15;   // плавная скорость
+    const v = vs;
+    dist = Math.min(total, dist + v / 3600 * STEP * SCALE);
+    const [lat, lon] = posAt(dist);
+    const now = Date.now();
+    // время в движении и пробег (с учётом ускорения времени)
+    const d = v / 3600 * STEP * SCALE;
+    S.odoKm += d; S.tripA += d; S.dayKm += d;
+    if (v > S.tripMax) S.tripMax = v; if (v > 5) S.tripMoving += STEP * SCALE;
+    // перегрузки
+    const g = (v - lastSpd) / 3.6 / STEP / 9.81; lastSpd = v;
+    gLong = gLong * 0.8 + g * 0.2;
+    speedMs = v / 3.6;
+    cur = { lat, lon, acc:4 + Math.random()*3, t:now };
+    updateMini(lat, lon, true);
+    lean = v > 10 ? lean0(t) + (Math.random() - 0.5) * 1.5 : lean * 0.9;
+    latG = Math.tan(lean * Math.PI / 180);
+    if (lean < 0 && -lean > S.maxL) S.maxL = -lean;
+    if (lean > 0 && lean > S.maxR) S.maxR = lean;
+    rideUpdate({ lat, lon, ele:300 + dist * 40, v, dKm:d, dt:STEP * SCALE, good:true, now:Date.now() + Math.round(t * SCALE * 1000) });
+    $('gpsDot').className = 'dot ok'; gpsTxt.innerText = `±${Math.round(cur.acc)}M`;
+    const left = Math.max(0, Math.ceil(DUR - t));
+    $('demoChip').innerText = `Demo ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
+    if (!marked && t > 62) { marked = true; mark(); }
+    renderRide();
+    if (t >= DUR) {
+      clearInterval(iv);
+      DEMO = false; save = realSave;
+      S = JSON.parse(backup);
+      track = []; if (miniLine) miniLine.setLatLngs([]);
+      lean = 0; latG = 0; gLong = 0; speedMs = 0; cur = null; lastPt = null;
+      $('demoChip').style.display = 'none';
+      $('gpsDot').className = 'dot'; gpsTxt.innerText = 'ПОИСК…';
+      renderRide(); renderMarks(); renderWeather(); renderSos(); renderLean();
+      toast('Симуляция окончена', 2500);
+      if (S.started) startGps(); else $('start').style.display = 'flex';
+    }
+  }, STEP * 1000);
+}
+
+
+/* ====== Долгое нажатие ====== */
+function holdable(el, ms, fn, onTap, tapMax) {
+  let t0 = 0, raf = 0, done = false, active = false;
+  const step = () => {
+    const f = Math.min(1, (performance.now() - t0) / ms);
+    el.style.setProperty('--p', f);
+    if (f >= 1) { done = true; active = false; el.style.setProperty('--p', 0); fn(); return; }
+    raf = requestAnimationFrame(step);
+  };
+  const start = e => { e.preventDefault(); done = false; active = true; t0 = performance.now(); raf = requestAnimationFrame(step); };
+  const cancel = () => { active = false; cancelAnimationFrame(raf); el.style.setProperty('--p', 0); };
+  const end = () => {
+    const wasActive = active; cancel();
+    if (wasActive && !done && onTap && performance.now() - t0 < (tapMax || 450)) onTap();
+  };
+  el.addEventListener('touchstart', start, { passive:false });
+  el.addEventListener('mousedown', start);
+  el.addEventListener('touchend', end); el.addEventListener('mouseup', end);
+  el.addEventListener('touchcancel', cancel); el.addEventListener('mouseleave', cancel);
+}
+holdable($('markBtn'), 700, () => openMarks(), () => mark(), 700);
+holdable($('rstA'), 1000, () => resetTrip('A'), () => toast('Держи 1 с для сброса', 1000));
+
+/* ====== Статус камеры ====== */
+// Веб-страница не видит камеру напрямую: статус ставишь сам долгим нажатием (когда нажал запись на камере / в Insta360).
+function mmss(sec) { const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), x = sec%60; return (h ? h + ':' + String(m).padStart(2,'0') : m) + ':' + String(x).padStart(2,'0'); }
+function renderCam() {
+  const c = $('camChip');
+  if (S.rec) { c.className = 'chip hold rec'; c.innerHTML = `<span class="rdot"></span>Rec ${mmss(Math.round((Date.now() - S.rec) / 1000))}`; }
+  else { c.className = 'chip hold'; c.innerText = '■ Камера'; }
+}
+holdable($('camChip'), 700, () => {
+  S.rec = S.rec ? null : Date.now(); save(true); renderCam();
+  toast(S.rec ? '● Запись отмечена' : '■ Запись остановлена');
+}, () => toast('Держи, чтобы отметить старт/стоп записи', 1300));
+setInterval(renderCam, 1000);
+
+/* ====== Блокировка экрана ====== */
+let locked = false;
+function centerMe() {
+  fuelViewUntil = 0; miniLastT = 0; miniLastP = null;
+  if (!cur) { toast('Жду GPS…', 1200); return; }
+  if (!miniInit) initMini(cur.lat, cur.lon); else if (miniMap) { miniMap.jumpTo({ center:[cur.lon, cur.lat], zoom:miniZ }); refreshOverlays(true); }
+}
+function mItem(ic, label, fn, on) { return `<button${on ? ' class="on"' : ''} onclick="closeModal(); setTimeout(() => { ${fn} }, 30)"><i>${ic}</i>${label}</button>`; }
+function openMenu() {
+  showModal(`<div class="menuhead"><b>☰ Меню</b><button onclick="closeModal()">✕</button></div>
+    <h4>Поездка</h4><div class="mgrid">
+      ${mItem('⛽', 'Заправился', 'openFuel()')}
+      ${mItem('📍', 'АЗС рядом', 'findFuel()')}
+      ${mItem('🧭', 'Маршрут', 'openRoute()')}
+      ${mItem('↗', 'Google Maps', 'openGMaps()')}
+      ${mItem('📒', 'Журнал', 'openLog()')}
+      ${mItem('↺', 'Сброс Trip A', 'askResetTrip()')}
+    </div>
+    <h4>Экран</h4><div class="mgrid">
+      ${mItem('🔒', 'Блокировка', 'setLock(true)')}
+      ${mItem('☀', 'Яркость ' + (S.set.dim || 100) + '%', 'cycleDim()')}
+      ${mItem(S.set.orFix && S.set.orient === 'port' ? '▯' : '▭', 'Поворот', 'cycleOrient()')}
+      ${mItem('📌', S.set.orFix ? 'Фикс. вкл' : 'Фикс. выкл', 'toggleFix()', S.set.orFix)}
+      ${mItem('🗺', S.set.mapOff ? 'Карта выкл' : 'Карта вкл', 'toggleMap(!!S.set.mapOff)', !S.set.mapOff)}
+      ${mItem('⬇', 'Офлайн-карты', 'openOffline()')}
+    </div>
+    <h4>Ещё</h4><div class="mgrid">
+      ${mItem('🔧', 'ТО', 'openService()')}
+      ${mItem('🏆', 'Ачивки', 'openAch()')}
+      ${mItem('⚙', 'Настройки', 'openSettings()')}
+    </div>`);
+  $('sheet').classList.add('menu');
+}
+function askResetTrip() {
+  showModal(`<h3>↺ Сбросить Trip A?</h3><p>Сейчас на счётчике ${(S.tripA || 0).toFixed(1)} км. Общий пробег (ODO) и журнал поездок не изменятся.</p>
+    <div class="btns"><button onclick="closeModal()">Отмена</button><button class="btn-acc" onclick="closeModal(); resetTrip('A')">Сбросить</button></div>`);
+}
+function setLock(v) {
+  locked = v;
+  $('lockOverlay').style.display = v ? 'block' : 'none';
+  $('lockBtn').classList.toggle('on', v);
+  if (v) { closeModal(); toast('🔒 Экран заблокирован', 1000); } else toast('🔓 Разблокировано', 900);
+}
+holdable($('lockBtn'), 1500,
+  () => { if (locked) setLock(false); },
+  () => { if (!locked) setLock(true); else toast('Держи 🔒 1,5 с', 1000); });
+$('lockOverlay').addEventListener('touchstart', e => { e.preventDefault(); toast('Держи 🔒 1,5 с', 1000); }, { passive:false });
+$('lockOverlay').addEventListener('mousedown', () => toast('Держи 🔒 1,5 с', 1000));
+
+/* ====== Масштаб ====== */
+function physOrientAngle() {
+  if (typeof window.orientation === 'number') return window.orientation;          // iOS: 0, 90, -90, 180
+  if (screen.orientation && typeof screen.orientation.angle === 'number') { const a = screen.orientation.angle; return a === 270 ? -90 : a; }
+  return innerWidth > innerHeight ? 90 : 0;
+}
+function applyScale() {
+  const app = $('app'), pr = getComputedStyle($('probe')), pr2 = getComputedStyle($('probe2'));
+  let pt = parseFloat(pr.paddingTop) || 14, pb = parseFloat(pr.paddingBottom) || 14,
+      pl = parseFloat(pr.paddingLeft) || 18, prr = parseFloat(pr.paddingRight) || 18;
+  // по краям: вырез экрана есть только с одной стороны — отступ оставляем лишь там
+  const insL = parseFloat(pr2.paddingLeft) || 0, insR = parseFloat(pr2.paddingRight) || 0, insB = parseFloat(pr2.paddingBottom) || 0;
+  if (innerWidth > innerHeight) {
+    const ang = physOrientAngle();
+    pl = (ang === -90 ? 0 : insL) + 6; prr = (ang === -90 ? insR : 0) + 6;
+    if (ang !== 90 && ang !== -90) { pl = insL + 6; prr = 6; }
+    pt = 6; pb = Math.max(6, insB * 0.45);
+  }
+  const W = innerWidth - pl - prr, H = innerHeight - pt - pb;
+  const phys = innerWidth > innerHeight ? 'land' : 'port';
+  const want = S.set.orFix ? S.set.orient : phys;
+  // на планшетах (iPad, Android) — та же раскладка, что на iPhone, но крупнее: подгоняем под размер экрана
+  const bw = want === phys ? W : H, bh = want === phys ? H : W;
+  const auto = Math.max(1, Math.min(2, want === 'land' ? Math.min(bw / 770, bh / 360) : Math.min(bw / 360, bh / 760)));
+  const s = (S.set.scale || 1) * auto;
+  let lw, lh, tf;
+  if (want === phys) { lw = W / s; lh = H / s; tf = `translate(${pl}px,${pt}px) scale(${s})`; }
+  else {
+    // поворот содержимого на 90°: используем сторону, которую запомнили при фиксации
+    let dir = S.set.rotDir === -90 ? -90 : 90;
+    if (phys === 'land') dir = physOrientAngle() === -90 ? 90 : -90;
+    lw = H / s; lh = W / s;
+    tf = dir === 90 ? `translate(${pl + W}px,${pt}px) rotate(90deg) scale(${s})`
+                    : `translate(${pl}px,${pt + H}px) rotate(-90deg) scale(${s})`;
+  }
+  app.style.width = lw + 'px'; app.style.height = lh + 'px'; app.style.transform = tf;
+  app.style.setProperty('--vh', (lh / 100) + 'px');
+  app.classList.toggle('port', want === 'port');
+  app.classList.toggle('short', want === 'land' && lh <= 340);
+  app.classList.toggle('vshort', want === 'land' && lh <= 300);
+  updTop();
+  requestAnimationFrame(placeFuelBtn);
+  $('orBtn').innerText = want === 'land' ? '▭' : '▯';
+  $('fixBtn').classList.toggle('on', !!S.set.orFix);
+}
+function placeFuelBtn() {
+  const rt = document.querySelector('.mmrt'), fb = document.querySelector('.mmfuel'); if (!rt || !fb) return;
+  fb.style.right = (6 + rt.offsetWidth + 6) + 'px';
+}
+document.fonts && document.fonts.ready.then(placeFuelBtn);
+function updTop() {
+  const app = $('app'), tb = document.querySelector('.top'); if (!tb) return;
+  const h = tb.offsetHeight; app.classList.toggle('top2', h > 44); app.style.setProperty('--topH', h + 'px');
+}
+try { new ResizeObserver(updTop).observe(document.querySelector('.top')); } catch (e) {}
+function cycleOrient() {
+  // Горизонт ↻ → Горизонт ↺ (на 180°) → Вертикаль → …; нажатие сразу фиксирует положение
+  const phys = innerWidth > innerHeight ? 'land' : 'port';
+  if (!S.set.orFix) { S.set.orFix = true; S.set.orient = phys; rememberDir(); }
+  if (S.set.orient === 'land' && S.set.rotDir === 90) S.set.rotDir = -90;
+  else if (S.set.orient === 'land') { S.set.orient = 'port'; }
+  else { S.set.orient = 'land'; S.set.rotDir = 90; }
+  save(true); applyScale();
+  toast(S.set.orient === 'port' ? '▯ Вертикально' : (S.set.rotDir === 90 ? '▭ Горизонтально ↻' : '▭ Горизонтально ↺'), 1200);
+}
+function rememberDir() { const a = physOrientAngle(); if (a === 90 || a === -90) S.set.rotDir = a; }
+function toggleFix() {
+  if (S.set.orFix) { S.set.orFix = false; toast('📌 Положение по телефону', 1200); }
+  else { S.set.orFix = true; S.set.orient = innerWidth > innerHeight ? 'land' : 'port'; rememberDir(); toast('📌 Положение зафиксировано', 1200); }
+  save(true); applyScale();
+}
+window.addEventListener('resize', () => setTimeout(applyScale, 60));
+window.addEventListener('orientationchange', () => setTimeout(applyScale, 250));
+function setScale(d) {
+  S.set.scale = Math.max(0.6, Math.min(1.3, Math.round(((S.set.scale || 1) + d) * 100) / 100));
+  applyScale(); save(true);
+  const v = $('scaleVal'); if (v) v.innerText = Math.round(S.set.scale * 100) + '%';
+}
+applyScale();
+
+/* ====== Модалка ====== */
+function showModal(html) { $('sheet').classList.remove('wide', 'menu'); $('sheet').innerHTML = html; $('modal').style.display = 'flex'; }
+function closeModal() { $('modal').style.display = 'none'; }
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+
+/* ====== Экран не гаснет ====== */
+let wakeLock = null;
+async function keepAwake() { try { if ('wakeLock' in navigator && (!wakeLock || wakeLock.released)) wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); renderWeather(); } });
+document.addEventListener('click', () => { keepAwake(); if (!motionOn && S.started) startMotion(); });
+
+/* ====== Старт ====== */
+function startDash() {
+  $('start').style.display = 'none';
+  S.started = true; save(true);
+  startGps(); startMotion(); keepAwake();
+}
+tick(); setInterval(tick, 1000);
+renderMarks(); renderWeather(); renderSos(); renderLean(); renderCam();
+if (S.set.mapOff) $('mapOff').style.display = 'flex';
+setTimeout(checkServiceAlert, 1500);
+if (location.hash === '#demo') startDemo();
+else if (S.started) { $('start').style.display = 'none'; startGps(); }
+// Датчики движения на iOS требуют нажатия — включатся при первом тапе по экрану.
+
+/* офлайн */
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
