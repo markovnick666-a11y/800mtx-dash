@@ -191,6 +191,10 @@
   .leanpic::after { content:''; position:absolute; left:15%; right:15%; bottom:0; height:2px; background:var(--track); border-radius:2px; }
   #leanImg { height:92%; width:auto; transform-origin:50% 98%; transition:transform .25s linear; will-change:transform; }
   .lean #leanVal { font-size:clamp(20px,calc(8 * var(--vh)),32px); text-align:center; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; }
+  .lean #leanVal .ln { display:inline-block; width:1.15em; text-align:right; }
+  .lean #leanVal .lu { display:inline-block; width:.4em; text-align:left; }
+  .lean #leanVal .ls { display:inline-block; width:.75em; text-align:left; margin-left:.12em; }
+  .leanpic { contain:layout size; }
   .lean .wxtop .mini b { display:inline-block; min-width:2.2em; text-align:right; font-variant-numeric:tabular-nums; }
   .pbtns { display:flex; gap:6px; flex:none; }
   .pbtns > button { flex:1 1 0; min-width:0; height:clamp(26px,calc(8.4 * var(--vh)),32px); padding:0 4px; font-size:clamp(12px,calc(4.3 * var(--vh)),15px); border-radius:10px; white-space:nowrap; }
@@ -1379,9 +1383,10 @@ function renderLean() {
   $('leanVal').style.fontSize = '';
   const L = Math.max(-60, Math.min(60, lean));
   $('needle').setAttribute('transform', `rotate(${(L*1.5).toFixed(1)} 60 62)`);
-  $('leanImg').style.transform = `rotate(${L.toFixed(1)}deg)`;     // мотоцикл (вид сзади) наклоняется как вы
+  $('leanImg').style.transform = `rotate(${Math.max(-45, Math.min(45, L)).toFixed(1)}deg)`;     // мотоцикл (вид сзади) наклоняется как вы
   const a = Math.round(Math.abs(lean));
-  $('leanVal').innerText = a < 1 ? '0°' : `${a}° ${lean < 0 ? 'L' : 'R'}`;
+  const ad = Math.min(a, 99), side = a < 1 ? '' : (lean < 0 ? 'L' : 'R');
+  $('leanVal').innerHTML = `<span class="ln">${ad}</span><span class="lu">°</span><span class="ls">${side}</span>`;   // ячейки фиксированной ширины — ничего не сдвигается
   $('gLat').innerText = Math.abs(latG).toFixed(2);
   // круг перегрузок: вбок — боковая G, вверх — разгон, вниз — торможение (1 G = край круга)
   const gx = Math.max(-1.1, Math.min(1.1, latG * (S.set.flip ? -1 : 1))), gy = Math.max(-1.1, Math.min(1.1, -gLongS));
