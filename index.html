@@ -216,7 +216,7 @@
   .bars div.r { background:var(--rain); }
 
   /* Нижняя строка */
-  .bottom { display:grid; grid-template-columns:minmax(0,2.12fr) minmax(0,1fr); gap:6px; }
+  .bottom { display:grid; grid-template-columns:minmax(0,1.06fr) minmax(0,1.06fr) minmax(0,1fr); gap:6px; }
   #menuBtn { background:var(--accent); border-color:var(--accent); color:var(--onAccent,#001a17); font-size:clamp(15px,calc(5.2 * var(--vh)),19px); font-weight:600; letter-spacing:2px; border-radius:12px; }
   .maprow { flex:none; display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
   .maprow button { height:clamp(32px,calc(10.5 * var(--vh)),42px); padding:0 4px; font-family:inherit; font-size:clamp(11px,calc(3.9 * var(--vh)),14px); font-weight:500; letter-spacing:.2px; border-radius:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -257,8 +257,8 @@
   #app.port #toast, #app.port #banner { left:5%; right:5%; width:auto; }
   #app.port .main { display:flex; flex-direction:column; gap:6px; overflow:hidden; }
   #app.port .top > .chip { font-size:12px; padding:0 7px; gap:4px; letter-spacing:.2px; }
-  #app.port #setBtn span { display:none; }
-  #app.port #setBtn { font-size:24px; }
+  #app.port #setBtn { font-size:14px; letter-spacing:.3px; }
+  #app.port #menuBtn { font-size:17px; }
   #app.port .top > #clock { text-align:center; }
   #app.port .top > #svcChip { font-size:11px; }
   #app.port .col { overflow:hidden; }
@@ -275,7 +275,7 @@
   #app.port .tbtns { max-width:300px; }
   #app.port .lbtns { gap:4px; }
   #app.port .lbtns #dimBtn { font-size:12px; }
-  #app.port .bottom { grid-template-columns:minmax(0,3fr) minmax(0,1fr); }
+  #app.port .bottom { grid-template-columns:minmax(0,1.5fr) minmax(0,1.5fr) minmax(0,1fr); }
   #app.port #lockBtn { width:calc(75% - 9px); }
   .cgrp { display:flex; gap:6px; align-items:center; }
   .obtn { background:var(--panel); border:1px solid var(--border); color:var(--text); border-radius:16px; height:30px; padding:0 11px; font-size:15px; font-weight:500; }
@@ -388,6 +388,7 @@
 <div class="bottom">
   <button id="menuBtn" onclick="openMenu()">☰ Меню</button>
   <button id="setBtn" onclick="openSettings()">⚙<span> Настройки</span></button>
+  <div></div>
 </div>
 <button id="lockBtn">🔒 Держи 1,5 с — разблокировать</button>
 <!-- служебные элементы (старые кнопки и датчик перегрузок) — скрыты, чтобы не ломать логику -->
