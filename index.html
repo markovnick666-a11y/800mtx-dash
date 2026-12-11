@@ -226,7 +226,7 @@
   /* Нижняя строка */
   .bottom { display:grid; grid-template-columns:minmax(0,1.06fr) minmax(0,1.06fr) minmax(0,1fr); gap:6px; }
   #menuBtn { background:var(--accent); border-color:var(--accent); color:var(--onAccent,#001a17); font-size:clamp(15px,calc(5.2 * var(--vh)),19px); font-weight:600; letter-spacing:2px; border-radius:12px; }
-  .maprow { flex:none; display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+  .maprow { flex:none; display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:6px; }
   .maprow button { height:clamp(32px,calc(10.5 * var(--vh)),42px); padding:0 4px; font-family:inherit; font-size:clamp(11px,calc(3.9 * var(--vh)),14px); font-weight:500; letter-spacing:.2px; border-radius:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .maprow .gm { color:var(--accent); border-color:var(--accent); }
   #app.port .maprow button { height:38px; font-size:13px; }
@@ -387,6 +387,7 @@
     </div>
     <div class="maprow">
       <button onclick="openRoute()">🧭 Маршрут</button>
+      <button onclick="openLog()">📒 Поездки</button>
       <button onclick="findFuel()">⛽ АЗС</button>
       <button class="gm" onclick="openGMaps()">Google ↗</button>
     </div>
@@ -646,7 +647,7 @@ function endRide() {
     pruneTracks(40);
   } else { try { localStorage.removeItem(trkKey(r.id)); } catch(e) {} }
   if (r.moving > S.stat.nonstop) S.stat.nonstop = r.moving;
-  S.ride = null; track = [];
+  S.ride = null; track = []; todayLines = null; miniLine.setLatLngs([]);
   save(true); renderRide(); checkAch(true);
 }
 // Стоишь 15 мин — спрашиваем, завершить ли поездку (через 30 мин она закроется сама)
@@ -695,7 +696,7 @@ function openLog() {
   const list = S.rides.slice().reverse().slice(0, 50).map(r => rideRow(r, false)).join('');
   showModal(`
     <h3>📒 Журнал поездок <button style="float:right;padding:6px 10px;font-size:12px" onclick="openAch()">🏆 Ачивки</button></h3>
-    <p>Поездка начинается сама, когда едешь быстрее 10 км/ч. Через 15 минут стоянки спрошу, завершить ли её, а через 30 минут она закроется сама. Нажми на поездку — откроется отчёт с картой маршрута. Всего в журнале: ${S.rides.length} поездок, ${fmtInt(totalKm)} км.</p>
+    <p>Поездка начинается сама, когда едешь быстрее 10 км/ч. Через 15 минут стоянки спрошу, завершить ли её, а через 30 минут она закроется сама. Нажми на поездку — откроется отчёт с картой маршрута. Сегодняшние поездки видны и на мини-карте. Всего в журнале: ${S.rides.length} поездок, ${fmtInt(totalKm)} км.</p>
     ${S.ride ? rideRow(S.ride, true) : ''}
     ${list || (S.ride ? '' : '<p>Поездок пока нет.</p>')}
     <div class="btns"><button onclick="closeModal()">Закрыть</button></div>`);
@@ -783,13 +784,27 @@ function fc(lineCoords) { return { type:'FeatureCollection', features: lineCoord
 function pts(arr) { return { type:'FeatureCollection', features: arr.map(c => ({ type:'Feature', geometry:{ type:'Point', coordinates:c } })) }; }
 function refreshOverlays(all) {
   const m = miniMap; if (!m || !miniReady) return;
-  if (trackDirty || all) { const s = m.getSource('track'); if (s) s.setData(fc(trackCoords)); trackDirty = false; }
+  if (trackDirty || all) { const s = m.getSource('track'); if (s) s.setData(trackFC()); trackDirty = false; }
   if (all) {
     m.getSource('route').setData(S.route ? fc(S.route.geom.map(g => [g[1], g[0]])) : EMPTY);
     m.getSource('dest').setData(S.route ? pts([[S.route.lon, S.route.lat]]) : EMPTY);
     m.getSource('fuel').setData(pts(fuelPts));
   }
   if (cur) m.getSource('me').setData(pts([[cur.lon, cur.lat]]));
+}
+// На мини-карте — все сегодняшние поездки (законченные из журнала) и текущая
+let todayLines = null, todayKey = '';
+function todayTracks() {
+  const k = today() + ':' + S.rides.length;
+  if (todayLines && todayKey === k) return todayLines;
+  todayKey = k;
+  todayLines = S.rides.filter(r => r.trk && new Date(r.start).toLocaleDateString('sv') === today())
+    .map(r => loadTrack(r.id).map(p => [p[1], p[0]])).filter(l => l.length > 1);
+  return todayLines;
+}
+function trackFC() {
+  const lines = (DEMO ? [] : todayTracks()).concat(trackCoords.length > 1 ? [trackCoords] : []);
+  return { type:'FeatureCollection', features: lines.map(c => ({ type:'Feature', geometry:{ type:'LineString', coordinates:c } })) };
 }
 // совместимость со старым кодом трека
 const miniLine = {
@@ -2213,6 +2228,7 @@ function startDash() {
   S.started = true; save(true);
   startGps(); startMotion(); keepAwake();
 }
+if (S.ride) { track = loadTrack(S.ride.id); trackCoords = track.map(p => [p[1], p[0]]); }   // перезагрузка посреди поездки — трек не теряем
 tick(); setInterval(tick, 1000);
 renderMarks(); renderWeather(); renderSos(); renderLean(); renderCam();
 if (S.set.mapOff) $('mapOff').style.display = 'flex';
