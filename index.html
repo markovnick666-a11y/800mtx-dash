@@ -127,13 +127,13 @@
   .maplibregl-ctrl-attrib, .leaflet-control-attribution, .mmsrc { text-transform:none; }
   .mmbtn.mmgo, .mmbtn.mmrt { font-size:12px; letter-spacing:.6px; }
   /* Основная зона */
-  .main { display:grid; grid-template-columns:minmax(0,0.62fr) minmax(0,2.3fr) minmax(0,0.76fr); grid-template-rows:minmax(0,1fr); gap:6px; min-height:0; overflow:hidden; }
+  .main { display:grid; grid-template-columns:minmax(0,0.74fr) minmax(0,1.85fr) minmax(0,0.84fr); grid-template-rows:minmax(0,1fr); gap:6px; min-height:0; overflow:hidden; }
   .col { display:flex; flex-direction:column; gap:6px; min-height:0; overflow:hidden; }
   .col > * { min-height:0; }
   .panel { overflow:hidden; }
 
   .ride { flex:1 1 0; display:flex; flex-direction:column; justify-content:space-between; }
-  .bigval { font-size:clamp(24px,calc(10.5 * var(--vh)),62px); font-size:clamp(22px,min(calc(10.5 * var(--vh)),34cqi),62px); font-weight:300; line-height:1; letter-spacing:0; }
+  .bigval { font-size:clamp(24px,calc(10.5 * var(--vh)),62px); font-size:clamp(22px,min(calc(12 * var(--vh)),34cqi),66px); font-weight:300; line-height:1; letter-spacing:0; }
   .ride { container-type:inline-size; }
   .tile { container-type:inline-size; }
   .tile .tv, .tile #wxProb { font-size:clamp(14px,min(calc(7.2 * var(--vh)),46cqi),30px); }
@@ -208,7 +208,7 @@
   .tmini .ex { font-size:12px; color:var(--accent); }
   #app.tmin .tiles { display:none; }
   #app.tmin .tmini { display:flex; }
-  #app.tmin:not(.port) .main { grid-template-columns:minmax(0,0.62fr) minmax(0,3fr) 44px; }
+  #app.tmin:not(.port) .main { grid-template-columns:minmax(0,0.74fr) minmax(0,2.69fr) 44px; }
   #app.port.tmin .main > .col:nth-child(3) { height:34px; }
   #app.port .tmini { flex-direction:row; justify-content:space-around; padding:2px 6px; }
   #app.port .tmini div { flex-direction:row; gap:4px; align-items:baseline; }
@@ -604,7 +604,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '11.12 · v15' + (NATIVE ? ' · Android' : '');
+const APP_VER = '11.12 · v16' + (NATIVE ? ' · Android' : '');
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
@@ -999,7 +999,8 @@ function addOverlays() {
   lay({ id:'routeCase', type:'line', source:'route', paint:{ 'line-color':'#001a17', 'line-width':5.5, 'line-opacity':.85, 'line-blur':0.3 }, layout:{ 'line-cap':'round', 'line-join':'round' } });
   lay({ id:'route', type:'line', source:'route', paint:{ 'line-color':document.documentElement.classList.contains('light') ? '#00a693' : '#00e5cc', 'line-width':3.5, 'line-opacity':1 }, layout:{ 'line-cap':'round', 'line-join':'round' } });
   lay({ id:'track', type:'line', source:'track', paint:{ 'line-color':document.documentElement.classList.contains('light') ? '#455a64' : '#e8eeee', 'line-width':2.5, 'line-opacity':.75 }, layout:{ 'line-cap':'round', 'line-join':'round' } });
-  lay({ id:'dest', type:'circle', source:'dest', paint:{ 'circle-radius':['match',['get','k'],'via',8,7], 'circle-color':['match',['get','k'],'via','#ffffff','#ff3b30'], 'circle-stroke-color':['match',['get','k'],'via',acc,'#fff'], 'circle-stroke-width':['match',['get','k'],'via',3,2] } });
+  lay({ id:'dest', type:'circle', source:'dest', paint:{ 'circle-radius':['match',['get','k'],'via',9,7], 'circle-color':['match',['get','k'],'via','#ffffff','#ff3b30'], 'circle-stroke-color':['match',['get','k'],'via',acc,'#fff'], 'circle-stroke-width':['match',['get','k'],'via',3,2] } });
+  lay({ id:'destNum', type:'symbol', source:'dest', filter:['==',['get','k'],'via'], layout:{ 'text-field':['get','n'], 'text-font':['Noto Sans Medium'], 'text-size':11, 'text-allow-overlap':true, 'text-ignore-placement':true }, paint:{ 'text-color':'#001a17' } });
   lay({ id:'fuel', type:'circle', source:'fuel', paint:{ 'circle-radius':7, 'circle-color':'#ffb300', 'circle-stroke-color':'#000', 'circle-stroke-width':2 } });
   lay({ id:'me', type:'circle', source:'me', paint:{ 'circle-radius':8, 'circle-color':acc, 'circle-stroke-color':'#fff', 'circle-stroke-width':2 } });
   addMotoIcon(m, acc);
@@ -1009,7 +1010,7 @@ function addOverlays() {
 function fc(lineCoords) { return { type:'FeatureCollection', features: lineCoords.length > 1 ? [{ type:'Feature', geometry:{ type:'LineString', coordinates:lineCoords } }] : [] }; }
 function destFC() {
   if (!S.route) return EMPTY;
-  const f = (c, k, i) => ({ type:'Feature', properties:{ k, i }, geometry:{ type:'Point', coordinates:c } });
+  const f = (c, k, i) => ({ type:'Feature', properties:{ k, i, n:k === 'via' ? String(i + 1) : '' }, geometry:{ type:'Point', coordinates:c } });
   return { type:'FeatureCollection', features:[f([S.route.lon, S.route.lat], 'dest', -1)].concat((S.route.via || []).map((v, i) => f([v.lon, v.lat], 'via', i))) };
 }
 // Нажатие на точку на карте: промежуточную можно убрать, на финише — отменить маршрут
@@ -1189,7 +1190,7 @@ function renderExplore() {
 function expVia() { if (!miniMap) return; const c = miniMap.getCenter();
   if (planPick) { const P = planDraft(); if (P.pts.length >= 100) { toast('Не больше 100 точек', 1500); return; } P.pts.push({ name:`Точка ${P.pts.length + 1}`, lat:+c.lat.toFixed(5), lon:+c.lng.toFixed(5) }); P.legs = null; P.total = null; P.fuelAt = null; save(true); toast(`📍 В планере ${P.pts.length} точек`, 1300); exploreT = Date.now(); return; }
   addVia({ name:'Точка ' + (((S.route && S.route.via) || []).length + 1), lat:c.lat, lon:c.lng }); }
-function expDest() { if (!miniMap) return; if (planPick) { exploreOff(); openPlanner(); return; } const c = miniMap.getCenter(); exploreOff(); setRoute({ name:`${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}`, lat:c.lat, lon:c.lng, via:S.route ? S.route.via : [] }); }
+function expDest() { if (!miniMap) return; if (planPick) { exploreOff(); openPlanner(); return; } const c = miniMap.getCenter(); exploreOff(); const R = S.route; setRoute({ name:`${c.lat.toFixed(4)}, ${c.lng.toFixed(4)}`, lat:c.lat, lon:c.lng, via:R ? (R.chain ? (R.via || []).concat([{ name:R.name, lat:R.lat, lon:R.lon }]) : R.via) : [] }); }
 function openGMaps() {
   if (S.route) {
     const d = `${S.route.lat},${S.route.lon}`;
@@ -1427,7 +1428,8 @@ function linkQuery(q) {
 function openRoute(addVia_) {
   planMode = false;
   viaMode = !!addVia_ && !!S.route;
-  const vl = S.route && S.route.via && S.route.via.length ? `<div class="vialist"><p style="margin:6px 0 2px">Точки по пути:</p>${S.route.via.map((v, i) => `<div class="logitem"><div>📍 ${esc(v.name)}</div><button onclick="removeVia(${i})">✕ Убрать</button></div>`).join('')}</div>` : '';
+  const vn = S.route && S.route.via ? S.route.via.length : 0;
+  const vl = vn ? `<div class="vialist"><p style="margin:6px 0 2px">Едем по порядку: точки 1–${vn}, потом 🏁. Порядок меняют стрелки.</p>${S.route.via.map((v, i) => `<div class="logitem plrow"><div><b>${i + 1}.</b> ${esc(v.name)}</div><div class="plb"><button onclick="moveVia(${i},-1)"${i ? '' : ' disabled'}>↑</button><button onclick="moveVia(${i},1)"${i < vn - 1 ? '' : ' disabled'}>↓</button><button onclick="removeVia(${i})">✕</button></div></div>`).join('')}<div class="logitem"><div>🏁 ${esc(S.route.name)}</div></div></div>` : '';
   showModal(`
     <h3>🧭 ${viaMode ? 'Добавить точку по пути' : 'Маршрут'}</h3>
     ${S.route && !viaMode ? `<div class="logitem"><div><b style="color:var(--strong)">${esc(S.route.name)}</b><br>${RT[S.route.type] ? RT[S.route.type].i + ' ' + RT[S.route.type].n.toLowerCase() : ''} · ${Math.round(S.route.km)} км · ~${Math.round(S.route.min)} мин${S.route.toll ? ' · 💰 есть платная дорога' : ''}</div><button class="btn-acc" onclick="clearRoute();closeModal();toast('Маршрут отменён',1300)">✕ Отменить</button></div>${vl}
@@ -1670,7 +1672,7 @@ async function fetchRoute(dest, lat, lon) {
   if (g.length > 3000) { const k = Math.ceil(g.length / 3000); g = g.filter((_, i) => i % k === 0 || i === g.length - 1); steps = steps.map(x => Object.assign({}, x, { i:Math.min(g.length - 1, Math.round(x.i / k)) })); }
   const old = S.route, same = old && hav(old.lat, old.lon, dest.lat, dest.lon) < 0.05;
   const base = same ? (old.base || 0) + (old.gkm && old.left != null ? Math.max(0, old.gkm - old.left) : 0) : 0;   // сколько уже проехано к этой цели до перестроения
-  S.route = { name:dest.name, lat:dest.lat, lon:dest.lon, via:(dest.via || []).slice(), geom:g, steps, km:rt.km, min:rt.sec / 60, type, curv:Math.round(rt.curv || 0), src:rt.src, toll:!!rt.toll, said:{}, base };
+  S.route = { name:dest.name, lat:dest.lat, lon:dest.lon, via:(dest.via || []).slice(), geom:g, steps, km:rt.km, min:rt.sec / 60, type, curv:Math.round(rt.curv || 0), src:rt.src, toll:!!rt.toll, said:{}, base, chain:same && !!(old && old.chain) };
   if (rt.toll) toast('💰 В маршруте платная дорога: по ней можно на мотоцикле, и она сокращает путь на 10+ мин', 3500);
   lastReroute = Date.now(); routeCum = null;
   save(true); drawRoute(); routeProgress(lat, lon);
@@ -1688,7 +1690,7 @@ function renderViaChips() {
   const c = $('mmVcnt'); if (c) { c.style.display = via.length ? '' : 'none'; c.textContent = '📍' + via.length + (viaOpen ? ' ▴' : ' ▾'); c.classList.toggle('on', viaOpen); }
   if (!via.length) viaOpen = false;
   el.style.display = via.length && viaOpen ? 'flex' : 'none';
-  el.innerHTML = via.map((v, i) => `<button title="Убрать точку" onclick="askRemoveVia(${i})">✕ ${esc(v.name.length > 16 ? v.name.slice(0, 15) + '…' : v.name)}</button>`).join('');
+  el.innerHTML = via.map((v, i) => `<button title="Убрать точку" onclick="askRemoveVia(${i})">${i + 1} ✕ ${esc(v.name.length > 16 ? v.name.slice(0, 15) + '…' : v.name)}</button>`).join('') + (via.length > 1 ? `<button style="border-color:var(--accent);color:var(--accent)" onclick="openRoute()">⇅ порядок</button>` : '');
 }
 function drawRoute() {
   $('mmRoute').style.display = S.route ? 'block' : 'none';
@@ -1811,14 +1813,25 @@ function askClearRoute() {
 }
 // Промежуточные точки: ставим в том порядке, в каком они встретятся по маршруту
 function addVia(p) {
-  if (!S.route) { setRoute(p); return; }
+  if (!S.route) { setRoute(p).then(() => { if (S.route && S.route.lat === p.lat && S.route.lon === p.lon) { S.route.chain = true; save(true); } }); return; }
   if (!cur) { toast('Жду GPS…', 1500); return; }
-  const via = (S.route.via || []).concat([p]);
-  const key = v => { const k = routeKmTo(v.lat, v.lon); return k ? k.along : hav(cur.lat, cur.lon, v.lat, v.lon); };
-  via.sort((a, b) => key(a) - key(b));
-  const d = { name:S.route.name, lat:S.route.lat, lon:S.route.lon, via };
+  const chain = !!S.route.chain, old = { name:S.route.name, lat:S.route.lat, lon:S.route.lon };
+  // цепочка точек (1, 2, 3…): прежняя цель становится точкой по пути, новая — целью; иначе новая точка встаёт последней перед целью
+  const via = chain ? (S.route.via || []).concat([old]) : (S.route.via || []).concat([p]);
+  const d = chain ? { name:p.name, lat:p.lat, lon:p.lon, via } : { name:old.name, lat:old.lat, lon:old.lon, via };
   toast('Перестраиваю маршрут через ' + p.name + '…', 1500);
-  fetchRoute(d, cur.lat, cur.lon).then(ok => { if (ok) { exploreOff(); closeModal(); toast(`📍 Через ${p.name}: ${Math.round(S.route.km)} км · ~${Math.round(S.route.min)} мин`, 2200); } else toast('Не удалось перестроить маршрут', 2000); });
+  fetchRoute(d, cur.lat, cur.lon).then(ok => { if (ok) { if (chain) { S.route.chain = true; save(true); } exploreOff(); closeModal(); toast(`📍 Через ${p.name}: ${Math.round(S.route.km)} км · ~${Math.round(S.route.min)} мин`, 2200); } else toast('Не удалось перестроить маршрут', 2000); });
+}
+function moveVia(i, dir) {
+  const v = S.route && S.route.via; if (!v || !v[i] || !v[i + dir]) return;
+  if (!cur) { toast('Жду GPS…', 1500); return; }
+  const via = v.slice(); [via[i], via[i + dir]] = [via[i + dir], via[i]];
+  toast('Меняю порядок…', 1000);
+  fetchRoute({ name:S.route.name, lat:S.route.lat, lon:S.route.lon, via }, cur.lat, cur.lon).then(ok => {
+    if (!ok) { toast('Не удалось перестроить маршрут', 2000); return; }
+    renderViaChips(); if (document.querySelector('.vialist')) openRoute();
+    toast(`Порядок изменён: ${Math.round(S.route.km)} км · ~${Math.round(S.route.min)} мин`, 1800);
+  });
 }
 function removeVia(i, fromMap) {
   if (!S.route || !S.route.via || !S.route.via[i]) return;
