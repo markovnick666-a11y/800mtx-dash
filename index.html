@@ -127,13 +127,13 @@
   .maplibregl-ctrl-attrib, .leaflet-control-attribution, .mmsrc { text-transform:none; }
   .mmbtn.mmgo, .mmbtn.mmrt { font-size:12px; letter-spacing:.6px; }
   /* Основная зона */
-  .main { display:grid; grid-template-columns:minmax(0,0.82fr) minmax(0,1.3fr) minmax(0,1fr); grid-template-rows:minmax(0,1fr); gap:6px; min-height:0; overflow:hidden; }
+  .main { display:grid; grid-template-columns:minmax(0,0.72fr) minmax(0,1.9fr) minmax(0,0.78fr); grid-template-rows:minmax(0,1fr); gap:6px; min-height:0; overflow:hidden; }
   .col { display:flex; flex-direction:column; gap:6px; min-height:0; overflow:hidden; }
   .col > * { min-height:0; }
   .panel { overflow:hidden; }
 
   .ride { flex:1 1 0; display:flex; flex-direction:column; justify-content:space-between; }
-  .bigval { font-size:clamp(24px,calc(14.5 * var(--vh)),76px); font-weight:300; line-height:1; letter-spacing:0; }
+  .bigval { font-size:clamp(24px,calc(12.5 * var(--vh)),70px); font-weight:300; line-height:1; letter-spacing:0; }
   .bigval small { font-size:15px; color:var(--accent); letter-spacing:1px; margin-left:4px; font-weight:500; }
   .row2 { display:grid; grid-template-columns:1fr 1fr; gap:6px 10px; }
   .ride { position:relative; }
@@ -176,11 +176,47 @@
   .mmroute { position:absolute; z-index:500; left:6px; top:6px; right:42px; background:var(--panel); border:1px solid var(--warn); color:var(--strong); border-radius:10px; padding:4px 8px; font-size:12px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:.95; }
   .mmroute span { color:var(--muted); font-weight:600; }
   .rtsel { display:flex; gap:6px; margin:8px 0 4px; }
+  /* Сменные блоки (держи 1 с — выбрать, что показывать) */
+  .tiles { flex:1 1 0; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:minmax(0,1fr) minmax(0,1fr); gap:6px; min-height:0; }
+  .tile { --tc:#00e5cc; border:1px solid var(--border); border-radius:12px; padding:6px 7px; min-height:0; min-width:0; overflow:hidden; display:flex; background:var(--panel); cursor:pointer; }
+  .tc { display:flex; flex-direction:column; justify-content:space-between; gap:2px; width:100%; min-width:0; min-height:0; }
+  .tile .lbl { color:var(--tc); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:9px; letter-spacing:.6px; }
+  .tv, #wxProb { font-size:clamp(16px,calc(7.2 * var(--vh)),30px); font-weight:400; line-height:1; white-space:nowrap; overflow:hidden; }
+  .tv small { font-size:11px; color:var(--muted); font-weight:500; letter-spacing:0; }
+  .tile .mini { font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tile #wxRain { font-size:11px; }
+  .tile .wxtop { gap:4px; }
+  .tile .lean .wxtop .mini b { min-width:0; }
+  .tile .leanrow { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr) auto; gap:2px; }
+  .tile .leanpic { max-height:none; }
+  .tile.lean #leanVal, .tile #leanVal { font-size:clamp(16px,calc(6.6 * var(--vh)),26px); }
+  .hrow { display:flex; align-items:center; gap:4px; min-width:0; }
+  #hdgA { display:inline-block; font-size:16px; transition:transform .4s; }
+  .tpick { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .tpick button { padding:12px 6px; border-color:var(--tc); color:var(--tc); }
+  .tpick button.sel { background:var(--tc); color:#000; }
+  #app.port .main > .col:nth-child(3) .tiles { grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:minmax(0,1fr); }
+  html.light .tile .lbl { filter:brightness(.7); }
+  /* Переключатель ON-ROAD / OFF-ROAD */
+  #modeSw { display:flex; align-items:center; justify-content:center; gap:6px; padding:0 8px 0 4px; border-radius:12px; font-size:clamp(11px,calc(3.6 * var(--vh)),14px); letter-spacing:.5px; color:var(--muted); white-space:nowrap; overflow:hidden; }
+  #modeSw .trk { width:38px; height:22px; border-radius:11px; background:var(--track); position:relative; flex:none; transition:background .25s; }
+  #modeSw .knob { position:absolute; left:2px; top:2px; width:18px; height:18px; border-radius:50%; background:var(--muted); transition:transform .25s, background .25s; }
+  #modeSw.off { border-color:#ffc400; color:#ffc400; }
+  #modeSw.off .trk { background:#4a3a00; }
+  #modeSw.off .knob { transform:translateX(16px); background:#ffc400; }
+  /* LCD-экран (планшет): мягче цвета, тёмно-серый фон, без свечения */
+  html.lcd { --bg:#121517; --panel:#1a1f21; --border:#2b3336; --accent:#4cb3a6; --text:#e4e8e9; --muted:#7f8b8e; --danger:#d9564d; --warn:#d6a443;
+    --strong:#eef1f1; --accBg:#16302c; --sheet:#1a1f21; --input:#121517; --rain:#5d9fd8; --rainDim:#243338; --track:#2b3336; --accDim:#4cb3a655; }
+  html.lcd .dot.ok { box-shadow:none; }
+  html.lcd .tile { filter:saturate(.7); }
+  html.lcd #modeSw.off { border-color:#d6a443; color:#d6a443; }
+  html.lcd #modeSw.off .knob { background:#d6a443; }
   .rtsel button { flex:1; padding:9px 4px; font-size:13px; }
   .rtsel button.sel { border-color:var(--accent); color:var(--strong); box-shadow:inset 0 0 0 1px var(--accent); }
   .top > .chip.rest { color:var(--warn); border-color:var(--warn); }
   body.nolean .leanpic { opacity:.3; }
   .reslist button { display:block; width:100%; text-align:left; padding:10px; margin-top:6px; font-size:13px; font-weight:600; }
+  #mmLay { right:6px; top:108px; font-size:15px; }
   #mmZin { right:6px; top:6px; } #mmZout { right:6px; top:40px; } #mmMe { right:6px; top:74px; font-size:20px; }
   .mmgo { left:6px; bottom:6px; width:auto; height:28px; padding:0 9px; font-size:11px; color:var(--accent); border-color:var(--accent); }
   #markBtn .mk { font-size:clamp(14px,calc(5 * var(--vh)),18px); letter-spacing:3px; line-height:1; }
@@ -224,7 +260,8 @@
   .bars div.r { background:var(--rain); }
 
   /* Нижняя строка */
-  .bottom { display:grid; grid-template-columns:minmax(0,1.06fr) minmax(0,1.06fr) minmax(0,1fr); gap:6px; }
+  .bottom { display:grid; grid-template-columns:minmax(0,0.9fr) minmax(0,1.25fr) minmax(0,0.75fr) minmax(0,1fr); gap:6px; }
+  .bottom #markBtn { gap:8px; overflow:hidden; }
   #menuBtn { background:var(--accent); border-color:var(--accent); color:var(--onAccent,#001a17); font-size:clamp(15px,calc(5.2 * var(--vh)),19px); font-weight:600; letter-spacing:2px; border-radius:12px; }
   .maprow { flex:none; display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:6px; }
   .maprow button { height:clamp(32px,calc(10.5 * var(--vh)),42px); padding:0 4px; font-family:inherit; font-size:clamp(11px,calc(3.9 * var(--vh)),14px); font-weight:500; letter-spacing:.2px; border-radius:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -290,7 +327,8 @@
   #app.port .tbtns { max-width:300px; }
   #app.port .lbtns { gap:4px; }
   #app.port .lbtns #dimBtn { font-size:12px; }
-  #app.port .bottom { grid-template-columns:minmax(0,1.5fr) minmax(0,1.5fr) minmax(0,1fr); }
+  #app.port .bottom { grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,0.7fr) minmax(0,1.1fr); }
+  #app.port .bottom #markBtn span#markInfo, #app.port #setBtn span { display:none; }
   #app.port #lockBtn { width:calc(75% - 9px); }
   .cgrp { display:flex; gap:6px; align-items:center; }
   .obtn { background:var(--panel); border:1px solid var(--border); color:var(--text); border-radius:16px; height:30px; padding:0 11px; font-size:15px; font-weight:500; }
@@ -381,6 +419,7 @@
       <button class="mmbtn" id="mmZin" onclick="miniZoom(1)">+</button>
       <button class="mmbtn" id="mmZout" onclick="miniZoom(-1)">−</button>
       <button class="mmbtn" id="mmMe" onclick="centerMe()">⌖</button>
+      <button class="mmbtn" id="mmLay" onclick="cycleLayer()">🗺</button>
       <div class="mmroute" id="mmRoute" style="display:none"></div>
       <div class="mmsrc" id="miniSrc"></div>
       <div class="mapoff" id="mapOff">🗺 Карта выключена — экономим батарею и трафик<button onclick="toggleMap(true)">Включить карту</button><button onclick="findFuel()">⛽ Ближайшие заправки</button><button onclick="openOffline()">🗺 Офлайн-карты</button></div>
@@ -393,28 +432,40 @@
     </div>
   </div>
 
-  <!-- Наклон + погода -->
+  <!-- Сменные блоки: держи блок 1 с, чтобы выбрать, что в нём -->
   <div class="col">
-    <div class="panel wx" onclick="refreshWeather(true)">
-      <div class="wxtop"><div class="lbl">Дождь · 60 мин</div><div class="mini"><span id="wxWind"></span><span id="wxTemp">--°</span></div></div>
-      <div id="wxRain" class="muted">нет данных</div>
-      <div class="bars" id="wxBars"><div></div><div></div><div></div><div></div></div>
-      <div class="mini" id="wxSun">Закат --:--</div>
-    </div>
-    <div class="panel lean" onclick="tapLean()">
-      <div class="wxtop"><div class="lbl">Наклон</div><div class="mini">L <b id="maxL">0°</b> · R <b id="maxR">0°</b></div></div>
-      <div class="leanrow">
-        <div class="leanpic"><img id="leanImg" src="bike_rear.webp" alt=""></div>
-        <div id="leanVal">0°</div>
-      </div>
+    <div class="tiles" id="tiles"><div class="tile hold"></div><div class="tile hold"></div><div class="tile hold"></div><div class="tile hold"></div></div>
+  </div>
+</div>
+
+<div id="park" style="display:none">
+  <div class="tc lean" data-t="lean">
+    <div class="wxtop"><div class="lbl">Наклон</div><div class="mini">L <b id="maxL">0°</b> R <b id="maxR">0°</b></div></div>
+    <div class="leanrow">
+      <div class="leanpic"><img id="leanImg" src="bike_rear.webp" alt=""></div>
+      <div id="leanVal">0°</div>
     </div>
   </div>
+  <div class="tc wx" data-t="rain">
+    <div class="wxtop"><div class="lbl">Дождь</div><div class="mini"><span id="wxTemp">--°</span></div></div>
+    <div id="wxProb">--%</div>
+    <div id="wxRain" class="muted">нет данных</div>
+    <div class="bars" id="wxBars"><div></div><div></div><div></div><div></div></div>
+    <div class="mini" id="wxWind"></div>
+  </div>
+  <div class="tc" data-t="sun"><div class="lbl">Закат</div><div class="tv" id="sunT">--:--</div><div class="mini" id="wxSun">нет прогноза</div></div>
+  <div class="tc" data-t="alt"><div class="lbl">Высота</div><div class="tv" id="altV">—</div><div class="mini" id="altS">нет данных GPS</div></div>
+  <div class="tc" data-t="head"><div class="lbl">Курс</div><div class="hrow"><span id="hdgA">⬆</span><div class="tv" id="hdgV">—</div></div><div class="mini" id="hdgS">появится в движении</div></div>
+  <div class="tc" data-t="spd"><div class="lbl">Скорость</div><div class="tv" id="spdV">0</div><div class="mini">по GPS</div></div>
+  <div class="tc" data-t="ride"><div class="lbl">Поездка</div><div class="tv" id="rideV">—</div><div class="mini" id="rideS">начнётся, когда поедешь</div></div>
+  <div class="tc" data-t="fuel"><div class="lbl">Запас хода</div><div class="tv" id="fuelV">—</div><div class="mini" id="fuelS">отметь 2 полных бака</div></div>
 </div>
 
 <div class="bottom">
   <button id="menuBtn" onclick="openMenu()">☰ Меню</button>
+  <div id="markBtn"><span class="mk">★ MARK</span><span id="markInfo"></span></div>
   <button id="setBtn" onclick="openSettings()">⚙<span> Настройки</span></button>
-  <div></div>
+  <button id="modeSw" onclick="toggleMode()"><span class="trk"><span class="knob"></span></span><span class="ml">ON-ROAD</span></button>
 </div>
 <button id="lockBtn">🔒 Держи 1,5 с — разблокировать</button>
 <!-- служебные элементы (старые кнопки и датчик перегрузок) — скрыты, чтобы не ломать логику -->
@@ -427,7 +478,7 @@
           <circle cx="60" cy="62" r="5" style="fill:var(--strong)"/>
         </svg>
   <button id="orBtn"></button><button id="fixBtn"></button><button id="dimBtn"></button><button id="rstA"></button>
-  <div id="markBtn"><span id="markInfo"></span></div><b id="gLat"></b>
+  <b id="gLat"></b>
       <svg class="gg" viewBox="-50 -50 100 100">
         <circle r="46" fill="none" style="stroke:var(--track)" stroke-width="2"/>
         <circle r="23" fill="none" style="stroke:var(--track)" stroke-width="1.5" stroke-dasharray="3 3"/>
@@ -447,7 +498,7 @@
 
 <div id="start">
   <div class="big">800MT-X <span>DASH</span></div>
-  <div class="small">Нажми «Старт» и разреши доступ к <b>геопозиции</b> и <b>датчикам движения</b>: они нужны для пробега, наклона и погоды.<br>Все кнопки — в «☰ Меню» внизу. Перед первой поездкой поставь мотоцикл ровно: ☰ Меню → Настройки → «Калибровка наклона».</div>
+  <div class="small">Нажми «Старт» и разреши доступ к <b>геопозиции</b> и <b>датчикам движения</b>: они нужны для пробега, наклона и погоды.<br>Поездка начнётся сама, когда поедешь. Наклон откалибруется сам на первой стоянке; если крепление сдвинется, приложение спросит. Все кнопки — в «☰ Меню» внизу, ★ MARK — отметить момент.</div>
   <div class="startbtns">
     <button class="sgo" onclick="startDash()">Старт</button>
     <button class="sdemo" onclick="startDemo()">▶ Симуляция 2 мин</button>
@@ -464,11 +515,12 @@
 const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
+const APP_VER = '11.12 · v4';
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
   fuel:[], svcAt:null, marks:[],
-  set:{ font:'oswald', splash:true, fx:false, dim:100, mapOff:false, aux:7, avgDef:5.0, fuelWarnKm:60, theme:'classic', night:'auto', scale:1, orient:'land', orFix:false, rotDir:90, tank:22.5, interval:5000, sos:false, sosPhone:'', flip:false, shortcut:'Insta360', routeType:'fast', idleMin:15 },
+  set:{ font:'oswald', splash:true, fx:false, dim:100, mapOff:false, aux:7, avgDef:5.0, fuelWarnKm:60, theme:'classic', night:'auto', scale:1, orient:'land', orFix:false, rotDir:90, tank:22.5, interval:5000, sos:false, sosPhone:'', flip:false, shortcut:'Insta360', routeType:'fast', idleMin:15, layer:'map', screen:'auto', voice:true },
   cal:null, wx:null, started:false, rec:null
 };
 let S;
@@ -478,7 +530,10 @@ if (S.set.tank === 18.5) S.set.tank = 22.5;
 let saveT = null;
 var save = function(now) {
   clearTimeout(saveT);
-  const w = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
+  const w = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); }
+    catch(e) { // память переполнена: переносим треки в IndexedDB и пробуем ещё раз, журнал важнее
+      try { Object.keys(localStorage).filter(k => k.startsWith('trk_') && (!S.ride || k !== 'trk_' + S.ride.id)).forEach(k => { const id = +k.slice(4); try { const v = JSON.parse(localStorage.getItem(k)); trkCache[id] = v; idbPut('trk', id, v).then(() => localStorage.removeItem(k)); } catch(e3) {} });
+        localStorage.setItem(KEY, JSON.stringify(S)); } catch(e2) { toast('⚠ Память телефона заполнена — журнал может не сохраниться', 4000); } } };
   now ? w() : (saveT = setTimeout(w, 1500));
 }
 const odo = () => S.odoKm + S.odoOffset;
@@ -538,6 +593,7 @@ function applyFix(p) {
   const { latitude:lat, longitude:lon, speed, accuracy } = p.coords;
   const now = Date.now();
   cur = { lat, lon, acc:accuracy, t:now };
+  tilesOnFix(p.coords, lat, lon);
   if (accuracy < 1500) S.lastPos = [+lat.toFixed(5), +lon.toFixed(5)];
   updateMini(lat, lon, accuracy < 1500);
   if (S.route && accuracy < 100) routeProgress(lat, lon);
@@ -593,21 +649,49 @@ function applyFix(p) {
 const RIDE_IDLE = 30 * 60 * 1000;           // 30 мин без движения — поездка закрыта
 let track = [], trackSavedAt = 0;
 function trkKey(id) { return 'trk_' + id; }
-function loadTrack(id) { try { return JSON.parse(localStorage.getItem(trkKey(id)) || '[]'); } catch(e) { return []; } }
+// Треки хранятся в IndexedDB (место не ограничено 5 МБ, как у localStorage). Текущая поездка дублируется в localStorage на случай сбоя.
+const trkCache = {};
+let idbP = null;
+function idb() {
+  if (!idbP) idbP = new Promise((res, rej) => { try { const q = indexedDB.open('dash800', 1);
+    q.onupgradeneeded = () => { const d = q.result; if (!d.objectStoreNames.contains('trk')) d.createObjectStore('trk'); };
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); } catch(e) { rej(e); } });
+  return idbP;
+}
+function idbPut(store, k, v) { return idb().then(d => new Promise((res, rej) => { const t = d.transaction(store, 'readwrite'); t.objectStore(store).put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); })); }
+function idbGet(store, k) { return idb().then(d => new Promise((res, rej) => { const q = d.transaction(store).objectStore(store).get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); })); }
+function loadTrack(id) {
+  if (trkCache[id]) return trkCache[id];
+  try { const v = JSON.parse(localStorage.getItem(trkKey(id)) || 'null'); if (v) return v; } catch(e) {}
+  return [];
+}
+async function loadTrackA(id) {
+  const v = loadTrack(id); if (v.length) return v;
+  try { const x = await idbGet('trk', id); if (x) { trkCache[id] = x; return x; } } catch(e) {}
+  return [];
+}
+// Переезд старых треков из localStorage в IndexedDB; сегодняшние и вчерашние сразу в память для карты
+async function migrateTracks() {
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e) {}
+  try { await idb(); } catch(e) { return; }
+  for (const k of Object.keys(localStorage)) {
+    if (!k.startsWith('trk_')) continue;
+    const id = +k.slice(4); if (S.ride && id === S.ride.id) continue;
+    try { const v = JSON.parse(localStorage.getItem(k)); if (Array.isArray(v)) { trkCache[id] = v; await idbPut('trk', id, v); localStorage.removeItem(k); } } catch(e) {}
+  }
+  const from = Date.now() - 2 * 86400000;
+  for (const r of S.rides.filter(r => r.start >= from)) await loadTrackA(r.id);
+  todayLines = null; trackDirty = true;
+}
 function saveTrack(force) {
   if (DEMO || !S.ride) return;
   if (!force && Date.now() - trackSavedAt < 30000) return;
   trackSavedAt = Date.now();
-  try { localStorage.setItem(trkKey(S.ride.id), JSON.stringify(track)); }
-  catch(e) { pruneTracks(5); try { localStorage.setItem(trkKey(S.ride.id), JSON.stringify(track)); } catch(e2) {} }
+  const id = S.ride.id, copy = track.slice(); trkCache[id] = copy;
+  try { localStorage.setItem(trkKey(id), JSON.stringify(copy)); } catch(e) {}
+  idbPut('trk', id, copy).catch(() => {});
 }
-function pruneTracks(keep) {
-  const ids = S.rides.filter(r => r.trk).map(r => r.id);
-  ids.slice(0, Math.max(0, ids.length - keep)).forEach(id => {
-    try { localStorage.removeItem(trkKey(id)); } catch(e) {}
-    const r = S.rides.find(x => x.id === id); if (r) r.trk = false;
-  });
-}
+function pruneTracks() {}   // треки больше не удаляются: они в IndexedDB
 function startRide(now) {
   S.ride = { id:now, start:now, lastMove:now, km:0, moving:0, maxV:0, maxL:0, maxR:0, turns:{ n:0, l:0, r:0, d30:0, d40:0 } };
   S.maxL = 0; S.maxR = 0; track = []; trackSavedAt = 0; if (miniLine) miniLine.setLatLngs([]);
@@ -640,11 +724,12 @@ function endRide() {
   saveTrack(true);
   const end = r.lastMove;
   const marks = S.marks.filter(m => m.t >= r.start && m.t <= end + RIDE_IDLE).length;
-  if (r.km >= 0.3) {
+  if (r.km >= 0.1) {
     S.rides.push({ id:r.id, start:r.start, end, km:+r.km.toFixed(2), moving:Math.round(r.moving), maxV:Math.round(r.maxV),
       maxL:Math.round(r.maxL), maxR:Math.round(r.maxR), turns:r.turns || null, marks, trk:!DEMO && track.length > 1 });
-    if (S.rides.length > 200) S.rides.shift();
-    pruneTracks(40);
+    if (S.rides.length > 3000) S.rides.shift();
+    const id = r.id, copy = track.slice(); trkCache[id] = copy;
+    idbPut('trk', id, copy).then(() => { try { localStorage.removeItem(trkKey(id)); } catch(e) {} }).catch(() => {});
   } else { try { localStorage.removeItem(trkKey(r.id)); } catch(e) {} }
   if (r.moving > S.stat.nonstop) S.stat.nonstop = r.moving;
   S.ride = null; track = []; todayLines = null; miniLine.setLatLngs([]);
@@ -661,11 +746,18 @@ function checkIdle() {
     <p>Завершить поездку? Если поедешь дальше, поездка продолжится сама.</p>
     <div class="btns"><button class="btn-acc" onclick="stopRideNow()">Завершить и показать отчёт</button><button onclick="keepRide()">Продолжить</button></div>`);
 }
+// Начать или завершить поездку вручную (сама она начинается с 10 км/ч и закрывается после 30 мин стоянки)
+function toggleRide() {
+  if (S.ride) { stopRideNow(); return; }
+  if (DEMO) return;
+  startRide(Date.now()); save(true); renderRide();
+  toast('▶ Поездка началась. Закончится сама после 30 мин стоянки или кнопкой «Завершить»', 2600);
+}
 function keepRide() { idleOpen = false; if (S.ride) { S.ride.lastMove = Date.now(); save(true); } closeModal(); setTimeout(() => { idleAsked = false; }, 1000); }
 function stopRideNow() {
   idleOpen = false; closeModal();
   const id = S.ride && S.ride.id; endRide();
-  if (id && S.rides.some(x => x.id === id)) openReport(id); else toast('Поездка короче 300 м — не сохранена', 2000);
+  if (id && S.rides.some(x => x.id === id)) openReport(id); else toast('Поездка короче 100 м — не сохранена', 2000);
 }
 // Напоминание об отдыхе: больше часа в пути или 100 км без остановки на 10+ минут
 const REST_MSG = ['☕ Позволь себе отдохнуть', '☕ Отдохни 10 минут', '💧 Попей воды', '🙆 Разомни спину и руки', '☕ Время для кофе', '😌 Пауза — свежая голова'];
@@ -695,11 +787,11 @@ function openLog() {
   const totalKm = S.rides.reduce((a, r) => a + r.km, 0);
   const list = S.rides.slice().reverse().slice(0, 50).map(r => rideRow(r, false)).join('');
   showModal(`
-    <h3>📒 Журнал поездок <button style="float:right;padding:6px 10px;font-size:12px" onclick="openAch()">🏆 Ачивки</button></h3>
-    <p>Поездка начинается сама, когда едешь быстрее 10 км/ч. Через 15 минут стоянки спрошу, завершить ли её, а через 30 минут она закроется сама. Нажми на поездку — откроется отчёт с картой маршрута. Сегодняшние поездки видны и на мини-карте. Всего в журнале: ${S.rides.length} поездок, ${fmtInt(totalKm)} км.</p>
+    <h3>📒 Журнал поездок <button style="float:right;padding:6px 10px;font-size:12px" onclick="openAch()">🏆 Ачивки</button><button style="float:right;padding:6px 10px;font-size:12px;margin-right:6px" onclick="openDays()">📅 По дням</button></h3>
+    <p>Поездка начинается сама, когда едешь быстрее 10 км/ч. Через 15 минут стоянки спрошу, завершить ли её, а через 30 минут она закроется сама. Нажми на поездку — откроется отчёт с картой маршрута. Все сегодняшние поездки видны на мини-карте, а «📅 По дням» — отчёт за день с общей картой и файлом. Всего в журнале: ${S.rides.length} поездок, ${fmtInt(totalKm)} км.</p>
     ${S.ride ? rideRow(S.ride, true) : ''}
     ${list || (S.ride ? '' : '<p>Поездок пока нет.</p>')}
-    <div class="btns"><button onclick="closeModal()">Закрыть</button></div>`);
+    <div class="btns">${S.ride ? '' : '<button class="btn-acc" onclick="closeModal();toggleRide()">▶ Начать поездку</button>'}<button onclick="openDay(today())">📅 Сегодня</button><button onclick="closeModal()">Закрыть</button></div>`);
 }
 /* ====== Мини-карта (векторная, офлайн-пакеты Protomaps) ======
    Пакеты карт лежат в памяти телефона кусками по 4 МБ (Cache Storage). MapLibre рисует их без интернета.
@@ -778,6 +870,7 @@ function addOverlays() {
   lay({ id:'dest', type:'circle', source:'dest', paint:{ 'circle-radius':7, 'circle-color':'#ff3b30', 'circle-stroke-color':'#fff', 'circle-stroke-width':2 } });
   lay({ id:'fuel', type:'circle', source:'fuel', paint:{ 'circle-radius':7, 'circle-color':'#ffb300', 'circle-stroke-color':'#000', 'circle-stroke-width':2 } });
   lay({ id:'me', type:'circle', source:'me', paint:{ 'circle-radius':8, 'circle-color':acc, 'circle-stroke-color':'#fff', 'circle-stroke-width':2 } });
+  addRasterLayers(m);
   miniReady = true; trackDirty = true; refreshOverlays(true);
 }
 function fc(lineCoords) { return { type:'FeatureCollection', features: lineCoords.length > 1 ? [{ type:'Feature', geometry:{ type:'LineString', coordinates:lineCoords } }] : [] }; }
@@ -1076,16 +1169,29 @@ function fuelGo(i, gmaps) {
 let routeLine = null, destPin = null, routeCum = null, lastReroute = 0;
 function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
 function parseCoords(q) {
-  const m = q.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || q.match(/[?&](?:q|ll|query|destination|daddr)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || q.match(/^\s*(-?\d+\.\d+)\s*[, ]\s*(-?\d+\.\d+)\s*$/);
-  return m ? { lat:+m[1], lon:+m[2] } : null;
+  let t = q; try { t = decodeURIComponent(q.replace(/\+/g, ' ')); } catch(e) {}
+  const m = t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || t.match(/[?&](?:q|ll|query|destination|daddr|center)=(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/)
+    || t.match(/\/dir\/[^/]*\/(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || t.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || t.match(/^\s*(-?\d+\.\d+)\s*[, ]\s*(-?\d+\.\d+)\s*$/);
+  if (!m || Math.abs(+m[1]) > 90 || Math.abs(+m[2]) > 180) return null;
+  const pm = t.match(/\/place\/([^/@?]+)/);
+  return { lat:+m[1], lon:+m[2], name:pm ? pm[1].trim() : null };
+}
+// Ссылка Google Maps без координат: берём из неё название или адрес и ищем
+function linkQuery(q) {
+  let t = q; try { t = decodeURIComponent(q.replace(/\+/g, ' ')); } catch(e) {}
+  if (!/https?:\/\//.test(t)) return null;
+  const qm = t.match(/[?&](?:query|q|destination|daddr)=([^&]+)/); if (qm) return qm[1];
+  const pm = t.match(/\/place\/([^/@?]+)/); if (pm) return pm[1];
+  return t.replace(/https?:\/\/\S+/g, ' ').replace(/\s+/g, ' ').trim() || null;
 }
 function openRoute() {
   showModal(`
     <h3>🧭 Маршрут</h3>
-    <p>Найди место по названию (например «Kintamani», «Batur», «Canggu Shortcut») или вставь координаты. Дорога строится по OpenStreetMap и рисуется на мини-карте. Маршрут, построенный в самом Google Maps, сюда не передаётся: Google не даёт его читать.</p>
+    <p>Найди место по названию (например «Kintamani», «Batur», «Canggu Shortcut»), вставь координаты или ссылку на точку из Google Maps. Дорога строится по OpenStreetMap и рисуется на мини-карте. Маршрут, построенный в самом Google Maps, сюда не передаётся: Google не даёт его читать.</p>
     <div class="field" style="gap:8px"><input type="text" id="rq" placeholder="Куда едем?" style="flex:1;width:auto;text-align:left" onkeydown="if(event.key==='Enter')searchPlace()"><button class="btn-acc" style="padding:10px 14px" onclick="searchPlace()">Найти</button></div>
     <div class="reslist" id="rres"></div>
     ${rtButtons()}
+    <div class="btns" style="margin-top:4px"><button id="voiceBtn" onclick="toggleVoice()">${S.set.voice ? '🔊 Голос вкл' : '🔇 Голос выкл'}</button>${S.mode === 'off' ? '<span class="muted" style="align-self:center;font-size:12px">OFF-ROAD: можно грунтовки</span>' : ''}</div>
     ${S.route ? `<p style="margin-top:10px">Сейчас: <b style="color:var(--strong)">${esc(S.route.name)}</b> · ${RT[S.route.type] ? RT[S.route.type].i + ' ' + RT[S.route.type].n.toLowerCase() : ''} · ${Math.round(S.route.km)} км${S.route.curv ? ` · ${Math.round(S.route.curv)}°/км поворотов` : ''}</p>` : ''}
     <div class="btns">${S.route ? '<button onclick="clearRoute();closeModal()">Сбросить маршрут</button>' : ''}<button onclick="closeModal()">Закрыть</button></div>`);
   setTimeout(() => { const i = $('rq'); if (i) i.focus(); }, 150);
@@ -1094,7 +1200,10 @@ let placeResults = [];
 async function searchPlace() {
   const q = ($('rq').value || '').trim(); if (!q) return;
   const c = parseCoords(q);
-  if (c) { setRoute({ name:`${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}`, lat:c.lat, lon:c.lon }); return; }
+  if (c) { setRoute({ name:c.name || `${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}`, lat:c.lat, lon:c.lon }); return; }
+  const lq = linkQuery(q);
+  if (/maps\.app\.goo\.gl|goo\.gl\/maps/.test(q) && !lq) { $('rres').innerHTML = '<p>Короткая ссылка Google не открывается из приложения. Открой её в браузере, дождись карты и скопируй адрес из строки браузера, или нажми «Поделиться» и скопируй название места.</p>'; return; }
+  if (lq) { $('rq').value = lq; return searchPlace(); }
   $('rres').innerHTML = '<p>Ищу…</p>';
   let url = `https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=ru,en&q=${encodeURIComponent(q)}`;
   if (cur) url += `&viewbox=${(cur.lon-1.5).toFixed(3)},${(cur.lat+1.5).toFixed(3)},${(cur.lon+1.5).toFixed(3)},${(cur.lat-1.5).toFixed(3)}`;
@@ -1128,6 +1237,37 @@ async function setRType(k) {
     if (ok) { closeModal(); toast(`${RT[k].i} ${Math.round(S.route.km)} км · ~${Math.round(S.route.min)} мин`, 2000); } else toast('Не удалось построить маршрут', 2000);
   }
 }
+// Подсказки о поворотах
+const VT = { 4:['arrive'], 5:['arrive'], 6:['arrive'], 7:['continue','straight'], 8:['continue','straight'], 9:['turn','slight right'], 10:['turn','right'], 11:['turn','sharp right'],
+  12:['turn','uturn'], 13:['turn','uturn'], 14:['turn','sharp left'], 15:['turn','left'], 16:['turn','slight left'], 17:['continue','straight'], 18:['fork','slight right'], 19:['fork','slight left'],
+  20:['fork','slight right'], 21:['fork','slight left'], 22:['continue','straight'], 23:['fork','slight right'], 24:['fork','slight left'], 25:['merge','straight'], 26:['roundabout',''],
+  28:['continue','straight'], 29:['continue','straight'], 37:['merge','slight right'], 38:['merge','slight left'] };
+const MAN_RU = { 'uturn':'разворот', 'sharp right':'резко направо', 'right':'направо', 'slight right':'правее', 'straight':'прямо', 'slight left':'левее', 'left':'налево', 'sharp left':'резко налево' };
+const MAN_AR = { 'uturn':'⤺', 'sharp right':'↘', 'right':'➡', 'slight right':'⬈', 'straight':'⬆', 'slight left':'⬉', 'left':'⬅', 'sharp left':'↙' };
+function stepText(st) {
+  const m = MAN_RU[st.mod] || '', on = st.name ? ` на ${st.name}` : '';
+  switch (st.type) {
+    case 'arrive': return 'финиш';
+    case 'roundabout': case 'rotary': case 'roundabout turn': case 'exit roundabout': return `кольцо${st.exit ? `, ${st.exit}-й съезд` : ''}${on}`;
+    case 'fork': return `держись ${st.mod && st.mod.includes('left') ? 'левее' : 'правее'}${on}`;
+    case 'continue': case 'new name': return `прямо${on}`;
+    case 'merge': return `вливайся ${m}${on}`;
+    default: return (m || 'дальше') + on;
+  }
+}
+function stepArrow(st) { return st.type === 'arrive' ? '🏁' : /roundabout|rotary/.test(st.type) ? '⟳' : (MAN_AR[st.mod] || '⬆'); }
+function distTxt(km) { return km >= 1 ? fmt1(km) + ' км' : (Math.round(km * 1000 / 10) * 10) + ' м'; }
+function navSpeak(st, km) {
+  const r = S.route; if (!S.set.voice || !r || !('speechSynthesis' in window)) return;
+  r.said = r.said || {};
+  const k = st.i + (km < 0.12 ? 'n' : km < 0.5 ? 'f' : '');
+  if (km >= 0.5 || r.said[k]) return;
+  r.said[k] = 1;
+  const t = km < 0.12 ? stepText(st) : `Через ${Math.round(km * 1000 / 50) * 50} метров ${stepText(st)}`;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ru-RU'; speechSynthesis.speak(u); } catch(e) {}
+}
+function toggleVoice() { S.set.voice = !S.set.voice; save(true); const b = $('voiceBtn'); if (b) b.innerText = S.set.voice ? '🔊 Голос вкл' : '🔇 Голос выкл';
+  if (S.set.voice && 'speechSynthesis' in window) { try { const u = new SpeechSynthesisUtterance('Голосовые подсказки включены'); u.lang = 'ru-RU'; speechSynthesis.speak(u); } catch(e) {} } }
 function curvPerKm(g) {
   if (!g || g.length < 3) return 0;
   const pts = [g[0]]; let acc = 0, km = 0;
@@ -1144,21 +1284,28 @@ function decPoly(str) {
   return out;
 }
 async function vhRoute(f, d, type) {
-  const mo = { use_highways:type === 'twisty' ? 0 : type === 'short' ? 0.5 : 1, use_tolls:type === 'twisty' ? 0 : 0.5, use_trails:0 };
+  const mo = { use_highways:type === 'twisty' ? 0 : type === 'short' ? 0.5 : 1, use_tolls:type === 'twisty' ? 0 : 0.5, use_trails:S.mode === 'off' ? 0.5 : 0 };
   if (type === 'short') mo.shortest = true;
-  const q = { locations:[{ lat:f.lat, lon:f.lon }, { lat:d.lat, lon:d.lon }], costing:'motorcycle', costing_options:{ motorcycle:mo }, directions_options:{ units:'kilometers' } };
+  const q = { locations:[{ lat:f.lat, lon:f.lon }, { lat:d.lat, lon:d.lon }], costing:'motorcycle', costing_options:{ motorcycle:mo }, directions_options:{ language:'ru-RU', units:'kilometers' } };
   if (type === 'twisty') q.alternates = 2;
   const j = await (await fetch(`${VALHALLA}?json=${encodeURIComponent(JSON.stringify(q))}`)).json();
   if (!j.trip) throw new Error(j.error || 'нет маршрута');
   return [j.trip].concat((j.alternates || []).map(a => a.trip).filter(Boolean)).map(t => {
-    const geom = []; (t.legs || []).forEach(l => decPoly(l.shape || '').forEach(p => geom.push(p)));
-    return { geom, sec:(t.summary && t.summary.time) || 0, km:(t.summary && t.summary.length) || 0, src:'valhalla' };
+    const geom = [], steps = [];
+    (t.legs || []).forEach(l => { const sh = decPoly(l.shape || ''), base = geom.length; sh.forEach(p => geom.push(p));
+      (l.maneuvers || []).forEach(m => { const v = VT[m.type]; if (!v || !sh.length) return; const k = Math.min(m.begin_shape_index || 0, sh.length - 1);
+        steps.push({ type:v[0], mod:v[1] || '', exit:m.roundabout_exit_count || 0, name:(m.street_names && m.street_names[0]) || '', i:base + k }); }); });
+    return { geom, steps, sec:(t.summary && t.summary.time) || 0, km:(t.summary && t.summary.length) || 0, src:'valhalla' };
   }).filter(x => x.geom.length > 1);
 }
 async function osrmRoute(f, d) {
-  const j = await (await fetch(`https://router.project-osrm.org/route/v1/driving/${f.lon},${f.lat};${d.lon},${d.lat}?overview=full&geometries=geojson&alternatives=3`)).json();
+  const j = await (await fetch(`https://router.project-osrm.org/route/v1/driving/${f.lon},${f.lat};${d.lon},${d.lat}?overview=full&geometries=geojson&steps=true&alternatives=3`)).json();
   if (!j.routes || !j.routes[0]) throw new Error(j.code || 'нет маршрута');
-  return j.routes.map(rt => ({ geom:rt.geometry.coordinates.map(c => [+c[1].toFixed(5), +c[0].toFixed(5)]), sec:rt.duration, km:rt.distance / 1000, src:'osrm' }));
+  return j.routes.map(rt => { const geom = rt.geometry.coordinates.map(c => [+c[1].toFixed(5), +c[0].toFixed(5)]), steps = [];
+    (rt.legs || []).forEach(l => (l.steps || []).forEach(st => { if (st.maneuver.type === 'depart') return; const ll = [st.maneuver.location[1], st.maneuver.location[0]];
+      let bi = 0, bd = 1e9; for (let i = 0; i < geom.length; i++) { const dd = Math.abs(geom[i][0] - ll[0]) + Math.abs(geom[i][1] - ll[1]); if (dd < bd) { bd = dd; bi = i; } }
+      steps.push({ type:st.maneuver.type, mod:st.maneuver.modifier || '', exit:st.maneuver.exit || 0, name:st.name || st.ref || '', i:bi }); }));
+    return { geom, steps, sec:rt.duration, km:rt.distance / 1000, src:'osrm' }; });
 }
 function pickRoute(list, type) {
   list.forEach(x => x.curv = curvPerKm(x.geom));
@@ -1173,9 +1320,9 @@ async function fetchRoute(dest, lat, lon) {
   if (!list || !list.length) { try { list = await osrmRoute(f, dest); } catch(e) { list = null; } }
   if (!list || !list.length) return false;
   const rt = pickRoute(list, type);
-  let g = rt.geom;
-  if (g.length > 3000) { const k = Math.ceil(g.length / 3000); g = g.filter((_, i) => i % k === 0 || i === g.length - 1); }
-  S.route = { name:dest.name, lat:dest.lat, lon:dest.lon, geom:g, km:rt.km, min:rt.sec / 60, type, curv:Math.round(rt.curv || 0), src:rt.src };
+  let g = rt.geom, steps = (rt.steps || []).slice(0, 400);
+  if (g.length > 3000) { const k = Math.ceil(g.length / 3000); g = g.filter((_, i) => i % k === 0 || i === g.length - 1); steps = steps.map(x => Object.assign({}, x, { i:Math.min(g.length - 1, Math.round(x.i / k)) })); }
+  S.route = { name:dest.name, lat:dest.lat, lon:dest.lon, geom:g, steps, km:rt.km, min:rt.sec / 60, type, curv:Math.round(rt.curv || 0), src:rt.src, said:{} };
   lastReroute = Date.now(); routeCum = null;
   save(true); drawRoute(); routeProgress(lat, lon);
   return true;
@@ -1192,6 +1339,12 @@ function routeProgress(lat, lon) {
   const left = routeCum[routeCum.length - 1] - routeCum[bi] + best;
   const mins = r.km > 0 ? left / r.km * r.min : 0;
   const el = $('mmRoute'); el.style.display = 'block';
+  const ns = (r.steps || []).find(x => x.i > bi);
+  if (ns) {
+    const dn = Math.max(0, routeCum[ns.i] - routeCum[bi] - best * 0.5);
+    el.innerHTML = `<b style="font-size:15px">${stepArrow(ns)}</b> ${distTxt(dn)} · ${esc(stepText(ns))} <span>· ${left < 10 ? left.toFixed(1) : Math.round(left)} км · ~${Math.round(mins)} мин</span>`;
+    navSpeak(ns, dn);
+  } else
   el.innerHTML = `${RT[r.type] ? RT[r.type].i + ' ' : ''}${esc(r.name)} <span>· ${left < 10 ? left.toFixed(1) : Math.round(left)} км · ~${Math.round(mins)} мин</span>`;
   if (hav(lat, lon, r.lat, r.lon) < 0.15) { toast('🏁 Приехали', 2500); clearRoute(); return; }
   if (best > 0.3 && Date.now() - lastReroute > 60000) { lastReroute = Date.now(); fetchRoute(r, lat, lon); }   // ушёл с маршрута — перестраиваем
@@ -1289,7 +1442,7 @@ async function openReport(id) {
   const live = id === null;
   const r = live ? Object.assign({}, S.ride, { end:Date.now() }) : S.rides.find(x => x.id === id);
   if (!r) return;
-  const pts = live ? track.slice() : loadTrack(id);
+  const pts = live ? track.slice() : await loadTrackA(id);
   const st = reportStats(r, pts);
   const avg = r.moving > 60 ? r.km / (r.moving / 3600) : 0;
   const marks = S.marks.filter(m => m.t >= r.start && m.t <= (r.end || Date.now()) + 60000 && m.lat !== null);
@@ -1345,7 +1498,7 @@ ${seg}
 </trkseg></trk></gpx>`;
 }
 async function shareGpx(id) {
-  const r = S.rides.find(x => x.id === id); const pts = loadTrack(id);
+  const r = S.rides.find(x => x.id === id); const pts = await loadTrackA(id);
   if (!r || pts.length < 2) { toast('Трек не найден'); return; }
   const d = new Date(r.start);
   const name = `800MTX_${d.toLocaleDateString('sv')}_${d.toTimeString().slice(0,5).replace(':','-')}.gpx`;
@@ -1355,6 +1508,116 @@ async function shareGpx(id) {
     if (navigator.canShare && navigator.canShare({ files:[file] })) { await navigator.share({ files:[file], title:name }); return; }
   } catch(e) { if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+
+
+/* ====== Отчёт за день ====== */
+// Все поездки одного дня: общая карта, цифры, файл отчёта (HTML) и GPX. Утром, при первом запуске, предлагаем отчёт за прошлый день с поездками.
+const DAY_COL = ['#00e5cc', '#ffb300', '#5ab4ff', '#ff5d8f', '#7fdc8a', '#c08cff', '#ff8a3d', '#e6e6e6'];
+const dayOf = t => new Date(t).toLocaleDateString('sv');
+function ridesOn(date) { return S.rides.filter(r => dayOf(r.start) === date); }
+function dayLabel(date) { const d = new Date(date + 'T12:00'); return d.toLocaleDateString('ru-RU', { weekday:'short', day:'numeric', month:'long' }); }
+async function dayData(date) {
+  const rides = ridesOn(date).slice();
+  if (S.ride && dayOf(S.ride.start) === date) rides.push(Object.assign({}, S.ride, { end:Date.now(), live:true }));
+  const tracks = [];
+  for (const r of rides) tracks.push(r.live ? track.slice() : (r.trk ? await loadTrackA(r.id) : []));
+  let km = 0, mov = 0, maxV = 0, maxL = 0, maxR = 0, eMax = null, climb = 0;
+  rides.forEach((r, i) => { km += r.km || 0; mov += r.moving || 0; maxV = Math.max(maxV, r.maxV || 0); maxL = Math.max(maxL, r.maxL || 0); maxR = Math.max(maxR, r.maxR || 0);
+    const st = reportStats(r, tracks[i]); if (st.eMax !== null) eMax = eMax === null ? st.eMax : Math.max(eMax, st.eMax); climb += st.climb; });
+  const t0 = rides.length ? rides[0].start : null, t1 = rides.length ? Math.max(...rides.map(r => r.end || r.start)) : null;
+  const fuel = S.fuel.filter(f => dayOf(f.t) === date), marks = S.marks.filter(m => dayOf(m.t) === date);
+  return { date, rides, tracks, km, mov, maxV, maxL, maxR, eMax, climb, t0, t1, fuel, marks, avg:mov > 60 ? km / (mov / 3600) : 0 };
+}
+function openDays() {
+  const days = {}; S.rides.forEach(r => { const d = dayOf(r.start); (days[d] = days[d] || { n:0, km:0 }); days[d].n++; days[d].km += r.km; });
+  const list = Object.keys(days).sort().reverse().slice(0, 90);
+  showModal(`<h3>📅 Поездки по дням</h3><p>Нажми на день — отчёт с общей картой всех поездок и файлом.</p>
+    ${list.map(d => `<div class="logitem"><div style="flex:1;cursor:pointer" onclick="openDay('${d}')"><b>${dayLabel(d)}</b><br>${days[d].n} ${plural(days[d].n, 'поездка', 'поездки', 'поездок')} · <b>${fmt1(days[d].km)} км</b></div><button onclick="openDay('${d}')">Отчёт</button></div>`).join('') || '<p>Поездок пока нет.</p>'}
+    <div class="btns"><button onclick="openLog()">Журнал</button><button onclick="closeModal()">Закрыть</button></div>`);
+}
+function plural(n, a, b, c) { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 10 || h >= 20) ? b : c; }
+async function openDay(date) {
+  const D = await dayData(date);
+  const cell = (l, v) => `<div style="background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:7px 9px"><div class="lbl">${l}</div><div style="font-size:17px;font-weight:800;color:var(--strong)">${v}</div></div>`;
+  const fl = D.fuel.reduce((a, f) => a + f.l, 0);
+  const anyTrk = D.tracks.some(t => t.length > 1);
+  showModal(`<h3>📅 ${dayLabel(date)}${date === today() ? ' · сегодня' : ''}</h3>
+    ${D.rides.length ? `
+    <div id="dmap" style="height:max(180px, calc(52 * var(--vh)));border-radius:12px;overflow:hidden;border:1px solid var(--border);background:var(--panel);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px">${anyTrk ? 'Загружаю карту…' : 'Треки не записаны'}</div>
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0">
+      ${cell('Поездок', D.rides.length)}${cell('Дистанция', fmt1(D.km) + ' км')}${cell('В движении', hm(D.mov))}${cell('В пути', D.t0 ? new Date(D.t0).toTimeString().slice(0,5) + '–' + new Date(D.t1).toTimeString().slice(0,5) : '—')}
+      ${cell('Средняя', Math.round(D.avg) + ' км/ч')}${cell('Макс', Math.round(D.maxV) + ' км/ч')}${cell('Наклон L / R', Math.round(D.maxL) + '° / ' + Math.round(D.maxR) + '°')}${cell('Высшая точка', D.eMax !== null ? D.eMax + ' м' : '—')}
+      ${cell('Набор', D.eMax !== null ? '+' + Math.round(D.climb) + ' м' : '—')}${cell('Заправки', D.fuel.length ? D.fuel.length + ' · ' + fmt1(fl) + ' л' : '—')}${cell('Метки', D.marks.length || '—')}${cell('Ср. поездка', fmt1(D.km / D.rides.length) + ' км')}
+    </div>
+    ${D.rides.map((r, i) => `<div class="logitem"><div style="flex:1;cursor:pointer" onclick="openReport(${r.live ? 'null' : r.id})"><b style="color:${DAY_COL[i % DAY_COL.length]}">■ ${i + 1}</b> ${new Date(r.start).toTimeString().slice(0,5)}–${new Date(r.end || Date.now()).toTimeString().slice(0,5)}${r.live ? ' · идёт сейчас' : ''} · <b>${fmt1(r.km)} км</b> · макс ${Math.round(r.maxV)} км/ч</div></div>`).join('')}
+    ` : '<p>В этот день поездок не было.</p>'}
+    <div class="btns">
+      ${D.rides.length ? `<button class="btn-acc" onclick="saveDayFile('${date}')">📄 Файл отчёта</button>${anyTrk ? `<button onclick="saveDayGpx('${date}')">GPX за день</button>` : ''}` : ''}
+      <button onclick="openDays()">Все дни</button><button onclick="closeModal()">Закрыть</button>
+    </div>`);
+  $('sheet').classList.add('wide');
+  if (date < today() && (!S.dayRep || date > S.dayRep)) { S.dayRep = date; save(true); }
+  if (!anyTrk) return;
+  try { await loadLeaflet(); } catch(e) { const el = $('dmap'); if (el) el.innerText = 'Нет интернета для карты — поездки видны в файле отчёта'; return; }
+  const el = $('dmap'); if (!el) return; el.innerHTML = ''; el.style.display = 'block';
+  const map = L.map(el, { zoomControl:true, attributionControl:true }); map.attributionControl.setPrefix(false);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'© OpenStreetMap' }).addTo(map);
+  el.classList.toggle('mapdark', !document.documentElement.classList.contains('light'));
+  const all = [];
+  D.tracks.forEach((t, i) => { if (t.length < 2) return; const ll = t.map(p => [p[0], p[1]]); all.push(...ll);
+    L.polyline(ll, { color:DAY_COL[i % DAY_COL.length], weight:5, opacity:.95 }).addTo(map).bindTooltip(`Поездка ${i + 1} · ${fmt1(D.rides[i].km)} км`);
+    L.circleMarker(ll[0], { radius:6, color:'#fff', weight:2, fillColor:DAY_COL[i % DAY_COL.length], fillOpacity:1 }).addTo(map).bindTooltip(`${i + 1}: старт ${new Date(D.rides[i].start).toTimeString().slice(0,5)}`); });
+  D.marks.filter(m => m.lat !== null).forEach(m => L.marker([m.lat, m.lon], { icon:L.divIcon({ html:'<div style="color:#ffb300;font-size:20px;text-shadow:0 0 3px #000">★</div>', className:'', iconSize:[20,20], iconAnchor:[10,10] }) }).addTo(map));
+  map.fitBounds(L.latLngBounds(all), { padding:[18,18] });
+  setTimeout(() => map.invalidateSize(), 200);
+}
+function daySvg(D) {
+  const ls = D.tracks.filter(t => t.length > 1); if (!ls.length) return '';
+  let a = 90, b = -90, c = 180, d = -180; ls.forEach(t => t.forEach(p => { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); }));
+  const k = Math.cos((a + b) / 2 * Math.PI / 180), W = 1000, w = Math.max((d - c) * k, 1e-4), h = Math.max(b - a, 1e-4), H = Math.round(Math.min(700, Math.max(300, W * h / w))), sc = Math.min((W - 40) / w, (H - 40) / h);
+  const X = lon => 20 + ((lon - c) * k * sc) + ((W - 40) - w * sc) / 2, Y = lat => H - 20 - (lat - a) * sc - ((H - 40) - h * sc) / 2;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;background:#0d1112;border-radius:12px">` + D.tracks.map((t, i) => t.length < 2 ? '' : `<polyline fill="none" stroke="${DAY_COL[i % DAY_COL.length]}" stroke-width="4" stroke-linejoin="round" points="${t.filter((_, j) => j % Math.ceil(t.length / 1500) === 0 || j === t.length - 1).map(p => X(p[1]).toFixed(1) + ',' + Y(p[0]).toFixed(1)).join(' ')}"/><circle cx="${X(t[0][1]).toFixed(1)}" cy="${Y(t[0][0]).toFixed(1)}" r="7" fill="${DAY_COL[i % DAY_COL.length]}" stroke="#fff" stroke-width="2"/><text x="${(X(t[0][1]) + 10).toFixed(1)}" y="${(Y(t[0][0]) - 8).toFixed(1)}" fill="#fff" font-size="20" font-family="sans-serif">${i + 1}</text>`).join('') + '</svg>';
+}
+function dayHtml(D) {
+  const e = t => String(t).replace(/[&<>]/g, x => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[x]));
+  const fl = D.fuel.reduce((a, f) => a + f.l, 0);
+  const row = (l, v) => `<tr><td>${l}</td><td><b>${v}</b></td></tr>`;
+  return `<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>800MT-X · ${D.date}</title>
+<style>body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:#000;color:#e8eeee;margin:0;padding:16px;max-width:900px;margin:auto}h1{font-size:22px;margin:0 0 4px}p{color:#8a9a9c;margin:0 0 12px}table{width:100%;border-collapse:collapse;margin:12px 0}td,th{padding:7px 8px;border-bottom:1px solid #1e2629;text-align:left;font-size:14px}th{color:#8a9a9c;font-weight:500}.g{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}@media print{body{background:#fff;color:#000}td,th{border-color:#ccc}p,th{color:#555}}</style></head><body>
+<h1>800MT-X · ${e(dayLabel(D.date))}</h1><p>Отчёт за день · создан ${new Date().toLocaleString('ru-RU')}</p>
+${daySvg(D)}
+<div class="g"><table>${row('Поездок', D.rides.length)}${row('Дистанция', fmt1(D.km) + ' км')}${row('В движении', hm(D.mov))}${row('В пути', D.t0 ? new Date(D.t0).toTimeString().slice(0,5) + '–' + new Date(D.t1).toTimeString().slice(0,5) : '—')}${row('Средняя', Math.round(D.avg) + ' км/ч')}${row('Макс. скорость', Math.round(D.maxV) + ' км/ч')}</table>
+<table>${row('Наклон L / R', Math.round(D.maxL) + '° / ' + Math.round(D.maxR) + '°')}${row('Высшая точка', D.eMax !== null ? D.eMax + ' м' : '—')}${row('Набор высоты', D.eMax !== null ? '+' + Math.round(D.climb) + ' м' : '—')}${row('Заправки', D.fuel.length ? D.fuel.length + ' · ' + fmt1(fl) + ' л' : '—')}${row('Метки', D.marks.length || '—')}${row('Одометр', fmtInt(odo()) + ' км')}</table></div>
+<table><tr><th>#</th><th>Время</th><th>Км</th><th>В движ.</th><th>Средняя</th><th>Макс</th><th>Наклон L/R</th></tr>
+${D.rides.map((r, i) => `<tr><td style="color:${DAY_COL[i % DAY_COL.length]}">■ ${i + 1}</td><td>${new Date(r.start).toTimeString().slice(0,5)}–${new Date(r.end || Date.now()).toTimeString().slice(0,5)}</td><td>${fmt1(r.km)}</td><td>${hm(r.moving || 0)}</td><td>${r.moving > 60 ? Math.round(r.km / (r.moving / 3600)) : 0}</td><td>${Math.round(r.maxV)}</td><td>${Math.round(r.maxL)}° / ${Math.round(r.maxR)}°</td></tr>`).join('')}</table>
+${D.marks.length ? `<p>Метки: ${D.marks.map(m => new Date(m.t).toTimeString().slice(0,5) + (m.clip != null ? ' (видео ' + Math.floor(m.clip / 60) + ':' + String(m.clip % 60).padStart(2, '0') + ')' : '')).join(' · ')}</p>` : ''}
+</body></html>`;
+}
+function dayGpx(D) {
+  const ts = t => new Date(t).toISOString();
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="800MT-X Dash" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>800MT-X ${D.date}</name></metadata>\n` +
+    D.tracks.map((t, i) => t.length < 2 ? '' : `<trk><name>Поездка ${i + 1} · ${new Date(D.rides[i].start).toTimeString().slice(0,5)}</name><trkseg>\n` + t.map(p => `<trkpt lat="${p[0]}" lon="${p[1]}">${p[2] != null ? `<ele>${p[2]}</ele>` : ''}<time>${ts(p[3])}</time></trkpt>`).join('\n') + '\n</trkseg></trk>\n').join('') + '</gpx>';
+}
+async function shareFile(name, text, type) {
+  const blob = new Blob([text], { type });
+  try { const file = new File([blob], name, { type }); if (navigator.canShare && navigator.canShare({ files:[file] })) { await navigator.share({ files:[file], title:name }); return; } }
+  catch(e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+async function saveDayFile(date) { const D = await dayData(date); shareFile(`800MTX_${date}.html`, dayHtml(D), 'text/html'); }
+async function saveDayGpx(date) { const D = await dayData(date); shareFile(`800MTX_${date}.gpx`, dayGpx(D), 'application/gpx+xml'); }
+// Новый день: один раз предлагаем отчёт за последний день с поездками
+function checkDayReport() {
+  if (DEMO || S.ride) return;
+  const past = S.rides.map(r => dayOf(r.start)).filter(d => d < today()).sort().pop();
+  if (!past || (S.dayRep && S.dayRep >= past)) return;
+  if (!S.dayRep) { S.dayRep = past; save(true); return; }   // первый запуск этой версии: старые дни не навязываем
+  if ($('modal').style.display === 'flex') { setTimeout(checkDayReport, 60000); return; }
+  S.dayRep = past; save(true);
+  const n = ridesOn(past).length, km = ridesOn(past).reduce((a, r) => a + r.km, 0);
+  showModal(`<h3>📅 Итоги: ${dayLabel(past)}</h3><p>${n} ${plural(n, 'поездка', 'поездки', 'поездок')}, ${fmt1(km)} км. Отчёт с общей картой готов, его можно сохранить файлом.</p>
+    <div class="btns"><button class="btn-acc" onclick="openDay('${past}')">Открыть отчёт</button><button onclick="closeModal()">Позже</button></div>`);
 }
 
 /* ====== MARK ====== */
@@ -1595,7 +1858,7 @@ function renderWeather() {
   if (d.current) {
     $('wxTemp').innerText = Math.round(d.current.temperature_2m) + '°C';
     const w = d.current.wind_speed_10m, g = d.current.wind_gusts_10m;
-    $('wxWind').innerText = w != null ? `💨 ${Math.round(w)}${g != null && g > w + 8 ? '–' + Math.round(g) : ''} км/ч · ` : '';
+    $('wxWind').innerText = w != null ? `💨 ${Math.round(w)}${g != null && g > w + 8 ? '–' + Math.round(g) : ''} км/ч` : '';
   }
   // осадки на 4 ближайших 15-минутных интервала
   const mt = d.minutely_15 ? d.minutely_15.time : [], mp = d.minutely_15 ? d.minutely_15.precipitation : [];
@@ -1612,10 +1875,11 @@ function renderWeather() {
   const trend = prob === null || prob2 == null ? '' : prob2 >= prob + 10 ? ' ↑' : prob2 <= prob - 10 ? ' ↓' : ' →';   // вероятность через 2 часа: растёт, падает, держится
   const el = $('wxRain');
   const first = next.findIndex(v => v >= 0.1);
+  const pe = $('wxProb'); if (pe) { pe.innerText = prob !== null ? `${prob}%${trend}` : '--%'; pe.style.color = prob !== null && prob >= 50 ? 'var(--warn)' : ''; }
   if (!next.length) { el.innerText = 'нет данных'; el.style.color = ''; }
-  else if (first === 0) { el.innerText = '🌧 Идёт дождь' + (prob !== null ? ` · ${prob}%${trend}` : ''); el.style.color = 'var(--rain)'; }
-  else if (first > 0) { el.innerText = `🌧 Дождь через ~${first * 15} мин` + (prob !== null ? ` · ${prob}%${trend}` : ''); el.style.color = 'var(--rain)'; }
-  else { el.innerText = 'Сухо ближайший час' + (prob !== null ? ` · ${prob}%${trend}` : ''); el.style.color = prob !== null && prob >= 50 ? 'var(--warn)' : 'var(--accent)'; }
+  else if (first === 0) { el.innerText = '🌧 Идёт дождь'; el.style.color = 'var(--rain)'; }
+  else if (first > 0) { el.innerText = `🌧 через ~${first * 15} мин`; el.style.color = 'var(--rain)'; }
+  else { el.innerText = 'Сухо ближайший час'; el.style.color = prob !== null && prob >= 50 ? 'var(--warn)' : 'var(--accent)'; }
   renderSun();
 }
 function renderSun() {
@@ -1629,7 +1893,8 @@ function renderSun() {
   let diff = toMin(next) - toMin(nowIso); if (next.slice(0,10) > nowIso.slice(0,10)) diff += 1440;
   const age = Math.round((Date.now() - w.t) / 60000);
   const ageTxt = age < 60 ? `${age}м` : `${Math.floor(age/60)}ч`;
-  $('wxSun').innerHTML = `🌅 Закат <b>${next.slice(11,16)}</b> · ${Math.floor(diff/60)}ч ${diff%60}м <span style="opacity:.5">· обн. ${ageTxt}</span>`;
+  if ($('sunT')) $('sunT').innerText = next.slice(11,16);
+  $('wxSun').innerHTML = `через ${Math.floor(diff/60)}ч ${diff%60}м <span style="opacity:.5">· обн. ${ageTxt}</span>`;
   // мигающее предупреждение за 30 минут до заката
   const chip = $('sunChip');
   if (diff > 0 && diff <= 30) { chip.style.display = ''; chip.innerText = `🌅 Закат ${diff} мин`; }
@@ -1652,6 +1917,7 @@ function cycleDim() {
 }
 let lastIsNight = null;
 function applyNight(isNight) {
+  setTimeout(applyScreen, 0);
   if (isNight !== null && isNight !== undefined) lastIsNight = isNight;
   let base = S.set.theme || 'classic';
   if ((S.set.dim || 100) <= 25 && base === 'light') base = 'classic';   // на 25% — тёмная тема, OLED тратит меньше и меньше греется
@@ -1830,6 +2096,7 @@ function openSettings() {
     <div class="field">Расход по умолчанию, л/100 <input type="number" id="cAvg" inputmode="decimal" step="0.1" value="${S.set.avgDef}"></div>
     <div class="field">Мигать «⛽» при запасе, км <input type="number" id="cWarn" inputmode="numeric" value="${S.set.fuelWarnKm}"></div>
     <div class="field">Выставить ODO по приборке <input type="number" id="cOdo" inputmode="numeric" placeholder="${fmtInt(odo())}"></div>
+    <div class="field">Экран <select id="cScreen" style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px"><option value="auto" ${S.set.screen==='auto'?'selected':''}>Авто</option><option value="oled" ${S.set.screen==='oled'?'selected':''}>OLED · iPhone, контрастно</option><option value="lcd" ${S.set.screen==='lcd'?'selected':''}>LCD · планшет, мягче</option></select></div>
     <div class="field">Наклон L/R перепутаны <input type="checkbox" id="cFlip" ${S.set.flip ? 'checked' : ''}></div>
     <div class="field">Спросить о завершении поездки после стоянки, мин <input type="number" id="cIdle" inputmode="numeric" value="${S.set.idleMin || 15}"></div>
     <div class="field">Кнопка SOS <input type="checkbox" id="cSos" ${S.set.sos ? 'checked' : ''}></div>
@@ -1855,10 +2122,11 @@ function saveSettings() {
   const o = parseFloat($('cOdo').value); if (o > 0) S.odoOffset = o - S.odoKm;
   S.set.night = $('cNight').value; S.set.theme = $('cTheme').value; renderSun();
   S.set.flip = $('cFlip').checked;
+  if ($('cScreen')) S.set.screen = $('cScreen').value;
   { const im = parseInt($('cIdle').value, 10); if (im >= 3 && im <= 29) S.set.idleMin = im; }
   S.set.sos = $('cSos').checked;
   S.set.sosPhone = $('cPhone').value.trim();
-  save(true); closeModal(); renderRide(); renderSos(); toast('Сохранено');
+  save(true); closeModal(); renderRide(); renderSos(); applyScreen(); toast('Сохранено');
 }
 function resetMax() { S.maxL = 0; S.maxR = 0; save(true); renderLeanMax(); toast('MAX сброшен'); }
 
@@ -1964,6 +2232,135 @@ function startDemo() {
   }, STEP * 1000);
 }
 
+
+
+/* ====== Сменные блоки и режим ON-ROAD / OFF-ROAD ====== */
+// 4 блока справа. Держи блок 1 с — выбрать, что в нём показывать. У каждого режима свой набор.
+// Цвет закреплён за типом данных: высота всегда синяя, закат всегда оранжевый и т.д.
+const TILE_T = {
+  lean:{ n:'Наклон', c:'#3fd6c4' }, rain:{ n:'Дождь', c:'#5ab4ff' }, sun:{ n:'Закат', c:'#ffa24d' }, alt:{ n:'Высота', c:'#8fa2ff' },
+  head:{ n:'Курс', c:'#c08cff' }, spd:{ n:'Скорость', c:'#d0d0d0' }, ride:{ n:'Поездка', c:'#7fdc8a' }, fuel:{ n:'Запас хода', c:'#ffd24d' }
+};
+const TILE_DEF = { on:['lean','rain','sun','alt'], off:['alt','head','lean','rain'] };
+function tilesOf(m) {
+  if (!S.tiles) S.tiles = JSON.parse(JSON.stringify(TILE_DEF));
+  let t = (S.tiles[m] || TILE_DEF[m]).filter(x => TILE_T[x]);
+  t = t.filter((x, i) => t.indexOf(x) === i);
+  for (const x of TILE_DEF[m].concat(Object.keys(TILE_T))) if (t.length < 4 && !t.includes(x)) t.push(x);
+  return t.slice(0, 4);
+}
+function mixHex(a, b, f) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v * f + y[i] * (1 - f)).toString(16).padStart(2, '0')).join(''); }
+function placeTilesColors() {
+  const cs = getComputedStyle(document.documentElement), panel = (cs.getPropertyValue('--panel') || '#0d1112').trim(), bord = (cs.getPropertyValue('--border') || '#1e2629').trim();
+  const ok = h => /^#[0-9a-f]{6}$/i.test(h);
+  const night = document.documentElement.classList.contains('night');
+  [...$('tiles').children].forEach(sl => { const t = TILE_T[sl.dataset.t]; if (!t) return;
+    if (night || !ok(panel) || !ok(bord)) { sl.style.background = ''; sl.style.borderColor = ''; return; }
+    sl.style.background = mixHex(t.c, panel, document.documentElement.classList.contains('light') ? 0.06 : 0.1); sl.style.borderColor = mixHex(t.c, bord, 0.32); });
+}
+function placeTiles() {
+  const mode = S.mode === 'off' ? 'off' : 'on', list = tilesOf(mode), park = $('park');
+  document.querySelectorAll('#park > .tc, #tiles .tc').forEach(n => park.appendChild(n));
+  list.forEach((t, i) => { const slot = $('tiles').children[i]; slot.dataset.t = t; slot.style.setProperty('--tc', TILE_T[t].c); slot.appendChild(document.querySelector(`#park > .tc[data-t="${t}"]`)); });
+  renderMode(); renderTiles(); renderWeather(); renderSun(); renderLean(); placeTilesColors();
+}
+function renderMode() {
+  const off = S.mode === 'off', b = $('modeSw'); if (!b) return;
+  b.classList.toggle('off', off);
+  b.querySelector('.ml').innerText = off ? 'OFF-ROAD' : 'ON-ROAD';
+  document.body.classList.toggle('offroad', off);
+}
+function toggleMode() {
+  S.mode = S.mode === 'off' ? 'on' : 'off'; save(true); placeTiles();
+  toast(S.mode === 'off' ? '🟡 OFF-ROAD: свой набор блоков, маршрут может идти по грунтовкам' : 'ON-ROAD', 1800);
+}
+function pickTile(slot) {
+  const mode = S.mode === 'off' ? 'off' : 'on', list = tilesOf(mode), curT = list[slot];
+  showModal(`<h3>Блок ${slot + 1} · ${mode === 'off' ? 'OFF-ROAD' : 'ON-ROAD'}</h3><p>Что показывать в этом блоке? Если выбранное уже стоит в другом блоке, они поменяются местами.</p>
+    <div class="tpick">${Object.keys(TILE_T).map(t => `<button style="--tc:${TILE_T[t].c}" class="${t === curT ? 'sel' : ''}" onclick="setTile(${slot},'${t}')">${TILE_T[t].n}</button>`).join('')}</div>
+    <div class="btns"><button onclick="resetTiles()">Как было</button><button onclick="closeModal()">Закрыть</button></div>`);
+}
+function setTile(slot, t) {
+  const mode = S.mode === 'off' ? 'off' : 'on', list = tilesOf(mode), j = list.indexOf(t);
+  if (j >= 0) list[j] = list[slot];
+  list[slot] = t; S.tiles[mode] = list; save(true); closeModal(); placeTiles();
+}
+function resetTiles() { const mode = S.mode === 'off' ? 'off' : 'on'; S.tiles[mode] = TILE_DEF[mode].slice(); save(true); closeModal(); placeTiles(); }
+let altM = null, altAcc = null, hdg = null, hdgPrev = null;
+function tilesOnFix(c, lat, lon) {
+  if (c.altitude != null) { altM = c.altitude; altAcc = c.altitudeAccuracy; }
+  const v = c.speed || 0;
+  if (c.heading != null && !isNaN(c.heading) && v > 1.5) hdg = c.heading;
+  else if (hdgPrev && v > 1.5) { const d = hav(hdgPrev[0], hdgPrev[1], lat, lon); if (d > 0.015) hdg = brgDeg(hdgPrev[0], hdgPrev[1], lat, lon); }
+  if (!hdgPrev || hav(hdgPrev[0], hdgPrev[1], lat, lon) > 0.015) hdgPrev = [lat, lon];
+}
+function brgDeg(a, b, c, d) {
+  const r = Math.PI / 180, y = Math.sin((d - b) * r) * Math.cos(c * r), x = Math.cos(a * r) * Math.sin(c * r) - Math.sin(a * r) * Math.cos(c * r) * Math.cos((d - b) * r);
+  return (Math.atan2(y, x) / r + 360) % 360;
+}
+const RUMB = ['С','СВ','В','ЮВ','Ю','ЮЗ','З','СЗ'];
+function renderTiles() {
+  const set = (id, h) => { const e = document.getElementById(id); if (e) e.innerHTML = h; };
+  set('altV', altM == null ? '—' : `${Math.round(altM)}<small> м</small>`);
+  set('altS', altM == null ? 'нет данных GPS' : `над морем${altAcc ? ' · ±' + Math.round(altAcc) + ' м' : ''}`);
+  if (hdg == null) { set('hdgV', '—'); set('hdgS', 'появится в движении'); }
+  else { set('hdgV', `${RUMB[Math.round(hdg / 45) % 8]}<small> ${Math.round(hdg)}°</small>`); set('hdgS', 'куда едешь'); const a = document.getElementById('hdgA'); if (a) a.style.transform = `rotate(${hdg}deg)`; }
+  const fresh = cur && Date.now() - cur.t < 5000;
+  set('spdV', `${fresh ? Math.round(speedMs * 3.6) : 0}<small> км/ч</small>`);
+  if (S.ride) { set('rideV', `${fmt1(S.ride.km || 0)}<small> км</small>`); set('rideS', `в пути ${hm((Date.now() - S.ride.start) / 1000)}`); }
+  else { set('rideV', '—'); set('rideS', 'начнётся, когда поедешь'); }
+  const f = fuelStats();
+  set('fuelV', f.range == null ? '—' : `~${fmtInt(f.range)}<small> км</small>`);
+  set('fuelS', f.range == null ? 'отметь 2 полных бака' : `${f.avg.toFixed(1)} л/100`);
+  const fv = document.getElementById('fuelV'); if (fv) fv.style.color = f.range != null && f.range < 40 ? 'var(--danger)' : f.range != null && f.range < 80 ? 'var(--warn)' : '';
+}
+function tapTile(i) {
+  const t = $('tiles').children[i].dataset.t;
+  if (t === 'rain') refreshWeather(true);
+  else if (t === 'ride') openLog();
+  else if (t === 'fuel') openFuel();
+  else if (t === 'lean' && !motionOn) { motionAsked = false; startMotion(); }
+  else if (t === 'lean' && (leanOff || !g0)) calibrate();
+  else toast('Держи блок 1 с, чтобы сменить', 1300);
+}
+setInterval(() => { if (!document.hidden) renderTiles(); }, 1000);
+
+/* ====== Слои карты: обычная, спутник, рельеф ====== */
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+const LAYERS = { map:{ n:'Карта', i:'🗺' }, sat:{ n:'Спутник', i:'🛰' }, topo:{ n:'Рельеф', i:'⛰' } };
+function addRasterLayers(m) {
+  const add = (id, path, before) => { if (!m.getSource(id)) m.addSource(id, { type:'raster', tiles:[ESRI + path + '/MapServer/tile/{z}/{y}/{x}'], tileSize:256, maxzoom:19, attribution:'© Esri' });
+    if (!m.getLayer(id)) m.addLayer({ id, type:'raster', source:id, layout:{ visibility:'none' } }, before); };
+  const first = m.getLayer('route') ? 'route' : undefined;
+  add('satL', 'World_Imagery', first); add('topoL', 'World_Topo_Map', first); add('labL', 'Reference/World_Boundaries_and_Places', first);
+  applyLayer();
+}
+function applyLayer() {
+  const m = miniMap; if (!m || !m.getLayer || !m.getLayer('satL')) return;
+  const k = LAYERS[S.set.layer] ? S.set.layer : 'map';
+  m.setLayoutProperty('satL', 'visibility', k === 'sat' ? 'visible' : 'none');
+  m.setLayoutProperty('labL', 'visibility', k === 'sat' ? 'visible' : 'none');
+  m.setLayoutProperty('topoL', 'visibility', k === 'topo' ? 'visible' : 'none');
+  const b = $('mmLay'); if (b) b.innerText = LAYERS[k].i;
+}
+function cycleLayer() {
+  const ks = Object.keys(LAYERS), k = ks[(ks.indexOf(S.set.layer) + 1) % ks.length] || 'map';
+  S.set.layer = k; save(true); applyLayer();
+  toast(`${LAYERS[k].i} ${LAYERS[k].n}${k !== 'map' ? ' · нужен интернет' : ''}`, 1500);
+}
+
+/* ====== Экран: OLED или LCD ====== */
+// На планшетах с LCD палитра мягче: меньше насыщенность, тёмно-серый фон, без свечения. Только для классической темы.
+function isLcd() {
+  if (S.set.screen === 'lcd') return true;
+  if (S.set.screen === 'oled') return false;
+  return !/iPhone|iPad|iPod/.test(navigator.userAgent) && Math.min(screen.width, screen.height) >= 600;
+}
+function applyScreen() {
+  const h = document.documentElement;
+  h.classList.toggle('lcd', isLcd() && !h.classList.contains('light') && !h.classList.contains('night'));
+  if ($('tiles')) placeTilesColors();
+}
 
 /* ====== Долгое нажатие ====== */
 function holdable(el, ms, fn, onTap, tapMax) {
@@ -2092,13 +2489,15 @@ function centerMe() {
 }
 function mItem(ic, label, fn, on) { return `<button${on ? ' class="on"' : ''} onclick="closeModal(); setTimeout(() => { ${fn} }, 30)"><i>${ic}</i>${label}</button>`; }
 function openMenu() {
-  showModal(`<div class="menuhead"><b>☰ Меню</b><button onclick="closeModal()">✕</button></div>
+  showModal(`<div class="menuhead"><b>☰ Меню <span class="muted" style="font-size:11px;letter-spacing:0">${APP_VER}</span></b><button onclick="closeModal()">✕</button></div>
     <h4>Поездка</h4><div class="mgrid">
+      ${mItem(S.ride ? '■' : '▶', S.ride ? 'Завершить поездку' : 'Начать поездку', 'toggleRide()', !!S.ride)}
       ${mItem('⛽', 'Заправился', 'openFuel()')}
       ${mItem('📍', 'АЗС рядом', 'findFuel()')}
       ${mItem('🧭', 'Маршрут', 'openRoute()')}
       ${mItem('↗', 'Google Maps', 'openGMaps()')}
       ${mItem('📒', 'Журнал', 'openLog()')}
+      ${mItem('📅', 'Отчёт за день', 'openDay(today())')}
       ${mItem('↺', 'Сброс Trip A', 'askResetTrip()')}
     </div>
     <h4>Экран</h4><div class="mgrid">
@@ -2228,7 +2627,11 @@ function startDash() {
   S.started = true; save(true);
   startGps(); startMotion(); keepAwake();
 }
-if (S.ride) { track = loadTrack(S.ride.id); trackCoords = track.map(p => [p[1], p[0]]); }   // перезагрузка посреди поездки — трек не теряем
+if (S.ride) { track = loadTrack(S.ride.id); trackCoords = track.map(p => [p[1], p[0]]); }
+migrateTracks().then(() => { refreshOverlays(true); checkDayReport(); });   // перезагрузка посреди поездки — трек не теряем
+[...$('tiles').children].forEach((sl, i) => holdable(sl, 800, () => pickTile(i), () => tapTile(i)));
+placeTiles(); applyScreen();
+try { const to = new URLSearchParams(location.search).get('to'); if (to) setTimeout(() => { openRoute(); $('rq').value = to; searchPlace(); }, 2500); } catch(e) {}
 tick(); setInterval(tick, 1000);
 renderMarks(); renderWeather(); renderSos(); renderLean(); renderCam();
 if (S.set.mapOff) $('mapOff').style.display = 'flex';
@@ -2238,7 +2641,12 @@ else if (S.started) { $('start').style.display = 'none'; startGps(); }
 // Датчики движения на iOS требуют нажатия — включатся при первом тапе по экрану.
 
 /* офлайн */
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  // Новая версия: браузер проверяет sw.js без кэша, новая версия сразу берёт управление и страница один раз перезагружается
+  const hadCtl = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtl && !reloaded && !S.ride) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).then(r => { r.update(); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update(); }); }).catch(()=>{});
+}
 </script>
 </body>
 </html>
