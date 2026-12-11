@@ -358,6 +358,14 @@
   .plrow .plb, .logitem .plb { display:flex; gap:4px; flex-shrink:0; }
   .plb button { min-width:40px; padding:6px 8px; }
   .plb button[disabled] { opacity:.35; }
+  .mmroute .rprog { display:flex; align-items:center; gap:4px; margin:5px 2px 1px; height:10px; }
+  .rprog .ps, .rprog .pf { width:7px; height:7px; border-radius:50%; flex:none; box-sizing:border-box; }
+  .rprog .ps { border:1.5px solid var(--muted); }
+  .rprog .pf { background:#ff3b30; border:1px solid #fff; }
+  .rprog .tr { position:relative; flex:1; height:2px; background:var(--border); border-radius:1px; }
+  .rprog .tr b { position:absolute; left:0; top:0; height:2px; width:0; background:var(--accent); border-radius:1px; }
+  .rprog .tr em { position:absolute; top:50%; left:0; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%; background:var(--accent); border:1.5px solid #001a17; box-sizing:border-box; z-index:2; }
+  .rprog .tr i { position:absolute; top:-3px; width:2px; height:8px; margin-left:-1px; background:var(--strong); opacity:.8; }
   .mmroute .vchips { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
   .mmroute .vchips button { min-height:30px; padding:2px 8px; font-size:11px; max-width:48%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-color:var(--border); }
   .mmroute .rbar button { width:38px; height:36px; min-height:0; padding:0; font-size:16px; line-height:1; border-color:var(--accent); }
@@ -443,7 +451,7 @@
       <button class="mmbtn" id="mmZout" onclick="miniZoom(-1)">−</button>
       <button class="mmbtn" id="mmMe" onclick="centerMe()">⌖</button>
       <button class="mmbtn" id="mmLay" onclick="cycleLayer()">🗺</button>
-      <div class="mmroute" id="mmRoute" style="display:none"><div class="rrow"><div id="mmRt"></div><div class="rbar"><button title="Отменить маршрут" aria-label="Отменить маршрут" onclick="askClearRoute()">✕</button><button title="Изменить цель" aria-label="Изменить цель" onclick="editRoute()">✎</button><button title="Добавить точку" aria-label="Добавить точку" onclick="openRoute(true)">＋</button></div></div><div class="vchips" id="mmVia"></div></div>
+      <div class="mmroute" id="mmRoute" style="display:none"><div class="rrow"><div id="mmRt"></div><div class="rbar"><button title="Отменить маршрут" aria-label="Отменить маршрут" onclick="askClearRoute()">✕</button><button title="Изменить цель" aria-label="Изменить цель" onclick="editRoute()">✎</button><button title="Добавить точку" aria-label="Добавить точку" onclick="openRoute(true)">＋</button></div></div><div class="rprog" id="mmProg"><i class="ps"></i><div class="tr" id="mmProgTr"><b id="mmProgFill"></b><em id="mmProgDot"></em></div><i class="pf"></i></div><div class="vchips" id="mmVia"></div></div>
       <div id="mmCross"></div>
       <div id="mmExp"><div class="ex" id="mmExT">—</div><div class="eb"><button id="exB1" onclick="expVia()">＋ точка</button><button id="exB2" onclick="expDest()">🏁 сюда</button><button onclick="centerMe()">⌖ назад</button></div></div>
       <div class="mmsrc" id="miniSrc"></div>
@@ -540,7 +548,7 @@
 const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
-const APP_VER = '11.12 · v11';
+const APP_VER = '11.12 · v12';
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
@@ -1581,7 +1589,9 @@ async function fetchRoute(dest, lat, lon) {
   if (!rt) return false;
   let g = rt.geom, steps = (rt.steps || []).slice(0, 400);
   if (g.length > 3000) { const k = Math.ceil(g.length / 3000); g = g.filter((_, i) => i % k === 0 || i === g.length - 1); steps = steps.map(x => Object.assign({}, x, { i:Math.min(g.length - 1, Math.round(x.i / k)) })); }
-  S.route = { name:dest.name, lat:dest.lat, lon:dest.lon, via:(dest.via || []).slice(), geom:g, steps, km:rt.km, min:rt.sec / 60, type, curv:Math.round(rt.curv || 0), src:rt.src, toll:!!rt.toll, said:{} };
+  const old = S.route, same = old && hav(old.lat, old.lon, dest.lat, dest.lon) < 0.05;
+  const base = same ? (old.base || 0) + (old.gkm && old.left != null ? Math.max(0, old.gkm - old.left) : 0) : 0;   // сколько уже проехано к этой цели до перестроения
+  S.route = { name:dest.name, lat:dest.lat, lon:dest.lon, via:(dest.via || []).slice(), geom:g, steps, km:rt.km, min:rt.sec / 60, type, curv:Math.round(rt.curv || 0), src:rt.src, toll:!!rt.toll, said:{}, base };
   if (rt.toll) toast('💰 В маршруте платная дорога: по ней можно на мотоцикле, и она сокращает путь на 10+ мин', 3500);
   lastReroute = Date.now(); routeCum = null;
   save(true); drawRoute(); routeProgress(lat, lon);
@@ -1606,6 +1616,8 @@ function routeProgress(lat, lon) {
   for (let i = 0; i < r.geom.length; i++) { const d = hav(lat, lon, r.geom[i][0], r.geom[i][1]); if (d < best) { best = d; bi = i; } }
   const left = routeCum[routeCum.length - 1] - routeCum[bi] + best;
   const mins = r.km > 0 ? left / r.km * r.min : 0;
+  r.gkm = routeCum[routeCum.length - 1]; r.left = left;
+  renderProg(r, bi, left);
   $('mmRoute').style.display = 'block'; const el = $('mmRt');
   const ns = (r.steps || []).find(x => x.i > bi);
   if (ns) {
@@ -1617,6 +1629,19 @@ function routeProgress(lat, lon) {
   if (r.via && r.via.length && hav(lat, lon, r.via[0].lat, r.via[0].lon) < 0.2) { const v = r.via.shift(); save(true); refreshOverlays(true); renderViaChips(); toast('📍 ' + v.name + ' — пройдена', 2000); }
   if (hav(lat, lon, r.lat, r.lon) < 0.15) { toast('🏁 Приехали', 2500); clearRoute(); return; }
   if (best > 0.3 && Date.now() - lastReroute > 60000) { lastReroute = Date.now(); fetchRoute(r, lat, lon); }   // ушёл с маршрута — перестраиваем
+}
+// Линия прогресса: старт слева, финиш справа, ползунок — доля пройденного пути, чёрточки — точки по пути
+function renderProg(r, bi, left) {
+  const fill = $('mmProgFill'), dot = $('mmProgDot'), tr = $('mmProgTr'); if (!fill || !tr) return;
+  const drove = Math.max(0, (r.base || 0) + r.gkm - left), tot = drove + left;
+  const fr = tot > 0 ? Math.min(1, drove / tot) : 0;
+  fill.style.width = (fr * 100).toFixed(1) + '%'; dot.style.left = (fr * 100).toFixed(1) + '%';
+  tr.querySelectorAll('i').forEach(x => x.remove());
+  (r.via || []).forEach(v => {
+    let vi = 0, vd = 1e9; for (let i = 0; i < r.geom.length; i++) { const d = hav(v.lat, v.lon, r.geom[i][0], r.geom[i][1]); if (d < vd) { vd = d; vi = i; } }
+    const ahead = Math.max(0, routeCum[vi] - routeCum[bi]), f = tot > 0 ? Math.min(1, (drove + ahead) / tot) : 0;
+    const t = document.createElement('i'); t.style.left = (f * 100).toFixed(1) + '%'; tr.appendChild(t);
+  });
 }
 function clearRoute() { S.route = null; routeCum = null; save(true); drawRoute(); }
 // Изменить цель: окно маршрута с текущим адресом в строке — можно стереть, вставить ссылку или адрес
