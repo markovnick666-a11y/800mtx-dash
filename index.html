@@ -515,7 +515,7 @@
 const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
-const APP_VER = '11.12 · v5';
+const APP_VER = '11.12 · v6';
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
@@ -866,9 +866,9 @@ function addOverlays() {
   ['route','dest','track','fuel','me'].forEach(src);
   const lay = (o) => { if (!m.getLayer(o.id)) m.addLayer(o); };
   // маршрут — бирюзовый, цвет приложения, с тёмной обводкой (виден и на спутнике); пройденные сегодня треки — светлые, чтобы не путать с маршрутом
-  lay({ id:'routeCase', type:'line', source:'route', paint:{ 'line-color':'#001a17', 'line-width':9, 'line-opacity':.75 }, layout:{ 'line-cap':'round', 'line-join':'round' } });
-  lay({ id:'route', type:'line', source:'route', paint:{ 'line-color':acc, 'line-width':5, 'line-opacity':.95 }, layout:{ 'line-cap':'round', 'line-join':'round' } });
-  lay({ id:'track', type:'line', source:'track', paint:{ 'line-color':document.documentElement.classList.contains('light') ? '#455a64' : '#e8eeee', 'line-width':3.5, 'line-opacity':.8 }, layout:{ 'line-cap':'round', 'line-join':'round' } });
+  lay({ id:'routeCase', type:'line', source:'route', paint:{ 'line-color':'#001a17', 'line-width':5.5, 'line-opacity':.85, 'line-blur':0.3 }, layout:{ 'line-cap':'round', 'line-join':'round' } });
+  lay({ id:'route', type:'line', source:'route', paint:{ 'line-color':acc, 'line-width':3.5, 'line-opacity':1 }, layout:{ 'line-cap':'round', 'line-join':'round' } });
+  lay({ id:'track', type:'line', source:'track', paint:{ 'line-color':document.documentElement.classList.contains('light') ? '#455a64' : '#e8eeee', 'line-width':2.5, 'line-opacity':.75 }, layout:{ 'line-cap':'round', 'line-join':'round' } });
   lay({ id:'dest', type:'circle', source:'dest', paint:{ 'circle-radius':7, 'circle-color':'#ff3b30', 'circle-stroke-color':'#fff', 'circle-stroke-width':2 } });
   lay({ id:'fuel', type:'circle', source:'fuel', paint:{ 'circle-radius':7, 'circle-color':'#ffb300', 'circle-stroke-color':'#000', 'circle-stroke-width':2 } });
   lay({ id:'me', type:'circle', source:'me', paint:{ 'circle-radius':8, 'circle-color':acc, 'circle-stroke-color':'#fff', 'circle-stroke-width':2 } });
