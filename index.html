@@ -26,8 +26,8 @@
   /* Заставка при запуске: видео 2 с, внутри #app — следует положению экрана */
   #splash { position:fixed; inset:-60px; z-index:5000; background:#000; overflow:hidden; transition:opacity .35s ease; }
   #splash.out { opacity:0; }
-  #splash video { position:absolute; left:60px; top:60px; width:calc(100% - 120px); height:calc(100% - 120px); object-fit:contain; background:#000; }
-  #app.port #splash video { left:0; top:0; width:100%; height:100%; object-fit:cover; }
+  #splash video { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:calc((100% - 120px) * .5); height:calc((100% - 120px) * .5); object-fit:contain; background:#000; }
+  #app.port #splash video { width:calc((100% - 120px) * .72); height:calc((100% - 120px) * .4); }
   #splash video::-webkit-media-controls, #splash video::-webkit-media-controls-start-playback-button { display:none !important; -webkit-appearance:none; }
   @media (prefers-reduced-motion:reduce) { #splash { display:none; } }
   :root {
@@ -57,7 +57,7 @@
     font-variant-numeric:tabular-nums;
   }
   #probe { position:fixed; visibility:hidden; pointer-events:none;
-    padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) calc(env(safe-area-inset-bottom) + 40px) calc(env(safe-area-inset-left) + 10px); }
+    padding:calc(max(env(safe-area-inset-top,0px), var(--safe-area-inset-top,0px)) + 6px) calc(env(safe-area-inset-right) + 6px) calc(max(env(safe-area-inset-bottom,0px), var(--safe-area-inset-bottom,0px)) + 6px) calc(env(safe-area-inset-left) + 6px); }
   #app {
     --vh:3.75px;
     position:fixed; top:0; left:0; width:760px; height:340px;
@@ -127,15 +127,18 @@
   .maplibregl-ctrl-attrib, .leaflet-control-attribution, .mmsrc { text-transform:none; }
   .mmbtn.mmgo, .mmbtn.mmrt { font-size:12px; letter-spacing:.6px; }
   /* Основная зона */
-  .main { display:grid; grid-template-columns:minmax(0,0.72fr) minmax(0,1.9fr) minmax(0,0.78fr); grid-template-rows:minmax(0,1fr); gap:6px; min-height:0; overflow:hidden; }
+  .main { display:grid; grid-template-columns:minmax(0,0.62fr) minmax(0,2.3fr) minmax(0,0.76fr); grid-template-rows:minmax(0,1fr); gap:6px; min-height:0; overflow:hidden; }
   .col { display:flex; flex-direction:column; gap:6px; min-height:0; overflow:hidden; }
   .col > * { min-height:0; }
   .panel { overflow:hidden; }
 
   .ride { flex:1 1 0; display:flex; flex-direction:column; justify-content:space-between; }
-  .bigval { font-size:clamp(24px,calc(12.5 * var(--vh)),70px); font-weight:300; line-height:1; letter-spacing:0; }
+  .bigval { font-size:clamp(24px,calc(10.5 * var(--vh)),62px); font-size:clamp(22px,min(calc(10.5 * var(--vh)),34cqi),62px); font-weight:300; line-height:1; letter-spacing:0; }
+  .ride { container-type:inline-size; }
+  .tile { container-type:inline-size; }
+  .tile .tv, .tile #wxProb { font-size:clamp(14px,min(calc(7.2 * var(--vh)),46cqi),30px); }
   .bigval small { font-size:15px; color:var(--accent); letter-spacing:1px; margin-left:4px; font-weight:500; }
-  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:6px 10px; }
+  .row2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px 8px; }
   .ride { position:relative; }
   .wm { position:absolute; left:0; right:0; top:50%; transform:translateY(-35%) rotate(-8deg); text-align:center; font-size:clamp(22px,calc(8.5 * var(--vh)),44px); font-weight:600; letter-spacing:3px; color:var(--text); opacity:.035; pointer-events:none; white-space:nowrap; }
   .ride > *:not(.wm):not(.motobg) { position:relative; }
@@ -152,8 +155,8 @@
   .ach .pb { height:4px; background:var(--track); border-radius:2px; margin-top:5px; overflow:hidden; }
   .ach .pb i { display:block; height:100%; background:var(--accent); }
   .ach.on { border-color:var(--accent); }
-  .tripstats { display:flex; gap:18px; align-items:flex-end; margin-top:4px; }
-  .tripstats .v2 { font-size:clamp(16px,calc(7 * var(--vh)),28px); font-weight:300; line-height:1.05; }
+  .tripstats { display:flex; flex-wrap:wrap; row-gap:2px; gap:10px; align-items:flex-end; margin-top:4px; }
+  .tripstats .v2 { font-size:clamp(15px,calc(6 * var(--vh)),26px); font-weight:300; line-height:1.05; }
   .tripstats .u { font-size:11px; color:var(--accent); font-weight:500; padding-bottom:3px; }
   #app.vshort .tripstats .v2 { font-size:15px; }
   .v { font-size:clamp(14px,calc(5.4 * var(--vh)),20px); font-weight:400; margin-top:1px; }
@@ -168,12 +171,12 @@
   #mini .leaflet-control-attribution a { color:#999; }
   .mmmsg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:8px; font-size:11px; color:var(--muted); pointer-events:none; }
   .mmbtn, .mmsrc, .mmmsg, .mmroute, .mapoff { -webkit-transform:translateZ(0); transform:translateZ(0); }
-  .mmbtn { position:absolute; z-index:500; width:30px; height:30px; padding:0; font-size:18px; line-height:1; background:var(--panel); opacity:.92; }
+  .mmbtn { position:absolute; z-index:500; width:28px; height:28px; padding:0; font-size:17px; line-height:1; background:var(--panel); opacity:.92; }
   .mmsrc { position:absolute; z-index:500; left:6px; bottom:6px; font-size:10px; color:var(--muted); background:var(--panel); padding:1px 6px; border-radius:6px; opacity:.85; pointer-events:none; }
   #mini .maplibregl-ctrl-attrib { font-size:8px; }
   html.night #mini canvas { filter:sepia(1) saturate(5) hue-rotate(-45deg) brightness(.75); }
   .mmrt { left:auto; right:6px; bottom:6px; width:auto; height:28px; padding:0 9px; font-size:11px; }
-  .mmroute { position:absolute; z-index:500; left:6px; top:6px; right:42px; background:var(--panel); border:1px solid var(--accent); white-space:normal !important; color:var(--strong); border-radius:10px; padding:4px 8px; font-size:12px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:.95; }
+  .mmroute { position:absolute; z-index:500; left:6px; top:6px; right:40px; background:var(--panel); border:1px solid var(--accent); white-space:normal !important; color:var(--strong); border-radius:9px; padding:2px 3px 2px 7px; font-size:12px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:.95; }
   .mmroute span { color:var(--muted); font-weight:600; }
   .rtsel { display:flex; gap:6px; margin:8px 0 4px; }
   /* Сменные блоки (держи 1 с — выбрать, что показывать) */
@@ -197,13 +200,28 @@
   .tpick button.sel { background:var(--tc); color:#000; }
   #app.port .main > .col:nth-child(3) .tiles { grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:minmax(0,1fr); }
   html.light .tile .lbl { filter:brightness(.7); }
+  /* Свёрнутые блоки: узкая полоска со значками и цифрами, карта забирает место */
+  .tmini { display:none; flex:1 1 0; flex-direction:column; justify-content:space-around; align-items:center; gap:4px; padding:4px 2px; border:1px solid var(--border); border-radius:12px; background:var(--panel); cursor:pointer; overflow:hidden; text-transform:none; }
+  .tmini div { display:flex; flex-direction:column; align-items:center; line-height:1.05; min-width:0; max-width:100%; }
+  .tmini i { font-style:normal; font-size:12px; }
+  .tmini b { font-size:11px; font-weight:500; color:var(--strong); white-space:nowrap; overflow:hidden; max-width:100%; }
+  .tmini .ex { font-size:12px; color:var(--accent); }
+  #app.tmin .tiles { display:none; }
+  #app.tmin .tmini { display:flex; }
+  #app.tmin:not(.port) .main { grid-template-columns:minmax(0,0.62fr) minmax(0,3fr) 44px; }
+  #app.port.tmin .main > .col:nth-child(3) { height:34px; }
+  #app.port .tmini { flex-direction:row; justify-content:space-around; padding:2px 6px; }
+  #app.port .tmini div { flex-direction:row; gap:4px; align-items:baseline; }
   /* Переключатель ON-ROAD / OFF-ROAD */
-  #modeSw { display:flex; align-items:center; justify-content:center; gap:6px; padding:0 8px 0 4px; border-radius:12px; font-size:clamp(11px,calc(3.6 * var(--vh)),14px); letter-spacing:.5px; color:var(--muted); white-space:nowrap; overflow:hidden; }
-  #modeSw .trk { width:38px; height:22px; border-radius:11px; background:var(--track); position:relative; flex:none; transition:background .25s; }
-  #modeSw .knob { position:absolute; left:2px; top:2px; width:18px; height:18px; border-radius:50%; background:var(--muted); transition:transform .25s, background .25s; }
+  #modeSw { display:flex; align-items:center; justify-content:center; gap:5px; padding:0 6px 0 4px; border-radius:12px; font-size:clamp(11px,calc(3.6 * var(--vh)),13px); font-weight:500; letter-spacing:.3px; color:var(--muted); white-space:nowrap; overflow:hidden; min-width:0; }
+  #modeSw .trk { width:28px; height:16px; border-radius:8px; background:var(--track); position:relative; flex:none; transition:background .25s; }
+  #modeSw .knob { position:absolute; left:2px; top:2px; width:12px; height:12px; border-radius:50%; background:var(--muted); transition:transform .25s, background .25s; }
   #modeSw.off { border-color:#ffc400; color:#ffc400; }
   #modeSw.off .trk { background:#4a3a00; }
-  #modeSw.off .knob { transform:translateX(16px); background:#ffc400; }
+  #modeSw.off .knob { transform:translateX(12px); background:#ffc400; }
+  #modeSw .ms { display:none; }
+  @container (max-width:104px) { #modeSw .ml { display:none; } #modeSw .ms { display:inline; } }
+  #app.port #modeSw .ml { display:none; } #app.port #modeSw .ms { display:inline; }
   /* LCD-экран (планшет): мягче цвета, тёмно-серый фон, без свечения */
   html.lcd { --bg:#121517; --panel:#1a1f21; --border:#2b3336; --accent:#4cb3a6; --text:#e4e8e9; --muted:#7f8b8e; --danger:#d9564d; --warn:#d6a443;
     --strong:#eef1f1; --accBg:#16302c; --sheet:#1a1f21; --input:#121517; --rain:#5d9fd8; --rainDim:#243338; --track:#2b3336; --accDim:#4cb3a655; }
@@ -216,8 +234,9 @@
   .top > .chip.rest { color:var(--warn); border-color:var(--warn); }
   body.nolean .leanpic { opacity:.3; }
   .reslist button { display:block; width:100%; text-align:left; padding:10px; margin-top:6px; font-size:13px; font-weight:600; }
-  #mmLay { right:6px; top:108px; font-size:15px; }
-  #mmZin { right:6px; top:6px; } #mmZout { right:6px; top:40px; } #mmMe { right:6px; top:74px; font-size:20px; }
+  #mmLay { right:6px; top:102px; font-size:14px; }
+  #mmZin { right:6px; top:6px; } #mmZout { right:6px; top:38px; } #mmMe { right:6px; top:70px; font-size:19px; }
+  #mmTil { right:6px; bottom:6px; font-size:13px; letter-spacing:-1px; }
   .mmgo { left:6px; bottom:6px; width:auto; height:28px; padding:0 9px; font-size:11px; color:var(--accent); border-color:var(--accent); }
   #markBtn .mk { font-size:clamp(14px,calc(5 * var(--vh)),18px); letter-spacing:3px; line-height:1; }
   #markBtn span { white-space:nowrap; font-size:clamp(9px,calc(2.8 * var(--vh)),11px); letter-spacing:1px; font-weight:500; opacity:.75; }
@@ -260,14 +279,26 @@
   .bars div.r { background:var(--rain); }
 
   /* Нижняя строка */
-  .bottom { display:grid; grid-template-columns:minmax(0,0.9fr) minmax(0,1.25fr) minmax(0,0.75fr) minmax(0,1fr); gap:6px; }
+  .bottom { display:grid; grid-template-columns:minmax(0,1fr) repeat(4,minmax(0,1fr)) minmax(0,0.7fr) minmax(0,1.3fr); gap:6px; }
+  .bottom #markBtn { display:none !important; }
+  .bottom > button { display:flex; align-items:center; justify-content:center; gap:5px; min-width:0; padding:0 4px; white-space:nowrap; overflow:hidden; container-type:inline-size; }
+  .bottom .bb { font-family:inherit; font-size:clamp(11px,calc(3.9 * var(--vh)),14px); font-weight:500; letter-spacing:.2px; border-radius:12px; }
+  .bottom .bb i { font-style:normal; font-size:1.15em; line-height:1; flex:none; }
+  .bottom .bb .t { overflow:hidden; text-overflow:ellipsis; }
+  .bottom .gm { color:var(--accent); border-color:var(--accent); }
+  @container (max-width:74px) { .bottom .t { display:none; } }
+  #app.port .bottom .t { display:none; }
+  #app.port .bottom { grid-template-columns:minmax(0,0.9fr) repeat(4,minmax(0,1fr)) minmax(0,0.75fr) minmax(0,1.5fr); gap:4px; }
+  #app.port #modeSw { gap:4px; padding:0 4px; }
+  #setBtn span { display:none; }
   .bottom #markBtn { gap:8px; overflow:hidden; }
-  #menuBtn { background:var(--accent); border-color:var(--accent); color:var(--onAccent,#001a17); font-size:clamp(15px,calc(5.2 * var(--vh)),19px); font-weight:600; letter-spacing:2px; border-radius:12px; }
+  #menuBtn { background:var(--accent); border-color:var(--accent); color:var(--onAccent,#001a17); font-size:clamp(14px,calc(4.6 * var(--vh)),17px); font-weight:600; letter-spacing:1.2px; border-radius:12px; }
+  #menuBtn i { font-style:normal; }
   .maprow { flex:none; display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:6px; }
   .maprow button { height:clamp(32px,calc(10.5 * var(--vh)),42px); padding:0 4px; font-family:inherit; font-size:clamp(11px,calc(3.9 * var(--vh)),14px); font-weight:500; letter-spacing:.2px; border-radius:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .maprow .gm { color:var(--accent); border-color:var(--accent); }
   #app.port .maprow button { height:38px; font-size:13px; }
-  #setBtn { font-size:clamp(14px,calc(4.6 * var(--vh)),17px); font-weight:500; letter-spacing:1px; border-radius:12px; text-transform:uppercase; }
+  #setBtn { font-size:clamp(16px,calc(5.2 * var(--vh)),20px); font-weight:500; letter-spacing:1px; border-radius:12px; text-transform:uppercase; }
   .startbike { width:min(70%, 420px); max-height:38vh; object-fit:contain; margin-bottom:4px; filter:drop-shadow(0 10px 18px rgba(0,0,0,.6)); }
   /* Ночная тема: мотоцикл и фото — в красных тонах, как вся панель */
   html.night #motoCv { filter:grayscale(1) brightness(1.5) sepia(1) hue-rotate(-50deg) saturate(6) brightness(.85); }
@@ -297,7 +328,7 @@
   #app.vshort .row2 { gap:0 10px; }
   #app.vshort .lean svg { width:38%; }
   #app.short .panel { padding:5px 8px; }
-  #app.top2:not(.port) .bigval { font-size:clamp(22px,calc(11 * var(--vh)),56px); }
+  #app.top2:not(.port) .bigval { font-size:clamp(22px,calc(9.5 * var(--vh)),52px); font-size:clamp(22px,min(calc(9.5 * var(--vh)),34cqi),52px); }
   #app.top2:not(.port) .tripstats .v2 { font-size:clamp(15px,calc(5.6 * var(--vh)),24px); }
   #app.top2:not(.port) .pbtns > button, #app.top2:not(.port) .lbtns #lockBtn { height:26px; }
   #app.top2:not(.port) .v { font-size:clamp(13px,calc(4.6 * var(--vh)),18px); }
@@ -316,18 +347,19 @@
   #app.port .col { overflow:hidden; }
   #app.port .main > .col:nth-child(1) { flex:none; }
   #app.port .main > .col:nth-child(2) { flex:1 1 0; min-height:160px; }
-  #app.port .main > .col:nth-child(3) { flex:none; flex-direction:row; height:clamp(120px, 17%, 150px); }
+  #app.port .main > .col:nth-child(3) { flex:none; flex-direction:row; height:clamp(100px, 15%, 136px); }
   #app.port .main > .col:nth-child(3) > .panel { flex:1 1 0; min-width:0; }
   #app.port .ride { flex:none; gap:6px; }
-  #app.port .bigval { font-size:54px; }
-  #app.port .tripstats .v2 { font-size:22px; }
-  #app.port .v { font-size:18px; }
+  #app.port .bigval { font-size:44px; font-size:min(44px,16cqi); }
+  #app.port .tripstats .v2 { font-size:20px; }
+  #app.port .v { font-size:16px; }
+  #app.port .ride { padding:6px 10px; }
+  #app.port .row2 { grid-template-columns:repeat(4,minmax(0,1fr)); gap:2px 8px; }
   #app.port #markBtn { flex:0 0 40px; }
   #app.port .pbtns > button, #app.port .lbtns #lockBtn { height:30px; font-size:13px; padding:0 2px; }
   #app.port .tbtns { max-width:300px; }
   #app.port .lbtns { gap:4px; }
   #app.port .lbtns #dimBtn { font-size:12px; }
-  #app.port .bottom { grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,0.7fr) minmax(0,1.1fr); }
   #app.port .bottom #markBtn span#markInfo, #app.port #setBtn span { display:none; }
   #app.port #lockBtn { width:calc(75% - 9px); }
   .cgrp { display:flex; gap:6px; align-items:center; }
@@ -352,13 +384,18 @@
   /* Все окна закрываются одинаково: ✕ справа сверху */
   .xclose { position:sticky; top:0; float:right; z-index:5; width:40px; height:34px; padding:0; font-size:18px; margin:-4px -4px 6px 10px; }
   #mmRt { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; }
-  .mmroute .rrow { display:flex; align-items:center; gap:6px; }
-  .mmroute #mmRt { flex:1; min-width:0; font-size:11px; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; white-space:normal; }
-  .mmroute .rbar { display:flex; gap:4px; flex:none; }
+  .mmroute .rrow { display:flex; align-items:center; gap:4px; }
+  .mmroute #mmRt { flex:1; min-width:0; font-size:11px; line-height:1.2; display:flex; gap:4px; overflow:hidden; white-space:nowrap; }
+  .mmroute #mmRt .mn { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .mmroute #mmRt .lt { flex:none; color:var(--muted); font-weight:600; }
+  .mmroute #mmRt b { font-size:13px; }
+  .mmroute .rbar { display:flex; gap:3px; flex:none; }
+  .mmroute .vcnt { height:24px; min-width:0; padding:0 6px; font-size:11px; border-radius:7px; flex:none; border-color:var(--border); }
+  .mmroute .vcnt.on { border-color:var(--accent); color:var(--accent); }
   .plrow .plb, .logitem .plb { display:flex; gap:4px; flex-shrink:0; }
   .plb button { min-width:40px; padding:6px 8px; }
   .plb button[disabled] { opacity:.35; }
-  .mmroute .rprog { display:flex; align-items:center; gap:4px; margin:5px 2px 1px; height:10px; }
+  .mmroute .rprog { display:flex; align-items:center; gap:4px; margin:2px 4px 1px 0; height:8px; }
   .rprog .ps, .rprog .pf { width:7px; height:7px; border-radius:50%; flex:none; box-sizing:border-box; }
   .rprog .ps { border:1.5px solid var(--muted); }
   .rprog .pf { background:#ff3b30; border:1px solid #fff; }
@@ -366,17 +403,17 @@
   .rprog .tr b { position:absolute; left:0; top:0; height:2px; width:0; background:var(--accent); border-radius:1px; }
   .rprog .tr em { position:absolute; top:50%; left:0; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%; background:var(--accent); border:1.5px solid #001a17; box-sizing:border-box; z-index:2; }
   .rprog .tr i { position:absolute; top:-3px; width:2px; height:8px; margin-left:-1px; background:var(--strong); opacity:.8; }
-  .mmroute .vchips { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
-  .mmroute .vchips button { min-height:30px; padding:2px 8px; font-size:11px; max-width:48%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-color:var(--border); }
-  .mmroute .rbar button { width:38px; height:36px; min-height:0; padding:0; font-size:16px; line-height:1; border-color:var(--accent); }
+  .mmroute .vchips { display:flex; flex-wrap:wrap; gap:4px; margin:3px 0 2px; }
+  .mmroute .vchips button { min-height:28px; padding:2px 8px; font-size:11px; max-width:48%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-color:var(--border); }
+  .mmroute .rbar button { width:28px; height:24px; min-height:0; padding:0; font-size:13px; line-height:1; border-radius:7px; border-color:var(--accent); }
   /* Просмотр карты: прицел в центре и панель с расстоянием */
   #mmCross { position:absolute; left:50%; top:50%; width:26px; height:26px; margin:-13px 0 0 -13px; z-index:450; pointer-events:none; display:none; }
   #mmCross:before, #mmCross:after { content:''; position:absolute; background:var(--accent); box-shadow:0 0 0 1px #000; }
   #mmCross:before { left:12px; top:0; width:2px; height:26px; } #mmCross:after { top:12px; left:0; height:2px; width:26px; }
-  #mmExp { position:absolute; z-index:520; left:6px; right:42px; bottom:6px; background:var(--panel); border:1px solid var(--accent); border-radius:10px; padding:5px 7px; font-size:12px; color:var(--strong); display:none; }
-  #mmExp .ex { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #mmExp .eb { display:flex; gap:5px; margin-top:4px; }
-  #mmExp .eb button { flex:1; min-height:32px; padding:2px 4px; font-size:11px; }
+  #mmExp { position:absolute; z-index:520; left:6px; right:40px; bottom:6px; background:var(--panel); border:1px solid var(--accent); border-radius:9px; padding:2px 3px 2px 7px; font-size:11px; color:var(--strong); display:none; align-items:center; gap:5px; }
+  #mmExp .ex { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #mmExp .eb { display:flex; gap:3px; flex:none; }
+  #mmExp .eb button { height:26px; min-height:0; padding:0 7px; font-size:11px; border-radius:7px; white-space:nowrap; }
   #mmExp { font-size:11px; }
   #mmMe.exp { background:var(--accent); color:#000; }
   .vialist .logitem button { padding:6px 10px; }
@@ -451,22 +488,18 @@
       <button class="mmbtn" id="mmZout" onclick="miniZoom(-1)">−</button>
       <button class="mmbtn" id="mmMe" onclick="centerMe()">⌖</button>
       <button class="mmbtn" id="mmLay" onclick="cycleLayer()">🗺</button>
-      <div class="mmroute" id="mmRoute" style="display:none"><div class="rrow"><div id="mmRt"></div><div class="rbar"><button title="Отменить маршрут" aria-label="Отменить маршрут" onclick="askClearRoute()">✕</button><button title="Изменить цель" aria-label="Изменить цель" onclick="editRoute()">✎</button><button title="Добавить точку" aria-label="Добавить точку" onclick="openRoute(true)">＋</button></div></div><div class="rprog" id="mmProg"><i class="ps"></i><div class="tr" id="mmProgTr"><b id="mmProgFill"></b><em id="mmProgDot"></em></div><i class="pf"></i></div><div class="vchips" id="mmVia"></div></div>
+      <button class="mmbtn" id="mmTil" onclick="toggleTiles()" title="Свернуть или развернуть блоки" aria-label="Свернуть или развернуть блоки">▸▸</button>
+      <div class="mmroute" id="mmRoute" style="display:none"><div class="rrow"><div id="mmRt"></div><button class="vcnt" id="mmVcnt" style="display:none" title="Точки по пути" onclick="toggleViaChips()"></button><div class="rbar"><button title="Отменить маршрут" aria-label="Отменить маршрут" onclick="askClearRoute()">✕</button><button title="Изменить цель" aria-label="Изменить цель" onclick="editRoute()">✎</button><button title="Добавить точку" aria-label="Добавить точку" onclick="openRoute(true)">＋</button></div></div><div class="rprog" id="mmProg"><i class="ps"></i><div class="tr" id="mmProgTr"><b id="mmProgFill"></b><em id="mmProgDot"></em></div><i class="pf"></i></div><div class="vchips" id="mmVia"></div></div>
       <div id="mmCross"></div>
-      <div id="mmExp"><div class="ex" id="mmExT">—</div><div class="eb"><button id="exB1" onclick="expVia()">＋ точка</button><button id="exB2" onclick="expDest()">🏁 сюда</button><button onclick="centerMe()">⌖ назад</button></div></div>
+      <div id="mmExp"><div class="ex" id="mmExT">—</div><div class="eb"><button id="exB1" onclick="expVia()">＋ точка</button><button id="exB2" onclick="expDest()">🏁 сюда</button><button onclick="centerMe()">⌖</button></div></div>
       <div class="mmsrc" id="miniSrc"></div>
       <div class="mapoff" id="mapOff">🗺 Карта выключена — экономим батарею и трафик<button onclick="toggleMap(true)">Включить карту</button><button onclick="findFuel()">⛽ Ближайшие заправки</button><button onclick="openOffline()">🗺 Офлайн-карты</button></div>
-    </div>
-    <div class="maprow">
-      <button onclick="openRoute()">🧭 Маршрут</button>
-      <button onclick="openLog()">📒 Поездки</button>
-      <button onclick="findFuel()">⛽ АЗС</button>
-      <button class="gm" onclick="openGMaps()">Google ↗</button>
     </div>
   </div>
 
   <!-- Сменные блоки: держи блок 1 с, чтобы выбрать, что в нём -->
   <div class="col">
+    <div class="tmini" id="tmini" onclick="toggleTiles()" title="Развернуть блоки"></div>
     <div class="tiles" id="tiles"><div class="tile hold"></div><div class="tile hold"></div><div class="tile hold"></div><div class="tile hold"></div></div>
   </div>
 </div>
@@ -495,10 +528,14 @@
 </div>
 
 <div class="bottom">
-  <button id="menuBtn" onclick="openMenu()">☰ Меню</button>
+  <button id="menuBtn" onclick="openMenu()"><i>☰</i><span class="t">Меню</span></button>
   <div id="markBtn"><span class="mk">★ MARK</span><span id="markInfo"></span></div>
-  <button id="setBtn" onclick="openSettings()">⚙<span> Настройки</span></button>
-  <button id="modeSw" onclick="toggleMode()"><span class="trk"><span class="knob"></span></span><span class="ml">ON-ROAD</span></button>
+  <button class="bb" onclick="openRoute()" aria-label="Маршрут"><i>🧭</i><span class="t">Маршрут</span></button>
+  <button class="bb" onclick="openLog()" aria-label="Поездки"><i>📒</i><span class="t">Поездки</span></button>
+  <button class="bb" onclick="findFuel()" aria-label="АЗС"><i>⛽</i><span class="t">АЗС</span></button>
+  <button class="bb gm" onclick="openGMaps()" aria-label="Google Maps"><i>↗</i><span class="t">Google</span></button>
+  <button id="setBtn" onclick="openSettings()" aria-label="Настройки">⚙<span> Настройки</span></button>
+  <button id="modeSw" onclick="toggleMode()" aria-label="ON-ROAD или OFF-ROAD"><span class="trk"><span class="knob"></span></span><span class="ml">ON-ROAD</span><span class="ms">ON</span></button>
 </div>
 <button id="lockBtn">🔒 Держи 1,5 с — разблокировать</button>
 <!-- служебные элементы (старые кнопки и датчик перегрузок) — скрыты, чтобы не ломать логику -->
@@ -531,7 +568,7 @@
 
 <div id="start">
   <div class="big">800MT-X <span>DASH</span></div>
-  <div class="small">Нажми «Старт» и разреши доступ к <b>геопозиции</b> и <b>датчикам движения</b>: они нужны для пробега, наклона и погоды.<br>Поездка начнётся сама, когда поедешь. Наклон откалибруется сам на первой стоянке; если крепление сдвинется, приложение спросит. Все кнопки — в «☰ Меню» внизу, ★ MARK — отметить момент.</div>
+  <div class="small">Нажми «Старт» и разреши доступ к <b>геопозиции</b> и <b>датчикам движения</b>: они нужны для пробега, наклона и погоды.<br>Поездка начнётся сама, когда поедешь. Наклон откалибруется сам на первой стоянке; если крепление сдвинется, приложение спросит. Все кнопки — в «☰ Меню» внизу.</div>
   <div class="startbtns">
     <button class="sgo" onclick="startDash()">Старт</button>
     <button class="sdemo" onclick="startDemo()">▶ Симуляция 2 мин</button>
@@ -539,7 +576,7 @@
 </div>
 </div><!-- /app -->
 <div id="probe"></div>
-<div id="probe2" style="position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"></div>
+<div id="probe2" style="position:fixed;visibility:hidden;pointer-events:none;padding:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)) max(env(safe-area-inset-right,0px),var(--safe-area-inset-right,0px)) max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)) max(env(safe-area-inset-left,0px),var(--safe-area-inset-left,0px))"></div>
 <div id="dim"></div>
 <svg width="0" height="0" style="position:absolute"><filter id="redfx" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0.75 0.15 0 0  0.03 0.06 0.01 0 0  0 0 0 0 0  0 0 0 1 0"/></filter></svg>
 
@@ -549,7 +586,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '11.12 · v13' + (NATIVE ? ' · Android' : '');
+const APP_VER = '11.12 · v14' + (NATIVE ? ' · Android' : '');
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
@@ -1105,7 +1142,7 @@ function miniZoom(d) {
 let exploring = false, exploreT = 0;
 function exploreOn() {
   exploreT = Date.now(); if (exploring) return;
-  exploring = true; $('mmCross').style.display = 'block'; $('mmExp').style.display = 'block'; $('mmMe').classList.add('exp'); expBtns(); renderExplore();
+  exploring = true; $('mmCross').style.display = 'block'; $('mmExp').style.display = 'flex'; $('mmMe').classList.add('exp'); expBtns(); renderExplore();
 }
 function expBtns() { $('exB1').textContent = planPick ? '＋ в планер' : '＋ точка'; $('exB2').textContent = planPick ? '✓ готово' : '🏁 сюда'; }
 function exploreOff() {
@@ -1621,15 +1658,23 @@ async function fetchRoute(dest, lat, lon) {
   save(true); drawRoute(); routeProgress(lat, lon);
   return true;
 }
+let viaOpen = false, viaOpenT = null;
+function toggleViaChips(v) {
+  viaOpen = v == null ? !viaOpen : v; clearTimeout(viaOpenT);
+  if (viaOpen) viaOpenT = setTimeout(() => toggleViaChips(false), 8000);   // сама сворачивается, чтобы не закрывать карту
+  renderViaChips();
+}
 function renderViaChips() {
   const el = $('mmVia'); if (!el) return;
   const via = S.route && S.route.via || [];
-  el.style.display = via.length ? 'flex' : 'none';
+  const c = $('mmVcnt'); if (c) { c.style.display = via.length ? '' : 'none'; c.textContent = '📍' + via.length + (viaOpen ? ' ▴' : ' ▾'); c.classList.toggle('on', viaOpen); }
+  if (!via.length) viaOpen = false;
+  el.style.display = via.length && viaOpen ? 'flex' : 'none';
   el.innerHTML = via.map((v, i) => `<button title="Убрать точку" onclick="askRemoveVia(${i})">✕ ${esc(v.name.length > 16 ? v.name.slice(0, 15) + '…' : v.name)}</button>`).join('');
 }
 function drawRoute() {
   $('mmRoute').style.display = S.route ? 'block' : 'none';
-  if (S.route && !$('mmRt').textContent) $('mmRt').textContent = '🧭 ' + S.route.name + ' · ' + Math.round(S.route.km) + ' км';
+  if (S.route && !$('mmRt').textContent) $('mmRt').innerHTML = `<span class="mn">🧭 ${esc(S.route.name)}</span><span class="lt">${Math.round(S.route.km)} км</span>`;
   renderViaChips();
   refreshOverlays(true);
 }
@@ -1646,10 +1691,10 @@ function routeProgress(lat, lon) {
   const ns = (r.steps || []).find(x => x.i > bi);
   if (ns) {
     const dn = Math.max(0, routeCum[ns.i] - routeCum[bi] - best * 0.5);
-    el.innerHTML = `<b style="font-size:15px">${stepArrow(ns)}</b> ${distTxt(dn)} · ${esc(stepText(ns) + tollTxt(ns))}${r.toll ? ' 💰' : ''} <span>· ${left < 10 ? left.toFixed(1) : Math.round(left)} км · ~${Math.round(mins)} мин</span>`;
+    el.innerHTML = `<span class="mn"><b>${stepArrow(ns)}</b> ${distTxt(dn)} · ${esc(stepText(ns) + tollTxt(ns))}${r.toll ? ' 💰' : ''}</span><span class="lt">${left < 10 ? left.toFixed(1) : Math.round(left)} км · ${Math.round(mins)} мин</span>`;
     navSpeak(ns, dn);
   } else
-  el.innerHTML = `${RT[r.type] ? RT[r.type].i + ' ' : ''}${esc(r.name)}${r.via && r.via.length ? ` · через ${r.via.length}` : ''} <span>· ${left < 10 ? left.toFixed(1) : Math.round(left)} км · ~${Math.round(mins)} мин</span>`;
+  el.innerHTML = `<span class="mn">${RT[r.type] ? RT[r.type].i + ' ' : ''}${esc(r.name)}</span><span class="lt">${left < 10 ? left.toFixed(1) : Math.round(left)} км · ${Math.round(mins)} мин</span>`;
   if (r.via && r.via.length && hav(lat, lon, r.via[0].lat, r.via[0].lon) < 0.2) { const v = r.via.shift(); save(true); refreshOverlays(true); renderViaChips(); toast('📍 ' + v.name + ' — пройдена', 2000); }
   if (hav(lat, lon, r.lat, r.lon) < 0.15) { toast('🏁 Приехали', 2500); clearRoute(); return; }
   if (best > 0.3 && Date.now() - lastReroute > 60000) { lastReroute = Date.now(); fetchRoute(r, lat, lon); }   // ушёл с маршрута — перестраиваем
@@ -2705,6 +2750,7 @@ function renderMode() {
   const off = S.mode === 'off', b = $('modeSw'); if (!b) return;
   b.classList.toggle('off', off);
   b.querySelector('.ml').innerText = off ? 'OFF-ROAD' : 'ON-ROAD';
+  const sh = b.querySelector('.ms'); if (sh) sh.innerText = off ? 'OFF' : 'ON';
   document.body.classList.toggle('offroad', off);
 }
 function toggleMode() {
@@ -2751,6 +2797,26 @@ function renderTiles() {
   set('fuelS', f.range == null ? 'отметь 2 полных бака' : `${f.avg.toFixed(1)} л/100`);
   const fv = document.getElementById('fuelV'); if (fv) fv.style.color = f.range != null && f.range < 40 ? 'var(--danger)' : f.range != null && f.range < 80 ? 'var(--warn)' : '';
 }
+// Свернуть блоки (наклон, дождь, закат…) в узкую полоску: карта становится больше. Состояние запоминается.
+const TMINI_I = { lean:'∠', rain:'🌧', sun:'🌅', alt:'⛰', head:'🧭', spd:'⏱', ride:'🏍', fuel:'⛽' };
+const TMINI_ID = { lean:'leanVal', rain:'wxProb', sun:'sunT', alt:'altV', head:'hdgV', spd:'spdV', ride:'rideV', fuel:'fuelV' };
+function renderTmini() {
+  const box = $('tmini'); if (!box || !S.set.tilesMin) return;
+  const items = [...$('tiles').children].map(sl => { const t = sl.dataset.t, e = document.getElementById(TMINI_ID[t]);
+    let v = e ? (e.textContent || '').replace(/\s+/g, ' ').trim() : '—';
+    if (t === 'head') v = v.split(' ')[0]; v = v.replace(/ ?(км\/ч|км|м)$/, '');
+    return `<div><i>${TMINI_I[t] || '•'}</i><b>${esc(v || '—')}</b></div>`; }).join('');
+  box.innerHTML = items + `<div class="ex">${$('app').classList.contains('port') ? '▴' : '◂◂'}</div>`;
+}
+function applyTiles() {
+  const on = !!S.set.tilesMin, app = $('app');
+  app.classList.toggle('tmin', on);
+  const b = $('mmTil'); if (b) b.textContent = app.classList.contains('port') ? (on ? '▴' : '▾') : (on ? '◂◂' : '▸▸');
+  renderTmini();
+  setTimeout(() => { if (miniMap) miniMap.resize(); }, 60);
+}
+function toggleTiles() { S.set.tilesMin = !S.set.tilesMin; save(true); applyTiles(); }
+setInterval(() => { if (S.set.tilesMin) renderTmini(); }, 2000);
 function tapTile(i) {
   const t = $('tiles').children[i].dataset.t;
   if (t === 'rain') refreshWeather(true);
@@ -3042,7 +3108,7 @@ function applyScale() {
   app.classList.toggle('port', want === 'port');
   app.classList.toggle('short', want === 'land' && lh <= 340);
   app.classList.toggle('vshort', want === 'land' && lh <= 300);
-  updTop();
+  updTop(); try { applyTiles(); } catch(e) {}
   requestAnimationFrame(placeFuelBtn);
   $('orBtn').innerText = want === 'land' ? '▭' : '▯';
   $('fixBtn').classList.toggle('on', !!S.set.orFix);
