@@ -532,12 +532,12 @@
 const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
-const APP_VER = '11.12 · v8';
+const APP_VER = '11.12 · v9';
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
   fuel:[], svcAt:null, marks:[],
-  set:{ font:'oswald', splash:true, fx:false, dim:100, mapOff:false, aux:7, avgDef:5.0, fuelWarnKm:60, theme:'classic', night:'auto', scale:1, orient:'land', orFix:false, rotDir:90, tank:22.5, interval:5000, sos:false, sosPhone:'', flip:false, shortcut:'Insta360', routeType:'fast', idleMin:15, layer:'map', screen:'auto', voice:true },
+  set:{ font:'oswald', splash:true, fx:false, dim:100, mapOff:false, aux:7, avgDef:5.0, fuelWarnKm:60, theme:'classic', night:'auto', scale:1, orient:'land', orFix:false, rotDir:90, tank:22.5, interval:5000, sos:false, sosPhone:'', flip:false, shortcut:'Insta360', routeType:'fast', tolls:'auto', idleMin:15, layer:'map', screen:'auto', voice:true },
   cal:null, wx:null, started:false, rec:null
 };
 let S;
@@ -1262,13 +1262,14 @@ function openRoute(addVia_) {
   const vl = S.route && S.route.via && S.route.via.length ? `<div class="vialist">${S.route.via.map((v, i) => `<div class="logitem"><div>📍 ${esc(v.name)}</div><button onclick="removeVia(${i})">✕ Убрать</button></div>`).join('')}</div>` : '';
   showModal(`
     <h3>🧭 ${viaMode ? 'Добавить точку по пути' : 'Маршрут'}</h3>
-    ${S.route && !viaMode ? `<div class="logitem"><div><b style="color:var(--strong)">${esc(S.route.name)}</b><br>${RT[S.route.type] ? RT[S.route.type].i + ' ' + RT[S.route.type].n.toLowerCase() : ''} · ${Math.round(S.route.km)} км · ~${Math.round(S.route.min)} мин</div><button class="btn-acc" onclick="clearRoute();closeModal();toast('Маршрут отменён',1300)">✕ Отменить</button></div>${vl}
+    ${S.route && !viaMode ? `<div class="logitem"><div><b style="color:var(--strong)">${esc(S.route.name)}</b><br>${RT[S.route.type] ? RT[S.route.type].i + ' ' + RT[S.route.type].n.toLowerCase() : ''} · ${Math.round(S.route.km)} км · ~${Math.round(S.route.min)} мин${S.route.toll ? ' · 💰 есть платная дорога' : ''}</div><button class="btn-acc" onclick="clearRoute();closeModal();toast('Маршрут отменён',1300)">✕ Отменить</button></div>${vl}
     <div class="btns" style="margin:6px 0 10px"><button onclick="openRoute(true)">＋ Точка по пути</button><button onclick="findFuel()">⛽ АЗС по пути</button></div>
     <p>Точку можно поставить и на карте: сдвинь карту пальцем, наведи прицел и нажми «＋ Точка».</p>` : ''}
-    <p>${viaMode ? 'Найди место, через которое заехать.' : (S.route ? 'Новая цель:' : 'Найди место по названию (например «Kintamani», «Batur», «Canggu Shortcut»), вставь координаты или ссылку на точку из Google Maps.')} Дорога строится по OpenStreetMap и рисуется на мини-карте. Маршрут, построенный в самом Google Maps, сюда не передаётся: Google не даёт его читать.</p>
+    <p>${viaMode ? 'Найди место, через которое заехать.' : (S.route ? 'Новая цель:' : 'Найди место по названию (например «Kintamani», «Batur», «Canggu Shortcut»), вставь координаты или ссылку на точку из Google Maps.')} Дорога строится по OpenStreetMap только там, где можно ездить на мотоцикле, и рисуется на мини-карте. Платная дорога берётся, только если мотоциклам по ней можно и она экономит 10+ минут. Маршрут, построенный в самом Google Maps, сюда не передаётся: Google не даёт его читать.</p>
     <div class="field" style="gap:8px"><input type="text" id="rq" placeholder="${viaMode ? 'Через какое место?' : 'Куда едем?'}" style="flex:1;width:auto;text-align:left" onkeydown="if(event.key==='Enter')searchPlace()"><button class="btn-acc" style="padding:10px 14px" onclick="searchPlace()">Найти</button></div>
     <div class="reslist" id="rres"></div>
     ${rtButtons()}
+    <div class="rtsel"><button class="${S.set.tolls !== 'avoid' ? 'sel' : ''}" onclick="setTolls('auto')">💰 Платные: авто</button><button class="${S.set.tolls === 'avoid' ? 'sel' : ''}" onclick="setTolls('avoid')">🚫 Без платных</button></div>
     <div class="btns" style="margin-top:4px"><button id="voiceBtn" onclick="toggleVoice()">${S.set.voice ? '🔊 Голос вкл' : '🔇 Голос выкл'}</button>${S.mode === 'off' ? '<span class="muted" style="align-self:center;font-size:12px">OFF-ROAD: можно грунтовки</span>' : ''}</div>
     ${viaMode ? '<div class="btns"><button onclick="openRoute()">Назад</button></div>' : ''}`);
   setTimeout(() => { const i = $('rq'); if (i) i.focus(); }, 150);
@@ -1306,9 +1307,14 @@ function rtype() { return RT[S.set.routeType] ? S.set.routeType : 'fast'; }
 function rtButtons() {
   return `<div class="rtsel">${Object.keys(RT).map(k => `<button class="${k === rtype() ? 'sel' : ''}" onclick="setRType('${k}')">${RT[k].i} ${RT[k].n}</button>`).join('')}</div>`;
 }
+async function setTolls(v) {
+  S.set.tolls = v; save(true);
+  document.querySelectorAll('.rtsel')[1] && [...document.querySelectorAll('.rtsel')[1].children].forEach((b, i) => b.classList.toggle('sel', (i === 0) === (v === 'auto')));
+  if (S.route && cur) { toast('Перестраиваю маршрут…', 1200); const ok = await fetchRoute(S.route, cur.lat, cur.lon); if (ok) openRoute(); else toast('Не удалось построить маршрут', 2000); }
+}
 async function setRType(k) {
   S.set.routeType = k; save(true);
-  document.querySelectorAll('.rtsel button').forEach((b, i) => b.classList.toggle('sel', Object.keys(RT)[i] === k));
+  const rs = document.querySelector('.rtsel'); if (rs) [...rs.children].forEach((b, i) => b.classList.toggle('sel', Object.keys(RT)[i] === k));
   if (S.route && cur) {
     toast(`${RT[k].i} Строю ${RT[k].n.toLowerCase()} маршрут…`, 1500);
     const ok = await fetchRoute(S.route, cur.lat, cur.lon);
@@ -1333,6 +1339,7 @@ function stepText(st) {
     default: return (m || 'дальше') + on;
   }
 }
+function tollTxt(st) { return st.toll ? ' (платная)' : ''; }
 function stepArrow(st) { return st.type === 'arrive' ? (st.via ? '📍' : '🏁') : /roundabout|rotary/.test(st.type) ? '⟳' : (MAN_AR[st.mod] || '⬆'); }
 function distTxt(km) { return km >= 1 ? fmt1(km) + ' км' : (Math.round(km * 1000 / 10) * 10) + ' м'; }
 function navSpeak(st, km) {
@@ -1361,8 +1368,10 @@ function decPoly(str) {
   while (i < str.length) { lat += one(); lon += one(); out.push([+(lat / 1e6).toFixed(5), +(lon / 1e6).toFixed(5)]); }
   return out;
 }
-async function vhRoute(f, d, type) {
-  const mo = { use_highways:type === 'twisty' ? 0 : type === 'short' ? 0.5 : 1, use_tolls:type === 'twisty' ? 0 : 0.5, use_trails:S.mode === 'off' ? 0.5 : 0 };
+// Профиль motorcycle в Valhalla берёт только дороги, где по OpenStreetMap мотоциклам можно (motorcycle=no и закрытые трассы исключаются).
+// tolls: 0 — объезжать платные, 1 — можно, если мотоциклам по ней разрешено.
+async function vhRoute(f, d, type, tolls) {
+  const mo = { use_highways:type === 'twisty' ? 0 : type === 'short' ? 0.5 : 1, use_tolls:tolls == null ? 0 : tolls, use_trails:S.mode === 'off' ? 0.5 : 0 };
   if (type === 'short') mo.shortest = true;
   const via = (d.via || []).map(v => ({ lat:v.lat, lon:v.lon, type:'break' }));
   const q = { locations:[{ lat:f.lat, lon:f.lon }].concat(via, [{ lat:d.lat, lon:d.lon }]), costing:'motorcycle', costing_options:{ motorcycle:mo }, directions_options:{ language:'ru-RU', units:'kilometers' } };
@@ -1374,13 +1383,14 @@ async function vhRoute(f, d, type) {
     const L = (t.legs || []).length;
     (t.legs || []).forEach((l, li) => { const sh = decPoly(l.shape || ''), base = geom.length; sh.forEach(p => geom.push(p));
       (l.maneuvers || []).forEach(m => { const v = VT[m.type]; if (!v || !sh.length) return; const k = Math.min(m.begin_shape_index || 0, sh.length - 1);
-        steps.push({ type:v[0], mod:v[1] || '', exit:m.roundabout_exit_count || 0, name:(m.street_names && m.street_names[0]) || '', i:base + k, via:v[0] === 'arrive' && li < L - 1 }); }); });
-    return { geom, steps, sec:(t.summary && t.summary.time) || 0, km:(t.summary && t.summary.length) || 0, src:'valhalla' };
+        steps.push({ type:v[0], mod:v[1] || '', exit:m.roundabout_exit_count || 0, name:(m.street_names && m.street_names[0]) || '', i:base + k, via:v[0] === 'arrive' && li < L - 1, toll:!!m.toll }); }); });
+    const toll = !!(t.summary && t.summary.has_toll) || (t.legs || []).some(l => (l.maneuvers || []).some(m => m.toll));
+    return { geom, steps, toll, sec:(t.summary && t.summary.time) || 0, km:(t.summary && t.summary.length) || 0, src:'valhalla' };
   }).filter(x => x.geom.length > 1);
 }
 async function osrmRoute(f, d) {
   const pts = [f].concat(d.via || [], [d]).map(p => `${p.lon},${p.lat}`).join(';');
-  const j = await (await fetch(`https://router.project-osrm.org/route/v1/driving/${pts}?overview=full&geometries=geojson&steps=true&alternatives=${(d.via || []).length ? 'false' : '3'}`)).json();
+  const j = await (await fetch(`https://router.project-osrm.org/route/v1/driving/${pts}?overview=full&geometries=geojson&steps=true&exclude=motorway,toll&alternatives=${(d.via || []).length ? 'false' : '3'}`)).json();
   if (!j.routes || !j.routes[0]) throw new Error(j.code || 'нет маршрута');
   return j.routes.map(rt => { const geom = rt.geometry.coordinates.map(c => [+c[1].toFixed(5), +c[0].toFixed(5)]), steps = [];
     const L = (rt.legs || []).length;
@@ -1398,13 +1408,22 @@ function pickRoute(list, type) {
 async function fetchRoute(dest, lat, lon) {
   const type = rtype(), f = { lat, lon };
   let list = null;
-  try { list = await vhRoute(f, dest, type); } catch(e) { list = null; }
+  // Платные дороги: «избегать» — никогда; «авто» — только если мотоциклам по ней можно и она экономит 10+ минут
+  const tollMode = S.set.tolls === 'avoid' ? 'avoid' : 'auto';
+  try {
+    const [free, paid] = await Promise.all([vhRoute(f, dest, type, 0).catch(() => null), tollMode === 'auto' && type !== 'twisty' ? vhRoute(f, dest, type, 1).catch(() => null) : null]);
+    list = free;
+    if (paid && paid.length && paid[0].toll && (!free || !free.length || (free[0].sec - paid[0].sec >= 600 && !free[0].toll))) list = paid;
+    else if (free && free.length) list = free;
+    else list = null;
+  } catch(e) { list = null; }
   if (!list || !list.length) { try { list = await osrmRoute(f, dest); } catch(e) { list = null; } }
   if (!list || !list.length) return false;
   const rt = pickRoute(list, type);
   let g = rt.geom, steps = (rt.steps || []).slice(0, 400);
   if (g.length > 3000) { const k = Math.ceil(g.length / 3000); g = g.filter((_, i) => i % k === 0 || i === g.length - 1); steps = steps.map(x => Object.assign({}, x, { i:Math.min(g.length - 1, Math.round(x.i / k)) })); }
-  S.route = { name:dest.name, lat:dest.lat, lon:dest.lon, via:(dest.via || []).slice(), geom:g, steps, km:rt.km, min:rt.sec / 60, type, curv:Math.round(rt.curv || 0), src:rt.src, said:{} };
+  S.route = { name:dest.name, lat:dest.lat, lon:dest.lon, via:(dest.via || []).slice(), geom:g, steps, km:rt.km, min:rt.sec / 60, type, curv:Math.round(rt.curv || 0), src:rt.src, toll:!!rt.toll, said:{} };
+  if (rt.toll) toast('💰 В маршруте платная дорога: по ней можно на мотоцикле, и она сокращает путь на 10+ мин', 3500);
   lastReroute = Date.now(); routeCum = null;
   save(true); drawRoute(); routeProgress(lat, lon);
   return true;
@@ -1425,7 +1444,7 @@ function routeProgress(lat, lon) {
   const ns = (r.steps || []).find(x => x.i > bi);
   if (ns) {
     const dn = Math.max(0, routeCum[ns.i] - routeCum[bi] - best * 0.5);
-    el.innerHTML = `<b style="font-size:15px">${stepArrow(ns)}</b> ${distTxt(dn)} · ${esc(stepText(ns))} <span>· ${left < 10 ? left.toFixed(1) : Math.round(left)} км · ~${Math.round(mins)} мин</span>`;
+    el.innerHTML = `<b style="font-size:15px">${stepArrow(ns)}</b> ${distTxt(dn)} · ${esc(stepText(ns) + tollTxt(ns))}${r.toll ? ' 💰' : ''} <span>· ${left < 10 ? left.toFixed(1) : Math.round(left)} км · ~${Math.round(mins)} мин</span>`;
     navSpeak(ns, dn);
   } else
   el.innerHTML = `${RT[r.type] ? RT[r.type].i + ' ' : ''}${esc(r.name)}${r.via && r.via.length ? ` · через ${r.via.length}` : ''} <span>· ${left < 10 ? left.toFixed(1) : Math.round(left)} км · ~${Math.round(mins)} мин</span>`;
