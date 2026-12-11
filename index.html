@@ -352,13 +352,15 @@
   /* Все окна закрываются одинаково: ✕ справа сверху */
   .xclose { position:sticky; top:0; float:right; z-index:5; width:40px; height:34px; padding:0; font-size:18px; margin:-4px -4px 6px 10px; }
   #mmRt { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; }
-  .mmroute .rbar { display:flex; gap:5px; margin-top:5px; }
+  .mmroute .rrow { display:flex; align-items:center; gap:6px; }
+  .mmroute #mmRt { flex:1; min-width:0; font-size:11px; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; white-space:normal; }
+  .mmroute .rbar { display:flex; gap:4px; flex:none; }
   .plrow .plb, .logitem .plb { display:flex; gap:4px; flex-shrink:0; }
   .plb button { min-width:40px; padding:6px 8px; }
   .plb button[disabled] { opacity:.35; }
-  .mmroute .vchips { display:flex; flex-wrap:wrap; gap:5px; margin-top:5px; }
-  .mmroute .vchips button { min-height:34px; padding:4px 8px; font-size:12px; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-color:var(--accent); }
-  .mmroute .rbar button { flex:1 1 0; min-width:0; min-height:36px; padding:4px 3px; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-color:var(--accent); }
+  .mmroute .vchips { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+  .mmroute .vchips button { min-height:30px; padding:2px 8px; font-size:11px; max-width:48%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-color:var(--border); }
+  .mmroute .rbar button { width:38px; height:36px; min-height:0; padding:0; font-size:16px; line-height:1; border-color:var(--accent); }
   /* Просмотр карты: прицел в центре и панель с расстоянием */
   #mmCross { position:absolute; left:50%; top:50%; width:26px; height:26px; margin:-13px 0 0 -13px; z-index:450; pointer-events:none; display:none; }
   #mmCross:before, #mmCross:after { content:''; position:absolute; background:var(--accent); box-shadow:0 0 0 1px #000; }
@@ -366,7 +368,8 @@
   #mmExp { position:absolute; z-index:520; left:6px; right:42px; bottom:6px; background:var(--panel); border:1px solid var(--accent); border-radius:10px; padding:5px 7px; font-size:12px; color:var(--strong); display:none; }
   #mmExp .ex { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #mmExp .eb { display:flex; gap:5px; margin-top:4px; }
-  #mmExp .eb button { flex:1; padding:5px 4px; font-size:11px; }
+  #mmExp .eb button { flex:1; min-height:32px; padding:2px 4px; font-size:11px; }
+  #mmExp { font-size:11px; }
   #mmMe.exp { background:var(--accent); color:#000; }
   .vialist .logitem button { padding:6px 10px; }
   .sheet .btns button { flex:1; padding:12px; min-width:120px; }
@@ -440,9 +443,9 @@
       <button class="mmbtn" id="mmZout" onclick="miniZoom(-1)">−</button>
       <button class="mmbtn" id="mmMe" onclick="centerMe()">⌖</button>
       <button class="mmbtn" id="mmLay" onclick="cycleLayer()">🗺</button>
-      <div class="mmroute" id="mmRoute" style="display:none"><div id="mmRt"></div><div class="rbar"><button onclick="askClearRoute()">✕ Отменить</button><button onclick="editRoute()">✎ Изменить</button><button onclick="openRoute(true)">＋ Точка</button></div><div class="vchips" id="mmVia"></div></div>
+      <div class="mmroute" id="mmRoute" style="display:none"><div class="rrow"><div id="mmRt"></div><div class="rbar"><button title="Отменить маршрут" aria-label="Отменить маршрут" onclick="askClearRoute()">✕</button><button title="Изменить цель" aria-label="Изменить цель" onclick="editRoute()">✎</button><button title="Добавить точку" aria-label="Добавить точку" onclick="openRoute(true)">＋</button></div></div><div class="vchips" id="mmVia"></div></div>
       <div id="mmCross"></div>
-      <div id="mmExp"><div class="ex" id="mmExT">—</div><div class="eb"><button id="exB1" onclick="expVia()">＋ Точка</button><button id="exB2" onclick="expDest()">🏁 Сюда</button><button onclick="centerMe()">⌖ Назад</button></div></div>
+      <div id="mmExp"><div class="ex" id="mmExT">—</div><div class="eb"><button id="exB1" onclick="expVia()">＋ точка</button><button id="exB2" onclick="expDest()">🏁 сюда</button><button onclick="centerMe()">⌖ назад</button></div></div>
       <div class="mmsrc" id="miniSrc"></div>
       <div class="mapoff" id="mapOff">🗺 Карта выключена — экономим батарею и трафик<button onclick="toggleMap(true)">Включить карту</button><button onclick="findFuel()">⛽ Ближайшие заправки</button><button onclick="openOffline()">🗺 Офлайн-карты</button></div>
     </div>
@@ -537,12 +540,12 @@
 const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
-const APP_VER = '11.12 · v10';
+const APP_VER = '11.12 · v11';
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
   fuel:[], svcAt:null, marks:[],
-  set:{ font:'oswald', splash:true, fx:false, dim:100, mapOff:false, aux:7, avgDef:5.0, fuelWarnKm:60, theme:'classic', night:'auto', scale:1, orient:'land', orFix:false, rotDir:90, tank:22.5, interval:5000, sos:false, sosPhone:'', flip:false, shortcut:'Insta360', routeType:'fast', tolls:'auto', idleMin:15, layer:'map', screen:'auto', voice:true },
+  set:{ font:'oswald', splash:true, fx:false, dim:100, mapOff:false, aux:7, avgDef:5.0, fuelWarnKm:60, theme:'classic', night:'auto', scale:1, orient:'land', orFix:false, rotDir:90, tank:22.5, interval:5000, sos:false, sosPhone:'', flip:false, shortcut:'Insta360', routeType:'fast', tolls:'auto', idleMin:15, layer:'map', screen:'auto', voice:true, awake:true },
   cal:null, wx:null, started:false, rec:null
 };
 let S;
@@ -570,7 +573,8 @@ function banner(t) { const el=$('banner'); if (!t) { el.style.display='none'; re
 function tick() {
   $('clock').innerText = new Date().toTimeString().slice(0,5);
   if (S.dayDate !== today()) { S.dayDate = today(); S.dayKm = 0; save(); }
-  if (S.ride && Date.now() - S.ride.lastMove > RIDE_IDLE) endRide();
+  // закрываем поездку по стоянке, только если GPS работает сейчас: после сворачивания сначала ждём первую точку и проверяем, не ехал ли
+  if (S.ride && Date.now() - S.ride.lastMove > RIDE_IDLE && ((lastFixT && Date.now() - lastFixT < 60000) || Date.now() - S.ride.lastMove > 3 * 3600000)) endRide();
   checkIdle(); renderRest();
   renderRide(); renderSun();
 }
@@ -645,6 +649,20 @@ function applyFix(p) {
   lastFixT = now;
   let dKm = 0;
 
+  // Запись прерывалась (приложение было свёрнуто или перезапущено): продолжаем ту же поездку и добавляем пропуск по прямой
+  const lt = S.ride && track.length ? track[track.length - 1] : null;
+  if (lt && good && now - lt[3] > 30000) {
+    const gk = hav(lt[0], lt[1], lat, lon), gs = (now - lt[3]) / 1000;
+    if (gk > 0.05 && gk / (gs / 3600) < 220) {
+      S.odoKm += gk; S.tripA += gk;
+      if (S.dayDate !== today()) { S.dayDate = today(); S.dayKm = 0; }
+      S.dayKm += gk; S.ride.km += gk;
+      const g = S.ride.gaps || (S.ride.gaps = { n:0, km:0, sec:0 }); g.n++; g.km += gk; g.sec += gs;
+      if (gk / (gs / 3600) > 5) { S.ride.moving += gs; S.ride.lastMove = now; }
+      lastPt = { lat, lon }; gapFlag = true;
+      toast(`⏸ Пауза записи ${Math.max(1, Math.round(gs / 60))} мин: добавил ${distTxt(gk)} по прямой`, 3500);
+    }
+  }
   // пробег
   if (good) {
     if (lastPt) {
@@ -669,7 +687,7 @@ function applyFix(p) {
 
 /* ====== Поездки: автостарт, журнал, GPX ====== */
 const RIDE_IDLE = 30 * 60 * 1000;           // 30 мин без движения — поездка закрыта
-let track = [], trackSavedAt = 0;
+let track = [], trackSavedAt = 0, gapFlag = false;
 function trkKey(id) { return 'trk_' + id; }
 // Треки хранятся в IndexedDB (место не ограничено 5 МБ, как у localStorage). Текущая поездка дублируется в localStorage на случай сбоя.
 const trkCache = {};
@@ -707,7 +725,7 @@ async function migrateTracks() {
 }
 function saveTrack(force) {
   if (DEMO || !S.ride) return;
-  if (!force && Date.now() - trackSavedAt < 30000) return;
+  if (!force && Date.now() - trackSavedAt < 10000) return;
   trackSavedAt = Date.now();
   const id = S.ride.id, copy = track.slice(); trkCache[id] = copy;
   try { localStorage.setItem(trkKey(id), JSON.stringify(copy)); } catch(e) {}
@@ -735,11 +753,14 @@ function rideUpdate(f) {
   r.maxL = Math.max(r.maxL, S.maxL); r.maxR = Math.max(r.maxR, S.maxR);
   const last = track[track.length - 1];
   if (f.good && (!last || f.now - last[3] >= 3000)) {
-    track.push([+f.lat.toFixed(6), +f.lon.toFixed(6), f.ele != null ? Math.round(f.ele) : null, f.now, Math.round(f.v), Math.round(lean)]);
+    const pt = [+f.lat.toFixed(6), +f.lon.toFixed(6), f.ele != null ? Math.round(f.ele) : null, f.now, Math.round(f.v), Math.round(lean)];
+    const hadGap = gapFlag;
+    if (gapFlag) { pt.push(1); gapFlag = false; }   // перед этой точкой был пропуск записи
+    track.push(pt);
     if (miniLine) miniLine.addLatLng([f.lat, f.lon]);
-    saveTrack(false);
+    saveTrack(hadGap);
   }
-  if (f.now - r.lastMove > RIDE_IDLE) endRide();
+  if (f.good && f.now - r.lastMove > RIDE_IDLE) endRide();
 }
 function endRide() {
   const r = S.ride; if (!r) return;
@@ -748,7 +769,7 @@ function endRide() {
   const marks = S.marks.filter(m => m.t >= r.start && m.t <= end + RIDE_IDLE).length;
   if (r.km >= 0.1) {
     S.rides.push({ id:r.id, start:r.start, end, km:+r.km.toFixed(2), moving:Math.round(r.moving), maxV:Math.round(r.maxV),
-      maxL:Math.round(r.maxL), maxR:Math.round(r.maxR), turns:r.turns || null, marks, trk:!DEMO && track.length > 1 });
+      maxL:Math.round(r.maxL), maxR:Math.round(r.maxR), turns:r.turns || null, marks, trk:!DEMO && track.length > 1, gaps:r.gaps || null });
     if (S.rides.length > 3000) S.rides.shift();
     const id = r.id, copy = track.slice(); trkCache[id] = copy;
     idbPut('trk', id, copy).then(() => { try { localStorage.removeItem(trkKey(id)); } catch(e) {} }).catch(() => {});
@@ -893,9 +914,8 @@ function addOverlays() {
   lay({ id:'track', type:'line', source:'track', paint:{ 'line-color':document.documentElement.classList.contains('light') ? '#455a64' : '#e8eeee', 'line-width':2.5, 'line-opacity':.75 }, layout:{ 'line-cap':'round', 'line-join':'round' } });
   lay({ id:'dest', type:'circle', source:'dest', paint:{ 'circle-radius':['match',['get','k'],'via',8,7], 'circle-color':['match',['get','k'],'via','#ffffff','#ff3b30'], 'circle-stroke-color':['match',['get','k'],'via',acc,'#fff'], 'circle-stroke-width':['match',['get','k'],'via',3,2] } });
   lay({ id:'fuel', type:'circle', source:'fuel', paint:{ 'circle-radius':7, 'circle-color':'#ffb300', 'circle-stroke-color':'#000', 'circle-stroke-width':2 } });
-  const moto = addMotoIcon(m, acc);
-  lay({ id:'me', type:'circle', source:'me', paint:{ 'circle-radius':8, 'circle-color':acc, 'circle-stroke-color':'#fff', 'circle-stroke-width':2 }, filter: moto ? ['!=', ['get', 'mv'], 1] : ['has', 'mv'] });
-  if (moto) lay({ id:'meMoto', type:'symbol', source:'me', filter:['==', ['get', 'mv'], 1], layout:{ 'icon-image':'moto', 'icon-rotate':['get', 'b'], 'icon-rotation-alignment':'map', 'icon-allow-overlap':true, 'icon-ignore-placement':true } });
+  lay({ id:'me', type:'circle', source:'me', paint:{ 'circle-radius':8, 'circle-color':acc, 'circle-stroke-color':'#fff', 'circle-stroke-width':2 } });
+  addMotoIcon(m, acc);
   addRasterLayers(m);
   miniReady = true; trackDirty = true; refreshOverlays(true);
 }
@@ -913,27 +933,31 @@ function destTap(e) {
   const via = fs.find(f => f.properties.k === 'via');
   if (via) askRemoveVia(+via.properties.i); else askClearRoute();
 }
-// Значок мотоцикла (вид сверху, носом вверх) цвета приложения с тёмной обводкой
+// Значок мотоцикла: вид сверху, носом вверх, цвета приложения
+let motoImg = null, motoWait = [];
+function motoSvg(acc) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 48 48"><g stroke="#001a17" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">`
+    + `<rect x="20.5" y="1" width="7" height="12" rx="3.5" fill="#0d1414"/><rect x="20.5" y="35.5" width="7" height="11.5" rx="3.5" fill="#0d1414"/>`
+    + `<rect x="13" y="30" width="5" height="9.5" rx="1.8" fill="#0f6f66"/><rect x="30" y="30" width="5" height="9.5" rx="1.8" fill="#0f6f66"/>`
+    + `<path d="M18.5 29 L29.5 29 L27.5 40.5 L20.5 40.5 Z" fill="${acc}"/><path d="M24 12 C31.5 13 32.5 21.5 30.5 29.5 L17.5 29.5 C15.5 21.5 16.5 13 24 12 Z" fill="${acc}"/>`
+    + `<path d="M20.5 8 L27.5 8 L29.5 13 L18.5 13 Z" fill="#7ff5e8"/><line x1="10.5" y1="15" x2="37.5" y2="15" stroke-width="3.4"/><line x1="10.8" y1="15" x2="37.2" y2="15" stroke="#e6f0f0" stroke-width="1.5"/>`
+    + `<ellipse cx="24" cy="27" rx="6.2" ry="4.6" fill="#173238"/><circle cx="24" cy="23" r="4.4" fill="#ffffff"/></g></svg>`;
+}
+// Значок появляется, когда картинка готова; до этого в движении тоже видна точка
 function addMotoIcon(m, acc) {
+  const put = () => { try {
+    if (!m.hasImage('moto')) m.addImage('moto', motoImg, { pixelRatio:3 });
+    if (m.getLayer('me')) m.setFilter('me', ['!=', ['get', 'mv'], 1]);
+    if (!m.getLayer('meMoto')) m.addLayer({ id:'meMoto', type:'symbol', source:'me', filter:['==', ['get', 'mv'], 1], layout:{ 'icon-image':'moto', 'icon-rotate':['get', 'b'], 'icon-rotation-alignment':'map', 'icon-allow-overlap':true, 'icon-ignore-placement':true } });
+  } catch(e) {} };
+  if (motoImg && motoImg.complete && motoImg.naturalWidth) { put(); return; }
+  motoWait.push(put);
+  if (motoImg) return;
   try {
-    if (m.hasImage('moto')) return true;
-    const S2 = 72, cv = document.createElement('canvas'); cv.width = cv.height = S2;
-    const x = cv.getContext && cv.getContext('2d'); if (!x) return false;
-    const rr = (X, Y, W, H, R) => { x.beginPath(); x.moveTo(X + R, Y); x.arcTo(X + W, Y, X + W, Y + H, R); x.arcTo(X + W, Y + H, X, Y + H, R); x.arcTo(X, Y + H, X, Y, R); x.arcTo(X, Y, X + W, Y, R); x.closePath(); };
-    x.lineJoin = 'round'; x.strokeStyle = '#001a17'; x.lineWidth = 4;
-    // колёса
-    x.fillStyle = '#0b0f0f'; rr(31, 4, 10, 18, 5); x.fill(); x.stroke(); rr(31, 50, 10, 18, 5); x.fill(); x.stroke();
-    // руль
-    x.lineCap = 'round'; x.lineWidth = 9; x.strokeStyle = '#001a17'; x.beginPath(); x.moveTo(17, 22); x.lineTo(55, 22); x.stroke();
-    x.lineWidth = 4.5; x.strokeStyle = acc; x.beginPath(); x.moveTo(17, 22); x.lineTo(55, 22); x.stroke();
-    // корпус
-    x.fillStyle = acc; x.strokeStyle = '#001a17'; x.lineWidth = 4; x.beginPath(); x.ellipse(36, 36, 9, 20, 0, 0, Math.PI * 2); x.fill(); x.stroke();
-    // шлем
-    x.fillStyle = '#ffffff'; x.beginPath(); x.arc(36, 38, 6, 0, Math.PI * 2); x.fill(); x.stroke();
-    const d = x.getImageData(0, 0, S2, S2);
-    m.addImage('moto', { width:S2, height:S2, data:new Uint8Array(d.data.buffer) }, { pixelRatio:2 });
-    return true;
-  } catch(e) { return false; }
+    motoImg = new Image(120, 120);
+    motoImg.onload = () => { const w = motoWait; motoWait = []; w.forEach(f => f()); };
+    motoImg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(motoSvg(acc));
+  } catch(e) {}
 }
 let meMv = false, meStopT = 0, meB = null;
 function meFC() {
@@ -1051,7 +1075,7 @@ function exploreOn() {
   exploreT = Date.now(); if (exploring) return;
   exploring = true; $('mmCross').style.display = 'block'; $('mmExp').style.display = 'block'; $('mmMe').classList.add('exp'); expBtns(); renderExplore();
 }
-function expBtns() { $('exB1').textContent = planPick ? '＋ В планер' : '＋ Точка'; $('exB2').textContent = planPick ? '✓ Готово' : '🏁 Сюда'; }
+function expBtns() { $('exB1').textContent = planPick ? '＋ в планер' : '＋ точка'; $('exB2').textContent = planPick ? '✓ готово' : '🏁 сюда'; }
 function exploreOff() {
   exploring = false; $('mmCross').style.display = 'none'; $('mmExp').style.display = 'none'; $('mmMe').classList.remove('exp');
   if (planPick) { planPick = false; expBtns(); }
@@ -1567,7 +1591,7 @@ function renderViaChips() {
   const el = $('mmVia'); if (!el) return;
   const via = S.route && S.route.via || [];
   el.style.display = via.length ? 'flex' : 'none';
-  el.innerHTML = via.map((v, i) => `<button onclick="askRemoveVia(${i})">📍 ${esc(v.name)} ✕</button>`).join('');
+  el.innerHTML = via.map((v, i) => `<button title="Убрать точку" onclick="askRemoveVia(${i})">✕ ${esc(v.name.length > 16 ? v.name.slice(0, 15) + '…' : v.name)}</button>`).join('');
 }
 function drawRoute() {
   $('mmRoute').style.display = S.route ? 'block' : 'none';
@@ -1811,6 +1835,7 @@ async function openReport(id) {
     </div>
     <div class="lbl">Скорость, км/ч</div>${chartSvg(pts, 4, 'var(--accent)', false)}
     <div class="lbl" style="margin-top:8px">Высота, м</div>${chartSvg(pts, 2, '#ffb300', true)}
+    ${r.gaps && r.gaps.n ? `<p style="margin-top:8px">⏸ Пауз записи: ${r.gaps.n}, всего ${Math.round(r.gaps.sec / 60)} мин. Эти ${fmt1(r.gaps.km)} км посчитаны по прямой между точками до и после паузы.</p>` : ''}
     ${marks.length ? `<p style="margin-top:8px">Метки: ${marks.map((m, i) => `★${i+1} ${new Date(m.t).toTimeString().slice(0,5)}`).join(' · ')}</p>` : ''}
     <div class="btns">
       ${!live && r.trk ? `<button class="btn-acc" onclick="shareGpx(${r.id})">GPX (Google Earth / Insta360)</button>` : ''}
@@ -2866,6 +2891,7 @@ function openMenu() {
       ${mItem('📌', S.set.orFix ? 'Фикс. вкл' : 'Фикс. выкл', 'toggleFix()', S.set.orFix)}
       ${mItem('🗺', S.set.mapOff ? 'Карта выкл' : 'Карта вкл', 'toggleMap(!!S.set.mapOff)', !S.set.mapOff)}
       ${mItem('⬇', 'Офлайн-карты', 'openOffline()')}
+      ${mItem('💡', S.set.awake === false ? 'Экран гаснет' : 'Экран не гаснет', 'toggleAwake()', S.set.awake !== false)}
     </div>
     <h4>Ещё</h4><div class="mgrid">
       ${mItem('🔧', 'ТО', 'openService()')}
@@ -2984,8 +3010,21 @@ $('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeMo
 
 /* ====== Экран не гаснет ====== */
 let wakeLock = null;
-async function keepAwake() { try { if ('wakeLock' in navigator && (!wakeLock || wakeLock.released)) wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {} }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); renderWeather(); } });
+async function keepAwake() { if (S.set.awake === false) return; try { if ('wakeLock' in navigator && (!wakeLock || wakeLock.released)) wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {} }
+function toggleAwake() {
+  S.set.awake = S.set.awake === false; save(true);
+  if (S.set.awake) { keepAwake(); toast('💡 Экран не гаснет, пока приложение открыто', 2200); }
+  else { try { if (wakeLock) wakeLock.release(); } catch(e) {} wakeLock = null; toast('Экран гаснет как обычно. Когда экран погашен, запись трека на паузе', 3000); }
+}
+let hiddenAt = 0;
+function flushAll() { try { saveTrack(true); save(true); } catch(e) {} }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); flushAll(); return; }
+  keepAwake(); renderWeather();
+  const away = hiddenAt ? Date.now() - hiddenAt : 0; hiddenAt = 0;
+  if (S.ride && away > 20000) toast(`⏸ Приложение было свёрнуто ${Math.max(1, Math.round(away / 60000))} мин, запись стояла. Поездка та же, пропуск добавлю по прямой`, 3500);
+});
+window.addEventListener('pagehide', flushAll);
 document.addEventListener('click', () => { keepAwake(); if (!motionOn && S.started) startMotion(); });
 
 /* ====== Старт ====== */
