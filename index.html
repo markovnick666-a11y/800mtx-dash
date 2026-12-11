@@ -208,7 +208,7 @@
   .tmini .ex { font-size:12px; color:var(--accent); }
   #app.tmin .tiles { display:none; }
   #app.tmin .tmini { display:flex; }
-  #app.tmin:not(.port) .main { grid-template-columns:minmax(0,0.74fr) minmax(0,2.69fr) 44px; }
+  #app.tmin:not(.port) .main { grid-template-columns:minmax(0,0.74fr) minmax(0,2.69fr) minmax(0,0.24fr); }
   #app.port.tmin .main > .col:nth-child(3) { height:34px; }
   #app.port .tmini { flex-direction:row; justify-content:space-around; padding:2px 6px; }
   #app.port .tmini div { flex-direction:row; gap:4px; align-items:baseline; }
@@ -459,6 +459,24 @@
   #tiles .tile #hdgA { font-size:.8em; }
   @container (max-height:118px) { #tiles .tile #wxWind, #tiles .tile .bars { display:none; } }
   @container (max-height:86px) { #tiles .tile #wxRain, #tiles .tile #wxSun, #tiles .tile .tc > .mini { display:none; } }
+  /* Плавные переходы: только прозрачность и сдвиг — легко даже для iPhone X */
+  .main { transition:grid-template-columns .32s cubic-bezier(.2,.8,.2,1); }
+  #app.port .main > .col:nth-child(3) { transition:height .32s cubic-bezier(.2,.8,.2,1); }
+  #app.tmin .tmini, #app:not(.tmin) .tiles { animation:fadeIn .32s ease backwards; }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  @keyframes sheetIn { from { opacity:0; transform:translateY(14px) scale(.98); } to { opacity:1; transform:none; } }
+  @keyframes popIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; transform:none; } }
+  #modal { animation:fadeIn .18s ease backwards; }
+  #modal .sheet { animation:sheetIn .22s cubic-bezier(.2,.8,.2,1) backwards; }
+  #modal.closing { animation:fadeOut .16s ease both; }
+  #modal.closing .sheet { animation:sheetOut .16s ease both; }
+  @keyframes fadeOut { to { opacity:0; } }
+  @keyframes sheetOut { to { opacity:0; transform:translateY(10px) scale(.98); } }
+  #toast, #banner, .mmroute, #mmExp, .mmroute .vchips { animation:popIn .2s ease backwards; }
+  button { transition:transform .12s ease, opacity .12s ease, background-color .2s, border-color .2s, color .2s; }
+  button:active { transform:scale(.96); }
+  .tile { transition:background-color .3s, border-color .3s; }
+  @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
 </style>
 </head>
 <body>
@@ -604,7 +622,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '11.12 · v16' + (NATIVE ? ' · Android' : '');
+const APP_VER = '11.12 · v17' + (NATIVE ? ' · Android' : '');
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
@@ -2847,7 +2865,8 @@ function applyTiles() {
   app.classList.toggle('tmin', on);
   const b = $('mmTil'); if (b) b.textContent = app.classList.contains('port') ? (on ? '▴' : '▾') : (on ? '◂◂' : '▸▸');
   renderTmini();
-  setTimeout(() => { if (miniMap) miniMap.resize(); }, 60);
+  const t0 = performance.now(), step = () => { if (miniMap) miniMap.resize(); if (performance.now() - t0 < 380) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
 }
 function toggleTiles() { S.set.tilesMin = !S.set.tilesMin; save(true); applyTiles(); }
 setInterval(() => { if (S.set.tilesMin) renderTmini(); }, 2000);
@@ -3190,9 +3209,14 @@ function showModal(html) {
   sh.querySelectorAll('.btns button').forEach(b => { if (b.textContent.trim() === 'Закрыть') b.remove(); });
   sh.querySelectorAll('.btns').forEach(b => { if (!b.children.length) b.remove(); });
   const x = document.createElement('button'); x.className = 'xclose'; x.textContent = '✕'; x.onclick = closeModal; sh.insertBefore(x, sh.firstChild);
-  sh.scrollTop = 0; $('modal').style.display = 'flex';
+  const m = $('modal'); clearTimeout(m._ct); m.classList.remove('closing');
+  sh.scrollTop = 0; m.style.display = 'flex';
 }
-function closeModal() { $('modal').style.display = 'none'; }
+function closeModal() {
+  const m = $('modal'); if (m.style.display !== 'flex' || m.classList.contains('closing')) return;
+  m.classList.add('closing');
+  m._ct = setTimeout(() => { m.style.display = 'none'; m.classList.remove('closing'); }, 160);
+}
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 
 /* ====== Экран не гаснет ====== */
