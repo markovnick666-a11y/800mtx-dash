@@ -175,6 +175,11 @@
   .mmrt { left:auto; right:6px; bottom:6px; width:auto; height:28px; padding:0 9px; font-size:11px; }
   .mmroute { position:absolute; z-index:500; left:6px; top:6px; right:42px; background:var(--panel); border:1px solid var(--warn); color:var(--strong); border-radius:10px; padding:4px 8px; font-size:12px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:.95; }
   .mmroute span { color:var(--muted); font-weight:600; }
+  .rtsel { display:flex; gap:6px; margin:8px 0 4px; }
+  .rtsel button { flex:1; padding:9px 4px; font-size:13px; }
+  .rtsel button.sel { border-color:var(--accent); color:var(--strong); box-shadow:inset 0 0 0 1px var(--accent); }
+  .top > .chip.rest { color:var(--warn); border-color:var(--warn); }
+  body.nolean .leanpic { opacity:.3; }
   .reslist button { display:block; width:100%; text-align:left; padding:10px; margin-top:6px; font-size:13px; font-weight:600; }
   #mmZin { right:6px; top:6px; } #mmZout { right:6px; top:40px; } #mmMe { right:6px; top:74px; font-size:20px; }
   .mmgo { left:6px; bottom:6px; width:auto; height:28px; padding:0 9px; font-size:11px; color:var(--accent); border-color:var(--accent); }
@@ -342,6 +347,7 @@
   <div class="chip" id="demoChip" style="display:none">DEMO</div>
   <div class="chip fuel" id="fuelChip" onclick="openFuel()">⛽ —</div>
   <div class="chip sunwarn" id="sunChip" style="display:none"></div>
+  <div class="chip rest" id="restTip" style="display:none" onclick="snoozeRest(event)"></div>
   <div class="chip" id="svcChip" onclick="openService()">🔧 ТО —</div>
   <div class="chip hold" id="camChip" style="display:none !important">■ Камера</div>
   <div class="chip" id="gpsChip"><span class="dot" id="gpsDot"></span>GPS</div>
@@ -394,7 +400,7 @@
       <div class="bars" id="wxBars"><div></div><div></div><div></div><div></div></div>
       <div class="mini" id="wxSun">Закат --:--</div>
     </div>
-    <div class="panel lean">
+    <div class="panel lean" onclick="tapLean()">
       <div class="wxtop"><div class="lbl">Наклон</div><div class="mini">L <b id="maxL">0°</b> · R <b id="maxR">0°</b></div></div>
       <div class="leanrow">
         <div class="leanpic"><img id="leanImg" src="bike_rear.webp" alt=""></div>
@@ -461,7 +467,7 @@ const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
   fuel:[], svcAt:null, marks:[],
-  set:{ font:'oswald', splash:true, fx:false, dim:100, mapOff:false, aux:7, avgDef:5.0, fuelWarnKm:60, theme:'classic', night:'auto', scale:1, orient:'land', orFix:false, rotDir:90, tank:22.5, interval:5000, sos:false, sosPhone:'', flip:false, shortcut:'Insta360' },
+  set:{ font:'oswald', splash:true, fx:false, dim:100, mapOff:false, aux:7, avgDef:5.0, fuelWarnKm:60, theme:'classic', night:'auto', scale:1, orient:'land', orFix:false, rotDir:90, tank:22.5, interval:5000, sos:false, sosPhone:'', flip:false, shortcut:'Insta360', routeType:'fast', idleMin:15 },
   cal:null, wx:null, started:false, rec:null
 };
 let S;
@@ -487,6 +493,7 @@ function tick() {
   $('clock').innerText = new Date().toTimeString().slice(0,5);
   if (S.dayDate !== today()) { S.dayDate = today(); S.dayKm = 0; save(); }
   if (S.ride && Date.now() - S.ride.lastMove > RIDE_IDLE) endRide();
+  checkIdle(); renderRest();
   renderRide(); renderSun();
 }
 
@@ -612,7 +619,11 @@ function rideUpdate(f) {
   if (!S.ride) { if (f.v > 10) startRide(f.now); else return; }
   const r = S.ride;
   r.km += f.dKm;
-  if (f.v > 5) { r.moving += f.dt; r.lastMove = f.now; }
+  if (f.v > 5) {
+    if (f.now - r.lastMove > 600000) { r.restT = f.now; r.restKm = r.km; }   // стоял 10+ мин — считаем, что отдохнул
+    r.moving += f.dt; r.lastMove = f.now; idleAsked = false;
+    if (idleOpen) { idleOpen = false; closeModal(); toast('Поездка продолжается', 1200); }
+  }
   if (f.v > r.maxV && f.good) r.maxV = f.v;
   r.maxL = Math.max(r.maxL, S.maxL); r.maxR = Math.max(r.maxR, S.maxR);
   const last = track[track.length - 1];
@@ -638,6 +649,36 @@ function endRide() {
   S.ride = null; track = [];
   save(true); renderRide(); checkAch(true);
 }
+// Стоишь 15 мин — спрашиваем, завершить ли поездку (через 30 мин она закроется сама)
+let idleAsked = false, idleOpen = false;
+function checkIdle() {
+  if (DEMO || !S.ride || idleAsked) return;
+  const since = Date.now() - S.ride.lastMove;
+  if (since < (S.set.idleMin || 15) * 60000 || $('modal').style.display === 'flex') return;
+  idleAsked = true; idleOpen = true;
+  showModal(`<h3>Стоишь ${Math.round(since / 60000)} мин</h3>
+    <p>Завершить поездку? Если поедешь дальше, поездка продолжится сама.</p>
+    <div class="btns"><button class="btn-acc" onclick="stopRideNow()">Завершить и показать отчёт</button><button onclick="keepRide()">Продолжить</button></div>`);
+}
+function keepRide() { idleOpen = false; if (S.ride) { S.ride.lastMove = Date.now(); save(true); } closeModal(); setTimeout(() => { idleAsked = false; }, 1000); }
+function stopRideNow() {
+  idleOpen = false; closeModal();
+  const id = S.ride && S.ride.id; endRide();
+  if (id && S.rides.some(x => x.id === id)) openReport(id); else toast('Поездка короче 300 м — не сохранена', 2000);
+}
+// Напоминание об отдыхе: больше часа в пути или 100 км без остановки на 10+ минут
+const REST_MSG = ['☕ Позволь себе отдохнуть', '☕ Отдохни 10 минут', '💧 Попей воды', '🙆 Разомни спину и руки', '☕ Время для кофе', '😌 Пауза — свежая голова'];
+function renderRest() {
+  const el = $('restTip'); if (!el) return;
+  const r = S.ride;
+  if (!r) { el.style.display = 'none'; return; }
+  const sec = (Date.now() - (r.restT || r.start)) / 1000, km = (r.km || 0) - (r.restKm || 0);
+  const lim = DEMO ? { s:60, km:3 } : { s:3600, km:100 };
+  const show = (sec > lim.s || km > lim.km) && !(r.restSnooze && Date.now() < r.restSnooze);
+  el.style.display = show ? '' : 'none';
+  if (show) el.innerText = REST_MSG[Math.floor(Date.now() / 20000) % REST_MSG.length];
+}
+function snoozeRest(e) { if (e) e.stopPropagation(); if (S.ride) { S.ride.restSnooze = Date.now() + 30 * 60000; save(true); } renderRest(); toast('Напомню через 30 мин', 1200); }
 function hm(sec) { const m = Math.floor(sec / 60); return `${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`; }
 function rideRow(r, live) {
   const d = new Date(r.start), e = new Date(live ? Date.now() : r.end);
@@ -646,7 +687,7 @@ function rideRow(r, live) {
       <b>${live ? '● Сейчас' : d.toLocaleDateString('ru-RU', { day:'2-digit', month:'2-digit' })}</b> ${d.toTimeString().slice(0,5)}–${e.toTimeString().slice(0,5)}<br>
       <b>${fmt1(r.km)} км</b> · ${hm(r.moving)} в движ. · ср ${Math.round(avg)} · макс ${Math.round(r.maxV)} км/ч · наклон L${Math.round(r.maxL)}° R${Math.round(r.maxR)}°${r.marks ? ` · меток ${r.marks}` : ''}
     </div>
-    ${live ? '<button onclick="endRide();closeModal();openLog()">Завершить</button>' : `<button onclick="openReport(${r.id})">Отчёт 🗺</button>`}
+    ${live ? '<button onclick="stopRideNow()">■ Завершить</button>' : `<button onclick="openReport(${r.id})">Отчёт 🗺</button>`}
   </div>`;
 }
 function openLog() {
@@ -654,7 +695,7 @@ function openLog() {
   const list = S.rides.slice().reverse().slice(0, 50).map(r => rideRow(r, false)).join('');
   showModal(`
     <h3>📒 Журнал поездок <button style="float:right;padding:6px 10px;font-size:12px" onclick="openAch()">🏆 Ачивки</button></h3>
-    <p>Поездка начинается сама, когда едешь быстрее 10 км/ч, и закрывается после 30 минут стоянки. Нажми на поездку — откроется отчёт с картой маршрута. Всего в журнале: ${S.rides.length} поездок, ${fmtInt(totalKm)} км.</p>
+    <p>Поездка начинается сама, когда едешь быстрее 10 км/ч. Через 15 минут стоянки спрошу, завершить ли её, а через 30 минут она закроется сама. Нажми на поездку — откроется отчёт с картой маршрута. Всего в журнале: ${S.rides.length} поездок, ${fmtInt(totalKm)} км.</p>
     ${S.ride ? rideRow(S.ride, true) : ''}
     ${list || (S.ride ? '' : '<p>Поездок пока нет.</p>')}
     <div class="btns"><button onclick="closeModal()">Закрыть</button></div>`);
@@ -1029,7 +1070,8 @@ function openRoute() {
     <p>Найди место по названию (например «Kintamani», «Batur», «Canggu Shortcut») или вставь координаты. Дорога строится по OpenStreetMap и рисуется на мини-карте. Маршрут, построенный в самом Google Maps, сюда не передаётся: Google не даёт его читать.</p>
     <div class="field" style="gap:8px"><input type="text" id="rq" placeholder="Куда едем?" style="flex:1;width:auto;text-align:left" onkeydown="if(event.key==='Enter')searchPlace()"><button class="btn-acc" style="padding:10px 14px" onclick="searchPlace()">Найти</button></div>
     <div class="reslist" id="rres"></div>
-    ${S.route ? `<p style="margin-top:10px">Сейчас: <b style="color:var(--strong)">${esc(S.route.name)}</b></p>` : ''}
+    ${rtButtons()}
+    ${S.route ? `<p style="margin-top:10px">Сейчас: <b style="color:var(--strong)">${esc(S.route.name)}</b> · ${RT[S.route.type] ? RT[S.route.type].i + ' ' + RT[S.route.type].n.toLowerCase() : ''} · ${Math.round(S.route.km)} км${S.route.curv ? ` · ${Math.round(S.route.curv)}°/км поворотов` : ''}</p>` : ''}
     <div class="btns">${S.route ? '<button onclick="clearRoute();closeModal()">Сбросить маршрут</button>' : ''}<button onclick="closeModal()">Закрыть</button></div>`);
   setTimeout(() => { const i = $('rq'); if (i) i.focus(); }, 150);
 }
@@ -1051,22 +1093,77 @@ async function setRoute(dest) {
   if (!cur) { toast('Жду GPS…', 1500); return; }
   toast('Строю маршрут…', 1200);
   const ok = await fetchRoute(dest, cur.lat, cur.lon);
-  if (ok) { closeModal(); toast('🧭 ' + dest.name, 1600); }
+  if (ok) { closeModal(); toast(`🧭 ${RT[S.route.type].i} ${Math.round(S.route.km)} км · ~${Math.round(S.route.min)} мин`, 2000); }
   else toast('Не удалось построить маршрут', 2000);
 }
+// Маршрут для мотоцикла: Valhalla (OpenStreetMap, профиль motorcycle), запасной — OSRM.
+// Быстрый — по главным дорогам; короткий — меньше км; извилистый — без трасс, из вариантов берём с наибольшим числом поворотов на км.
+const VALHALLA = 'https://valhalla1.openstreetmap.de/route';
+const RT = { fast:{ n:'Быстрый', i:'⚡' }, short:{ n:'Короткий', i:'📏' }, twisty:{ n:'Извилистый', i:'🌀' } };
+function rtype() { return RT[S.set.routeType] ? S.set.routeType : 'fast'; }
+function rtButtons() {
+  return `<div class="rtsel">${Object.keys(RT).map(k => `<button class="${k === rtype() ? 'sel' : ''}" onclick="setRType('${k}')">${RT[k].i} ${RT[k].n}</button>`).join('')}</div>`;
+}
+async function setRType(k) {
+  S.set.routeType = k; save(true);
+  document.querySelectorAll('.rtsel button').forEach((b, i) => b.classList.toggle('sel', Object.keys(RT)[i] === k));
+  if (S.route && cur) {
+    toast(`${RT[k].i} Строю ${RT[k].n.toLowerCase()} маршрут…`, 1500);
+    const ok = await fetchRoute(S.route, cur.lat, cur.lon);
+    if (ok) { closeModal(); toast(`${RT[k].i} ${Math.round(S.route.km)} км · ~${Math.round(S.route.min)} мин`, 2000); } else toast('Не удалось построить маршрут', 2000);
+  }
+}
+function curvPerKm(g) {
+  if (!g || g.length < 3) return 0;
+  const pts = [g[0]]; let acc = 0, km = 0;
+  for (let i = 1; i < g.length; i++) { const x = hav(g[i-1][0], g[i-1][1], g[i][0], g[i][1]); acc += x; km += x; if (acc >= 0.025) { pts.push(g[i]); acc = 0; } }
+  const br = (a, b) => Math.atan2((b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180), b[0] - a[0]) * 180 / Math.PI;
+  let sum = 0;
+  for (let i = 2; i < pts.length; i++) { let t = br(pts[i-1], pts[i]) - br(pts[i-2], pts[i-1]); t = ((t + 540) % 360) - 180; const a = Math.abs(t); if (a > 4 && a < 120) sum += a; }
+  return km > 0.5 ? sum / km : 0;
+}
+function decPoly(str) {
+  const out = []; let i = 0, lat = 0, lon = 0;
+  const one = () => { let b, sh = 0, r = 0; do { b = str.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); return (r & 1) ? ~(r >> 1) : (r >> 1); };
+  while (i < str.length) { lat += one(); lon += one(); out.push([+(lat / 1e6).toFixed(5), +(lon / 1e6).toFixed(5)]); }
+  return out;
+}
+async function vhRoute(f, d, type) {
+  const mo = { use_highways:type === 'twisty' ? 0 : type === 'short' ? 0.5 : 1, use_tolls:type === 'twisty' ? 0 : 0.5, use_trails:0 };
+  if (type === 'short') mo.shortest = true;
+  const q = { locations:[{ lat:f.lat, lon:f.lon }, { lat:d.lat, lon:d.lon }], costing:'motorcycle', costing_options:{ motorcycle:mo }, directions_options:{ units:'kilometers' } };
+  if (type === 'twisty') q.alternates = 2;
+  const j = await (await fetch(`${VALHALLA}?json=${encodeURIComponent(JSON.stringify(q))}`)).json();
+  if (!j.trip) throw new Error(j.error || 'нет маршрута');
+  return [j.trip].concat((j.alternates || []).map(a => a.trip).filter(Boolean)).map(t => {
+    const geom = []; (t.legs || []).forEach(l => decPoly(l.shape || '').forEach(p => geom.push(p)));
+    return { geom, sec:(t.summary && t.summary.time) || 0, km:(t.summary && t.summary.length) || 0, src:'valhalla' };
+  }).filter(x => x.geom.length > 1);
+}
+async function osrmRoute(f, d) {
+  const j = await (await fetch(`https://router.project-osrm.org/route/v1/driving/${f.lon},${f.lat};${d.lon},${d.lat}?overview=full&geometries=geojson&alternatives=3`)).json();
+  if (!j.routes || !j.routes[0]) throw new Error(j.code || 'нет маршрута');
+  return j.routes.map(rt => ({ geom:rt.geometry.coordinates.map(c => [+c[1].toFixed(5), +c[0].toFixed(5)]), sec:rt.duration, km:rt.distance / 1000, src:'osrm' }));
+}
+function pickRoute(list, type) {
+  list.forEach(x => x.curv = curvPerKm(x.geom));
+  if (type === 'short') return list.reduce((a, b) => b.km < a.km ? b : a);
+  if (type === 'twisty') { const tmin = Math.min(...list.map(x => x.sec || 1e9)); return list.filter(x => x.sec <= tmin * 1.7).reduce((a, b) => b.curv > a.curv ? b : a); }
+  return list[0];
+}
 async function fetchRoute(dest, lat, lon) {
-  try {
-    const u = `https://router.project-osrm.org/route/v1/driving/${lon},${lat};${dest.lon},${dest.lat}?overview=full&geometries=geojson`;
-    const j = await (await fetch(u)).json();
-    if (!j.routes || !j.routes[0]) return false;
-    const rt = j.routes[0];
-    let g = rt.geometry.coordinates.map(c => [+c[1].toFixed(5), +c[0].toFixed(5)]);
-    if (g.length > 3000) { const k = Math.ceil(g.length / 3000); g = g.filter((_, i) => i % k === 0 || i === g.length - 1); }
-    S.route = { name:dest.name, lat:dest.lat, lon:dest.lon, geom:g, km:rt.distance / 1000, min:rt.duration / 60 };
-    lastReroute = Date.now(); routeCum = null;
-    save(true); drawRoute(); routeProgress(lat, lon);
-    return true;
-  } catch(e) { return false; }
+  const type = rtype(), f = { lat, lon };
+  let list = null;
+  try { list = await vhRoute(f, dest, type); } catch(e) { list = null; }
+  if (!list || !list.length) { try { list = await osrmRoute(f, dest); } catch(e) { list = null; } }
+  if (!list || !list.length) return false;
+  const rt = pickRoute(list, type);
+  let g = rt.geom;
+  if (g.length > 3000) { const k = Math.ceil(g.length / 3000); g = g.filter((_, i) => i % k === 0 || i === g.length - 1); }
+  S.route = { name:dest.name, lat:dest.lat, lon:dest.lon, geom:g, km:rt.km, min:rt.sec / 60, type, curv:Math.round(rt.curv || 0), src:rt.src };
+  lastReroute = Date.now(); routeCum = null;
+  save(true); drawRoute(); routeProgress(lat, lon);
+  return true;
 }
 function drawRoute() {
   if (!S.route) $('mmRoute').style.display = 'none';
@@ -1080,7 +1177,7 @@ function routeProgress(lat, lon) {
   const left = routeCum[routeCum.length - 1] - routeCum[bi] + best;
   const mins = r.km > 0 ? left / r.km * r.min : 0;
   const el = $('mmRoute'); el.style.display = 'block';
-  el.innerHTML = `${esc(r.name)} <span>· ${left < 10 ? left.toFixed(1) : Math.round(left)} км · ~${Math.round(mins)} мин</span>`;
+  el.innerHTML = `${RT[r.type] ? RT[r.type].i + ' ' : ''}${esc(r.name)} <span>· ${left < 10 ? left.toFixed(1) : Math.round(left)} км · ~${Math.round(mins)} мин</span>`;
   if (hav(lat, lon, r.lat, r.lon) < 0.15) { toast('🏁 Приехали', 2500); clearRoute(); return; }
   if (best > 0.3 && Date.now() - lastReroute > 60000) { lastReroute = Date.now(); fetchRoute(r, lat, lon); }   // ушёл с маршрута — перестраиваем
 }
@@ -1302,11 +1399,13 @@ function onMotion(e) {
   if (DEMO) return;
   motionN++;
   const moving = cur && Date.now() - cur.t < 3000 && speedMs > 3;
-  if (!calBuf && (moving ? motionN % 2 : motionN % 8)) return;   // в движении ~30 Гц, на месте ~8 Гц
-  const a = e.accelerationIncludingGravity, rr = e.rotationRate;
-  if (!a || a.x === null) return;
+  if (!calBuf && !acBuf && (moving ? motionN % 2 : motionN % 8)) return;   // в движении ~30 Гц, на месте ~8 Гц
+  const a0 = e.accelerationIncludingGravity, rr = e.rotationRate;
+  if (!a0 || a0.x === null) return;
+  const a = { x:a0.x * ACC_S, y:a0.y * ACC_S, z:a0.z * ACC_S };   // Android отдаёт вектор с обратным знаком
   if (calBuf) { calBuf.push([a.x, a.y, a.z]); }
-  if (!g0) return;
+  if (acBuf) { acBuf.push([a.x, a.y, a.z]); }
+  if (!g0 || leanOff) return;
   if (!rr || rr.alpha === null) return;
   // угловая скорость вокруг вертикали мотоцикла (deg/s)
   const w = (rr.beta * g0[0] + rr.gamma * g0[1] + rr.alpha * g0[2]);
@@ -1317,7 +1416,7 @@ function onMotion(e) {
     latG = v * (yaw * Math.PI / 180) / 9.81;
     lean = Math.atan(latG) * 180 / Math.PI * (S.set.flip ? -1 : 1);
     countTurn(lean, v * 3.6);
-    if (v > 5 && Math.abs(lean) < 65) {
+    if (v > 5 && Math.abs(lean) < 65 && !leanOff) {
       if (lean < 0 && -lean > S.maxL) { S.maxL = -lean; save(); }
       if (lean > 0 && lean > S.maxR) { S.maxR = lean; save(); }
     }
@@ -1334,23 +1433,64 @@ let motionAsked = false;
 function startMotion() {
   if (motionOn || motionAsked) return;
   motionAsked = true;
-  const go = () => { window.addEventListener('devicemotion', onMotion); motionOn = true; };
+  const go = () => { window.addEventListener('devicemotion', onMotion); motionOn = true; autoCalStart(); };
   if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-    DeviceMotionEvent.requestPermission().then(r => { if (r === 'granted') go(); else toast('Нет доступа к датчикам', 2500); }).catch(()=>{});
+    DeviceMotionEvent.requestPermission().then(r => { if (r === 'granted') go(); else { motionAsked = false; toast('Нет доступа к датчикам', 2500); } }).catch(() => { motionAsked = false; });
   } else go();
 }
 function calibrate() {
-  calBuf = [];
+  leanOff = false; acBuf = null; calBuf = [];
   toast('Калибровка… не трогай телефон', 1600);
   setTimeout(() => {
     const b = calBuf; calBuf = null;
     if (!b || b.length < 10) { toast('Нет данных датчиков', 2500); return; }
     const m = [0,1,2].map(i => b.reduce((s, v) => s + v[i], 0) / b.length);
     const n = Math.hypot(...m);
-    g0 = m.map(x => x / n); S.cal = g0; save(true);
+    setCal(m.map(x => x / n));
     toast('Наклон откалиброван');
   }, 1500);
 }
+/* ====== Автокалибровка наклона ====== */
+// При включении датчиков 2 с слушаем, как лежит телефон. Нет калибровки — делаем её сами.
+// Крепление не двигали (угол отличается меньше чем на 12°) — оставляем старую молча. Сдвинули — спрашиваем.
+// Для угла в повороте важна только ось «вверх», поэтому подножка почти не мешает.
+let leanOff = false, acBuf = null, acTries = 0;
+// Android (Chrome) и iPhone (Safari) отдают вектор ускорения с противоположными знаками.
+// Формулы настроены на iPhone, поэтому на Android переворачиваем вектор: иначе наклон в повороте путает лево и право.
+// Оси датчика привязаны к корпусу, а не к экрану, так что поворот экрана на расчёт не влияет.
+const IOS_ACC = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const ACC_S = IOS_ACC ? 1 : -1;
+if (!IOS_ACC && S.calConv !== 'ios') {
+  // один раз на Android: переводим старую калибровку и снимаем ручной «L/R перепутаны» — теперь это исправлено в расчёте
+  if (S.cal) { S.cal = S.cal.map(x => -x); g0 = S.cal; }
+  if (S.set.flip) { S.set.flip = false; setTimeout(() => toast('Наклон на Android исправлен, галочка «L/R перепутаны» снята', 3500), 4000); }
+  S.calConv = 'ios'; save(true);
+}
+function autoCalStart() { if (DEMO) return; acTries = 0; setTimeout(autoCalTry, 800); }
+function autoCalTry() {
+  if (!motionOn || DEMO || leanOff || calBuf) return;
+  acBuf = [];
+  setTimeout(() => {
+    const b = acBuf; acBuf = null;
+    if (!b || b.length < 10) { if (++acTries < 4) setTimeout(autoCalTry, 3000); return; }
+    const m = [0,1,2].map(i => b.reduce((s, v) => s + v[i], 0) / b.length), n = Math.hypot(...m) || 1, u = m.map(x => x / n);
+    const sd = Math.sqrt(b.reduce((s, v) => { const k = Math.hypot(...v) || 1, d = [v[0]/k - u[0], v[1]/k - u[1], v[2]/k - u[2]]; return s + d[0]*d[0] + d[1]*d[1] + d[2]*d[2]; }, 0) / b.length);
+    const moving = cur && Date.now() - cur.t < 3000 && speedMs > 1.5;
+    if (sd > 0.03 || moving) { if (++acTries < 40) setTimeout(autoCalTry, 8000); return; }   // трясётся или едем: попробуем позже
+    if (!g0) { setCal(u); toast('🎯 Наклон откалиброван автоматически', 2200); return; }
+    const ang = Math.acos(Math.max(-1, Math.min(1, u[0]*g0[0] + u[1]*g0[1] + u[2]*g0[2]))) * 180 / Math.PI;
+    if (ang >= 12 && $('modal').style.display !== 'flex') askCal(ang);
+  }, 2000);
+}
+function setCal(u) { g0 = u; S.cal = u; S.calConv = 'ios'; leanOff = false; save(true); }
+function askCal(ang) {
+  showModal(`<h3>🎯 Откалибровать наклон?</h3>
+    <p>Телефон стоит иначе, чем при прошлой калибровке (разница ${Math.round(ang)}°). Похоже, крепление сдвинули. Мотоцикл может стоять на подножке.</p>
+    <div class="btns"><button class="btn-acc" onclick="closeModal();calibrate()">Да, откалибровать</button><button onclick="noLean()">Ехать без наклона</button><button onclick="closeModal()">Оставить старую</button></div>`);
+}
+function noLean() { leanOff = true; closeModal(); renderLean(); toast('Едем без наклона. Включить: нажми на блок наклона', 2600); }
+function tapLean() { if (leanOff || !g0) calibrate(); }
+
 function arc(fromDeg, toDeg) {
   const pt = d => { const r = (d - 90) * Math.PI / 180; return [60 + 50*Math.cos(r), 62 + 50*Math.sin(r)]; };
   const [x1,y1] = pt(fromDeg), [x2,y2] = pt(toDeg);
@@ -1379,6 +1519,8 @@ function renderLeanMax() {
 }
 function renderLean() {
   if (!DEMO && !motionOn) { $('leanVal').innerText = 'нет датчика'; $('leanVal').style.fontSize = '14px'; renderLeanMax(); return; }
+  document.body.classList.toggle('nolean', !DEMO && leanOff);
+  if (!DEMO && leanOff) { $('leanVal').innerText = 'выкл · нажми'; $('leanVal').style.fontSize = '14px'; renderLeanMax(); return; }
   if (!DEMO && !g0) { $('leanVal').innerText = 'калибруй ⚙'; $('leanVal').style.fontSize = '14px'; renderLeanMax(); return; }
   $('leanVal').style.fontSize = '';
   const L = Math.max(-60, Math.min(60, lean));
@@ -1450,14 +1592,15 @@ function renderWeather() {
     bars[k].style.height = Math.min(18, 3 + v * 12) + 'px';
     bars[k].className = v >= 0.1 ? 'r' : '';
   }
-  let prob = null;
-  if (d.hourly) { const hi = d.hourly.time.findIndex(t => t > nowIso); if (hi > 0) prob = d.hourly.precipitation_probability[hi - 1]; }
+  let prob = null, prob2 = null;
+  if (d.hourly) { const hi = d.hourly.time.findIndex(t => t > nowIso); if (hi > 0) { prob = d.hourly.precipitation_probability[hi - 1]; prob2 = d.hourly.precipitation_probability[hi + 1]; } }
+  const trend = prob === null || prob2 == null ? '' : prob2 >= prob + 10 ? ' ↑' : prob2 <= prob - 10 ? ' ↓' : ' →';   // вероятность через 2 часа: растёт, падает, держится
   const el = $('wxRain');
   const first = next.findIndex(v => v >= 0.1);
   if (!next.length) { el.innerText = 'нет данных'; el.style.color = ''; }
-  else if (first === 0) { el.innerText = '🌧 Идёт дождь'; el.style.color = 'var(--rain)'; }
-  else if (first > 0) { el.innerText = `🌧 Дождь через ~${first * 15} мин`; el.style.color = 'var(--rain)'; }
-  else { el.innerText = 'Сухо ближайший час' + (prob !== null ? ` · ${prob}%` : ''); el.style.color = prob !== null && prob >= 50 ? 'var(--warn)' : 'var(--accent)'; }
+  else if (first === 0) { el.innerText = '🌧 Идёт дождь' + (prob !== null ? ` · ${prob}%${trend}` : ''); el.style.color = 'var(--rain)'; }
+  else if (first > 0) { el.innerText = `🌧 Дождь через ~${first * 15} мин` + (prob !== null ? ` · ${prob}%${trend}` : ''); el.style.color = 'var(--rain)'; }
+  else { el.innerText = 'Сухо ближайший час' + (prob !== null ? ` · ${prob}%${trend}` : ''); el.style.color = prob !== null && prob >= 50 ? 'var(--warn)' : 'var(--accent)'; }
   renderSun();
 }
 function renderSun() {
@@ -1673,6 +1816,7 @@ function openSettings() {
     <div class="field">Мигать «⛽» при запасе, км <input type="number" id="cWarn" inputmode="numeric" value="${S.set.fuelWarnKm}"></div>
     <div class="field">Выставить ODO по приборке <input type="number" id="cOdo" inputmode="numeric" placeholder="${fmtInt(odo())}"></div>
     <div class="field">Наклон L/R перепутаны <input type="checkbox" id="cFlip" ${S.set.flip ? 'checked' : ''}></div>
+    <div class="field">Спросить о завершении поездки после стоянки, мин <input type="number" id="cIdle" inputmode="numeric" value="${S.set.idleMin || 15}"></div>
     <div class="field">Кнопка SOS <input type="checkbox" id="cSos" ${S.set.sos ? 'checked' : ''}></div>
     <div class="field">Номер WhatsApp для SOS <input type="tel" id="cPhone" placeholder="+62…" value="${S.set.sosPhone}"></div>
     <div class="btns">
@@ -1696,6 +1840,7 @@ function saveSettings() {
   const o = parseFloat($('cOdo').value); if (o > 0) S.odoOffset = o - S.odoKm;
   S.set.night = $('cNight').value; S.set.theme = $('cTheme').value; renderSun();
   S.set.flip = $('cFlip').checked;
+  { const im = parseInt($('cIdle').value, 10); if (im >= 3 && im <= 29) S.set.idleMin = im; }
   S.set.sos = $('cSos').checked;
   S.set.sosPhone = $('cPhone').value.trim();
   save(true); closeModal(); renderRide(); renderSos(); toast('Сохранено');

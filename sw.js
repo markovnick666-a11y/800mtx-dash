@@ -1,6 +1,6 @@
 // Офлайн-режим. Свои файлы: сначала сеть, без сети — кэш.
 // Куски карты (OpenStreetMap) и библиотека карты: сначала кэш — меньше трафика и батареи, знакомые места видны без связи.
-const CACHE = 'dash-1796896771';
+const CACHE = 'dash-1796960000';
 const TILES = 'tiles-v1';
 const MAX_TILES = 1500;
 const FILES = ['./', './index.html', './intro2.mp4', './intro2.jpg', './moto.mp4', './bike_rear.webp', './bike_side.webp', './start_bg.webp', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png',
