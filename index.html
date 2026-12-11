@@ -623,7 +623,7 @@ async function startNativeGps() {
     await BG.addWatcher({ backgroundMessage:'Пишу трек поездки. Не закрывай, иначе запись остановится.', backgroundTitle:'800MT-X Dash', requestPermissions:true, stale:false, distanceFilter:0 }, (loc, err) => {
       if (err) {
         $('gpsDot').className = 'dot'; gpsTxt.innerText = err.code === 'NOT_AUTHORIZED' ? 'НЕТ ДОСТУПА' : 'ПОИСК…';
-        if (err.code === 'NOT_AUTHORIZED') showModal(`<h3>Нужен доступ к геопозиции</h3><p>Без него приложение не видит скорость и не пишет трек. В настройках приложения открой «Разрешения» → «Местоположение» → «Разрешить всегда».</p><div class="btns"><button class="btn-acc" onclick="BG.openSettings()">Открыть настройки</button></div>`);
+        if (err.code === 'NOT_AUTHORIZED') showModal(`<h3>Нужен доступ к геопозиции</h3><p>Без него приложение не видит скорость и не пишет трек. В настройках приложения открой «Разрешения» → «Местоположение» → «Разрешить только во время использования» и включи «Точное местоположение». Трек будет писаться и в свёрнутом виде, пока в шторке висит уведомление «Пишу трек поездки».</p><div class="btns"><button class="btn-acc" onclick="BG.openSettings()">Открыть настройки</button></div>`);
         return;
       }
       if (!loc) return;
