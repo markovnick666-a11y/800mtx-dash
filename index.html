@@ -548,7 +548,8 @@
 const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
-const APP_VER = '11.12 · v12';
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const APP_VER = '11.12 · v13' + (NATIVE ? ' · Android' : '');
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
@@ -611,8 +612,31 @@ function hav(a, b, c, d) {
   return R*2*Math.atan2(Math.sqrt(x), Math.sqrt(1-x));
 }
 let cur = null, lastPt = null, lastFixT = 0, speedMs = 0, prevSpeed = null, prevSpeedT = 0, gLong = 0;
-let watchId = null;
+let watchId = null, BG = null;
+function nativePlugin(n) { try { return window.Capacitor.registerPlugin(n); } catch(e) { return null; } }
+// В приложении для Android: GPS через фоновую службу, трек пишется и в свёрнутом виде, и при погашенном экране
+async function startNativeGps() {
+  BG = nativePlugin('BackgroundGeolocation'); if (!BG) return false;
+  watchId = 'native';
+  try { const LN = nativePlugin('LocalNotifications'); if (LN) await LN.requestPermissions(); } catch(e) {}
+  try {
+    await BG.addWatcher({ backgroundMessage:'Пишу трек поездки. Не закрывай, иначе запись остановится.', backgroundTitle:'800MT-X Dash', requestPermissions:true, stale:false, distanceFilter:0 }, (loc, err) => {
+      if (err) {
+        $('gpsDot').className = 'dot'; gpsTxt.innerText = err.code === 'NOT_AUTHORIZED' ? 'НЕТ ДОСТУПА' : 'ПОИСК…';
+        if (err.code === 'NOT_AUTHORIZED') showModal(`<h3>Нужен доступ к геопозиции</h3><p>Без него приложение не видит скорость и не пишет трек. В настройках приложения открой «Разрешения» → «Местоположение» → «Разрешить всегда».</p><div class="btns"><button class="btn-acc" onclick="BG.openSettings()">Открыть настройки</button></div>`);
+        return;
+      }
+      if (!loc) return;
+      onFix({ coords:{ latitude:loc.latitude, longitude:loc.longitude, speed:loc.speed, accuracy:loc.accuracy, altitude:loc.altitude, altitudeAccuracy:loc.altitudeAccuracy, heading:loc.bearing }, timestamp:loc.time || Date.now() });
+    });
+    return true;
+  } catch(e) { watchId = null; return false; }
+}
 function startGps() {
+  if (NATIVE && watchId === null) { startNativeGps().then(ok => { if (!ok && watchId === null) startWebGps(); }); return; }
+  startWebGps();
+}
+function startWebGps() {
   if (!('geolocation' in navigator) || watchId !== null) return;
   watchId = navigator.geolocation.watchPosition(onFix, err => {
     $('gpsDot').className = 'dot';
@@ -2002,6 +2026,11 @@ function dayGpx(D) {
     D.tracks.map((t, i) => t.length < 2 ? '' : `<trk><name>Поездка ${i + 1} · ${new Date(D.rides[i].start).toTimeString().slice(0,5)}</name><trkseg>\n` + t.map(p => `<trkpt lat="${p[0]}" lon="${p[1]}">${p[2] != null ? `<ele>${p[2]}</ele>` : ''}<time>${ts(p[3])}</time></trkpt>`).join('\n') + '\n</trkseg></trk>\n').join('') + '</gpx>';
 }
 async function shareFile(name, text, type) {
+  if (NATIVE) { try {
+    const FS = nativePlugin('Filesystem'), SH = nativePlugin('Share');
+    const r = await FS.writeFile({ path:name, data:text, directory:'CACHE', encoding:'utf8' });
+    await SH.share({ title:name, files:[r.uri] }); return;
+  } catch(e) { if (!/cancel/i.test(String(e && e.message))) toast('Не удалось сохранить файл', 2000); return; } }
   const blob = new Blob([text], { type });
   try { const file = new File([blob], name, { type }); if (navigator.canShare && navigator.canShare({ files:[file] })) { await navigator.share({ files:[file], title:name }); return; } }
   catch(e) { if (e && e.name === 'AbortError') return; }
@@ -2919,10 +2948,43 @@ function openMenu() {
       ${mItem('💡', S.set.awake === false ? 'Экран гаснет' : 'Экран не гаснет', 'toggleAwake()', S.set.awake !== false)}
     </div>
     <h4>Ещё</h4><div class="mgrid">
+      ${mItem('💾', 'Перенос данных', 'openTransfer()')}
+      ${NATIVE ? mItem('🔋', 'Настройки приложения', 'BG && BG.openSettings()') : ''}
       ${mItem('🔧', 'ТО', 'openService()')}
       ${mItem('🏆', 'Ачивки', 'openAch()')}
     </div>`);
   $('sheet').classList.add('menu');
+}
+// Перенос данных: журнал, треки, настройки, ТО, заправки — одним файлом (например, из браузера в приложение)
+function idbAll(store) { return idb().then(d => new Promise((res, rej) => { const out = {}; const q = d.transaction(store).objectStore(store).openCursor();
+  q.onsuccess = () => { const c = q.result; if (c) { out[c.key] = c.value; c.continue(); } else res(out); }; q.onerror = () => rej(q.error); })); }
+function openTransfer() {
+  showModal(`<h3>💾 Перенос данных</h3>
+    <p>Сохрани файл в одном месте и загрузи в другом, например из браузера в приложение для Android. В файле журнал поездок с треками, заправки, ТО, метки, ачивки и настройки.</p>
+    <div class="btns"><button class="btn-acc" onclick="exportAll()">📤 Сохранить файл</button><button onclick="$('impF').click()">📥 Загрузить файл</button></div>
+    <input type="file" id="impF" accept=".json,application/json" style="display:none" onchange="importAll(this.files[0])">
+    <p class="muted" style="font-size:12px">Загрузка заменит данные на этом телефоне данными из файла.</p>`);
+}
+async function exportAll() {
+  saveTrack(true); save(true);
+  let trk = {}; try { trk = await idbAll('trk'); } catch(e) {}
+  Object.keys(localStorage).filter(k => k.startsWith('trk_')).forEach(k => { try { trk[k.slice(4)] = JSON.parse(localStorage.getItem(k)); } catch(e) {} });
+  shareFile(`800MTX_данные_${today()}.json`, JSON.stringify({ app:'800mtx-dash', v:1, t:Date.now(), S, trk }), 'application/json');
+}
+function importAll(f) {
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { let d; try { d = JSON.parse(rd.result); } catch(e) { toast('Это не файл с данными приложения', 2000); return; }
+    if (!d || d.app !== '800mtx-dash' || !d.S) { toast('Это не файл с данными приложения', 2000); return; }
+    window._imp = d;
+    showModal(`<h3>Загрузить данные?</h3><p>В файле ${(d.S.rides || []).length} поездок, ${Object.keys(d.trk || {}).length} треков, сохранён ${new Date(d.t).toLocaleString('ru-RU')}. Данные на этом телефоне будут заменены.</p>
+      <div class="btns"><button class="btn-acc" onclick="doImport()">Загрузить</button><button onclick="closeModal()">Отмена</button></div>`); };
+  rd.readAsText(f);
+}
+async function doImport() {
+  const d = window._imp; if (!d) return;
+  try { for (const [k, v] of Object.entries(d.trk || {})) await idbPut('trk', +k, v); } catch(e) { toast('Не удалось записать треки', 2000); return; }
+  S = d.S; save(true); toast('Данные загружены, перезапускаю…', 1500); setTimeout(() => location.reload(), 1200);
 }
 function askResetTrip() {
   showModal(`<h3>↺ Сбросить Trip A?</h3><p>Сейчас на счётчике ${(S.tripA || 0).toFixed(1)} км. Общий пробег (ODO) и журнал поездок не изменятся.</p>
@@ -3039,7 +3101,7 @@ async function keepAwake() { if (S.set.awake === false) return; try { if ('wakeL
 function toggleAwake() {
   S.set.awake = S.set.awake === false; save(true);
   if (S.set.awake) { keepAwake(); toast('💡 Экран не гаснет, пока приложение открыто', 2200); }
-  else { try { if (wakeLock) wakeLock.release(); } catch(e) {} wakeLock = null; toast('Экран гаснет как обычно. Когда экран погашен, запись трека на паузе', 3000); }
+  else { try { if (wakeLock) wakeLock.release(); } catch(e) {} wakeLock = null; toast(NATIVE ? 'Экран гаснет как обычно. Трек всё равно пишется' : 'Экран гаснет как обычно. Когда экран погашен, запись трека на паузе', 3000); }
 }
 let hiddenAt = 0;
 function flushAll() { try { saveTrack(true); save(true); } catch(e) {} }
@@ -3047,7 +3109,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); flushAll(); return; }
   keepAwake(); renderWeather();
   const away = hiddenAt ? Date.now() - hiddenAt : 0; hiddenAt = 0;
-  if (S.ride && away > 20000) toast(`⏸ Приложение было свёрнуто ${Math.max(1, Math.round(away / 60000))} мин, запись стояла. Поездка та же, пропуск добавлю по прямой`, 3500);
+  if (S.ride && away > 20000 && !NATIVE) toast(`⏸ Приложение было свёрнуто ${Math.max(1, Math.round(away / 60000))} мин, запись стояла. Поездка та же, пропуск добавлю по прямой`, 3500);
 });
 window.addEventListener('pagehide', flushAll);
 document.addEventListener('click', () => { keepAwake(); if (!motionOn && S.started) startMotion(); });
@@ -3072,7 +3134,7 @@ else if (S.started) { $('start').style.display = 'none'; startGps(); }
 // Датчики движения на iOS требуют нажатия — включатся при первом тапе по экрану.
 
 /* офлайн */
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
+if (!NATIVE && 'serviceWorker' in navigator && location.protocol === 'https:') {
   // Новая версия: браузер проверяет sw.js без кэша, новая версия сразу берёт управление и страница один раз перезагружается
   const hadCtl = !!navigator.serviceWorker.controller; let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtl && !reloaded && !S.ride) { reloaded = true; location.reload(); } });

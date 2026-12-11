@@ -1,0 +1,61 @@
+name: Android APK
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'app/**', 'assets/**', 'lib/**', 'fonts/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: android
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Web files
+        run: |
+          mkdir -p app/www
+          cp -r index.html manifest.webmanifest *.png *.webp *.jpg *.mp4 assets fonts lib app/www/
+      - name: Capacitor project
+        working-directory: app
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add android
+          npx cap sync android
+      - name: Icon, name, version
+        working-directory: app/android
+        run: |
+          R=app/src/main/res
+          rm -rf $R/mipmap-anydpi-v26
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            n=${d%%:*}; s=${d##*:}
+            convert ../www/icon-512.png -resize ${s}x${s} $R/mipmap-$n/ic_launcher.png
+            cp $R/mipmap-$n/ic_launcher.png $R/mipmap-$n/ic_launcher_round.png
+          done
+          sed -i 's#</resources>#    <string name="capacitor_background_geolocation_notification_channel_name">Запись трека</string>\n    <string name="capacitor_background_geolocation_notification_color">\#00e5cc</string>\n</resources>#' $R/values/strings.xml
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" app/build.gradle
+          grep -n "versionCode\|versionName" app/build.gradle
+      - name: Build APK
+        working-directory: app/android
+        run: |
+          mkdir -p ~/.android && cp ../debug.keystore ~/.android/debug.keystore
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon -q
+          cp app/build/outputs/apk/debug/app-debug.apk ../../800mtx-dash.apk
+          ls -la ../../800mtx-dash.apk
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android >/dev/null 2>&1 || gh release create android --title "800MT-X Dash для Android" --notes "Установочный файл приложения." --latest=false
+          gh release upload android 800mtx-dash.apk --clobber
+          gh release edit android --notes "Сборка ${{ github.run_number }} от $(date -u +'%d.%m.%Y %H:%M') UTC. Скачать: 800mtx-dash.apk ниже."

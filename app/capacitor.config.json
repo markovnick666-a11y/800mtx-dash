@@ -1,0 +1,8 @@
+{
+  "appId": "com.markov.mtxdash",
+  "appName": "800MT-X Dash",
+  "webDir": "www",
+  "android": {
+    "useLegacyBridge": true
+  }
+}

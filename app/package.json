@@ -1,0 +1,15 @@
+{
+  "name": "mtx-dash-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Android-обёртка 800MT-X Dash: тот же экран + запись трека в фоне",
+  "dependencies": {
+    "@capacitor/android": "9.1.1",
+    "@capacitor/cli": "9.1.1",
+    "@capacitor/core": "9.1.1",
+    "@capacitor/filesystem": "9.0.0",
+    "@capacitor/local-notifications": "9.0.0",
+    "@capacitor/share": "9.0.2",
+    "@capacitor-community/background-geolocation": "2.0.0"
+  }
+}
