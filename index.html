@@ -176,7 +176,7 @@
   #mini .maplibregl-ctrl-attrib { font-size:8px; }
   html.night #mini canvas { filter:sepia(1) saturate(5) hue-rotate(-45deg) brightness(.75); }
   .mmrt { left:auto; right:6px; bottom:6px; width:auto; height:28px; padding:0 9px; font-size:11px; }
-  .mmroute { position:absolute; z-index:500; left:6px; top:6px; right:40px; background:var(--panel); border:1px solid var(--accent); white-space:normal !important; color:var(--strong); border-radius:9px; padding:2px 3px 2px 7px; font-size:12px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:.95; }
+  .mmroute { position:absolute; z-index:500; left:38px; top:6px; right:40px; background:var(--panel); border:1px solid var(--accent); white-space:normal !important; color:var(--strong); border-radius:9px; padding:2px 3px 2px 7px; font-size:12px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:.95; }
   .mmroute span { color:var(--muted); font-weight:600; }
   .rtsel { display:flex; gap:6px; margin:8px 0 4px; }
   /* Сменные блоки (держи 1 с — выбрать, что показывать) */
@@ -237,6 +237,7 @@
   #mmLay { right:6px; top:102px; font-size:14px; }
   #mmZin { right:6px; top:6px; } #mmZout { right:6px; top:38px; } #mmMe { right:6px; top:70px; font-size:19px; }
   #mmTil { right:6px; bottom:6px; font-size:13px; letter-spacing:-1px; }
+  #mmSearch { left:6px; top:6px; font-size:14px; border-color:var(--accent); }
   .mmgo { left:6px; bottom:6px; width:auto; height:28px; padding:0 9px; font-size:11px; color:var(--accent); border-color:var(--accent); }
   #markBtn .mk { font-size:clamp(14px,calc(5 * var(--vh)),18px); letter-spacing:3px; line-height:1; }
   #markBtn span { white-space:nowrap; font-size:clamp(9px,calc(2.8 * var(--vh)),11px); letter-spacing:1px; font-weight:500; opacity:.75; }
@@ -442,6 +443,22 @@
   #start .small { font-size:13px; color:rgba(255,255,255,.82); max-width:470px; line-height:1.5; text-transform:none; text-shadow:0 1px 8px rgba(0,0,0,.7); }
   #start .small b { color:#fff; }
   #start button { background:var(--accent); color:var(--onAcc); border:none; font-size:17px; padding:15px 40px; }
+  /* Блоки: единые размеры — подпись, крупное значение, одна строка пояснения */
+  #tiles .tile { container-type:size; }
+  #tiles .tile .tc { gap:1px; overflow:hidden; }
+  #tiles .tile .tc > *, #tiles .tile .wxtop > *, #tiles .tile .hrow > * { min-width:0; max-width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  #tiles .tile .lbl { font-size:9px; letter-spacing:.5px; line-height:1.2; }
+  #tiles .tile .wxtop { gap:4px; align-items:baseline; min-width:0; }
+  #tiles .tile .wxtop .mini, #tiles .tile .wxtop .mini b { font-size:9px; }
+  #tiles .tile .tv, #tiles .tile #wxProb, #tiles .tile #leanVal { font-size:clamp(13px, min(calc(6 * var(--vh)), 36cqi, 34cqh), 24px); font-weight:400; line-height:1.05; }
+  #tiles .tile .tv small { font-size:.45em; }
+  #tiles .tile .mini, #tiles .tile #wxRain, #tiles .tile #wxSun, #tiles .tile #wxWind { font-size:10px; line-height:1.25; font-weight:500; color:var(--muted); }
+  #tiles .tile #wxRain { color:inherit; }
+  #tiles .tile .age { display:none; }
+  #tiles .tile .bars { height:8px; flex:0 0 8px; }
+  #tiles .tile #hdgA { font-size:.8em; }
+  @container (max-height:118px) { #tiles .tile #wxWind, #tiles .tile .bars { display:none; } }
+  @container (max-height:86px) { #tiles .tile #wxRain, #tiles .tile #wxSun, #tiles .tile .tc > .mini { display:none; } }
 </style>
 </head>
 <body>
@@ -484,6 +501,7 @@
     <div class="panel minimap" id="miniWrap">
       <div id="mini"></div>
       <div class="mmmsg" id="miniMsg">ожидаю GPS… · офлайн-карты — ☰ меню</div>
+      <button class="mmbtn" id="mmSearch" onclick="openRoute()" title="Поиск места" aria-label="Поиск места">🔍</button>
       <button class="mmbtn" id="mmZin" onclick="miniZoom(1)">+</button>
       <button class="mmbtn" id="mmZout" onclick="miniZoom(-1)">−</button>
       <button class="mmbtn" id="mmMe" onclick="centerMe()">⌖</button>
@@ -586,7 +604,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '11.12 · v14' + (NATIVE ? ' · Android' : '');
+const APP_VER = '11.12 · v15' + (NATIVE ? ' · Android' : '');
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
@@ -979,7 +997,7 @@ function addOverlays() {
   const lay = (o) => { if (!m.getLayer(o.id)) m.addLayer(o); };
   // маршрут — бирюзовый, цвет приложения, с тёмной обводкой (виден и на спутнике); пройденные сегодня треки — светлые, чтобы не путать с маршрутом
   lay({ id:'routeCase', type:'line', source:'route', paint:{ 'line-color':'#001a17', 'line-width':5.5, 'line-opacity':.85, 'line-blur':0.3 }, layout:{ 'line-cap':'round', 'line-join':'round' } });
-  lay({ id:'route', type:'line', source:'route', paint:{ 'line-color':acc, 'line-width':3.5, 'line-opacity':1 }, layout:{ 'line-cap':'round', 'line-join':'round' } });
+  lay({ id:'route', type:'line', source:'route', paint:{ 'line-color':document.documentElement.classList.contains('light') ? '#00a693' : '#00e5cc', 'line-width':3.5, 'line-opacity':1 }, layout:{ 'line-cap':'round', 'line-join':'round' } });
   lay({ id:'track', type:'line', source:'track', paint:{ 'line-color':document.documentElement.classList.contains('light') ? '#455a64' : '#e8eeee', 'line-width':2.5, 'line-opacity':.75 }, layout:{ 'line-cap':'round', 'line-join':'round' } });
   lay({ id:'dest', type:'circle', source:'dest', paint:{ 'circle-radius':['match',['get','k'],'via',8,7], 'circle-color':['match',['get','k'],'via','#ffffff','#ff3b30'], 'circle-stroke-color':['match',['get','k'],'via',acc,'#fff'], 'circle-stroke-width':['match',['get','k'],'via',3,2] } });
   lay({ id:'fuel', type:'circle', source:'fuel', paint:{ 'circle-radius':7, 'circle-color':'#ffb300', 'circle-stroke-color':'#000', 'circle-stroke-width':2 } });
@@ -2353,9 +2371,9 @@ function renderWeather() {
   const first = next.findIndex(v => v >= 0.1);
   const pe = $('wxProb'); if (pe) { pe.innerText = prob !== null ? `${prob}%${trend}` : '--%'; pe.style.color = prob !== null && prob >= 50 ? 'var(--warn)' : ''; }
   if (!next.length) { el.innerText = 'нет данных'; el.style.color = ''; }
-  else if (first === 0) { el.innerText = '🌧 Идёт дождь'; el.style.color = 'var(--rain)'; }
-  else if (first > 0) { el.innerText = `🌧 через ~${first * 15} мин`; el.style.color = 'var(--rain)'; }
-  else { el.innerText = 'Сухо ближайший час'; el.style.color = prob !== null && prob >= 50 ? 'var(--warn)' : 'var(--accent)'; }
+  else if (first === 0) { el.innerText = '🌧 Идёт'; el.style.color = 'var(--rain)'; }
+  else if (first > 0) { el.innerText = `🌧 ~${first * 15} мин`; el.style.color = 'var(--rain)'; }
+  else { el.innerText = 'Сухо 1 ч'; el.style.color = prob !== null && prob >= 50 ? 'var(--warn)' : 'var(--accent)'; }
   renderSun();
 }
 function renderSun() {
@@ -2370,7 +2388,7 @@ function renderSun() {
   const age = Math.round((Date.now() - w.t) / 60000);
   const ageTxt = age < 60 ? `${age}м` : `${Math.floor(age/60)}ч`;
   if ($('sunT')) $('sunT').innerText = next.slice(11,16);
-  $('wxSun').innerHTML = `через ${Math.floor(diff/60)}ч ${diff%60}м <span style="opacity:.5">· обн. ${ageTxt}</span>`;
+  $('wxSun').innerHTML = `через ${Math.floor(diff/60)}ч ${diff%60}м <span class="age" style="opacity:.5">· обн. ${ageTxt}</span>`;
   // мигающее предупреждение за 30 минут до заката
   const chip = $('sunChip');
   if (diff > 0 && diff <= 30) { chip.style.display = ''; chip.innerText = `🌅 Закат ${diff} мин`; }
@@ -2398,7 +2416,9 @@ function applyNight(isNight) {
   let base = S.set.theme || 'classic';
   if ((S.set.dim || 100) <= 25 && base === 'light') base = 'classic';   // на 25% — тёмная тема, OLED тратит меньше и меньше греется
   document.documentElement.classList.toggle('fx', !!S.set.fx);
-  const t = (S.set.night !== 'off' && lastIsNight === true) ? 'night' : base;
+  const hr = new Date().getHours(), dark = lastIsNight == null ? (hr < 6 || hr >= 18) : lastIsNight === true;
+  let t = base;
+  if (S.set.night !== 'off') t = dark ? 'classic' : ((S.set.dim || 100) <= 25 ? 'classic' : 'light');
   const h = document.documentElement;
   h.classList.toggle('light', t === 'light'); h.classList.toggle('night', t === 'night');
   const mc = document.querySelector('meta[name=theme-color]'); if (mc) mc.content = t === 'light' ? '#eef1f2' : '#000000';
@@ -2548,11 +2568,12 @@ function openSettings() {
         <option value="night" ${S.set.theme==='night'?'selected':''}>Ночная (красная)</option>
       </select></div>
     <p style="margin:2px 0 6px">Экран iPhone X — OLED: чёрный пиксель не светится. Классика и Ночная тратят меньше батареи и меньше греют, чем Светлая.</p>
-    <div class="field">Ночная тема после заката
+    <div class="field">Тема по времени суток
       <select id="cNight" style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px">
-        <option value="auto" ${S.set.night!=='off'?'selected':''}>Включать сама</option>
-        <option value="off" ${S.set.night==='off'?'selected':''}>Не включать</option>
+        <option value="auto" ${S.set.night!=='off'?'selected':''}>Авто: днём светлая, вечером классика</option>
+        <option value="off" ${S.set.night==='off'?'selected':''}>Не менять, как выбрано выше</option>
       </select></div>
+    <p style="margin:2px 0 6px">В режиме «Авто» тема выше не действует. Ночная (красная) включается только вручную: выбери её выше и поставь «Не менять».</p>
     <div class="field">Шрифт
       <select id="cFont" style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px">
         <option value="oswald" ${(S.set.font||'oswald')==='oswald'?'selected':''} style="font-family:Oswald">Oswald (тонкий, вытянутый)</option>
