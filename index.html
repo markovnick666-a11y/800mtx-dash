@@ -623,12 +623,12 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '11.12 · v18' + (NATIVE ? ' · Android' : '');
+const APP_VER = '12.12 · v19' + (NATIVE ? ' · Android' : '');
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
   fuel:[], svcAt:null, marks:[],
-  set:{ font:'oswald', splash:true, fx:false, dim:100, mapOff:false, aux:7, avgDef:5.0, fuelWarnKm:60, theme:'classic', night:'auto', scale:1, orient:'land', orFix:false, rotDir:90, tank:22.5, interval:5000, sos:false, sosPhone:'', flip:false, shortcut:'Insta360', routeType:'fast', tolls:'auto', idleMin:15, layer:'map', screen:'auto', voice:true, awake:true },
+  set:{ font:'oswald', splash:true, fx:false, dim:100, mapOff:false, aux:7, avgDef:5.0, fuelWarnKm:60, theme:'auto', night:'auto', scale:1, orient:'land', orFix:false, rotDir:90, tank:22.5, interval:5000, sos:false, sosPhone:'', flip:false, shortcut:'Insta360', routeType:'fast', tolls:'auto', idleMin:15, layer:'map', screen:'auto', voice:true, awake:true },
   cal:null, wx:null, started:false, rec:null
 };
 let S;
@@ -2469,15 +2469,16 @@ function cycleDim() {
   toast(S.set.dim === 25 ? '☀25 · жара: тусклый экран, тёмная тема' : '☀' + S.set.dim + (S.set.dim === 100 ? ' · максимум = яркость iPhone' : ''), 1500);
 }
 let lastIsNight = null;
+// Тема: «Авто» — днём светлая, в тёмное время классика. Ночная (красная) — только если выбрать её вручную, сама она не включается никогда.
+if (S.set.themeV !== 2) { S.set.theme = 'auto'; S.set.themeV = 2; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 function applyNight(isNight) {
   setTimeout(applyScreen, 0);
   if (isNight !== null && isNight !== undefined) lastIsNight = isNight;
-  let base = S.set.theme || 'classic';
-  if ((S.set.dim || 100) <= 25 && base === 'light') base = 'classic';   // на 25% — тёмная тема, OLED тратит меньше и меньше греется
+  const sel = ['auto', 'light', 'classic', 'night'].includes(S.set.theme) ? S.set.theme : 'auto';
   document.documentElement.classList.toggle('fx', !!S.set.fx);
   const hr = new Date().getHours(), dark = lastIsNight == null ? (hr < 6 || hr >= 18) : lastIsNight === true;
-  let t = base;
-  if (S.set.night !== 'off') t = dark ? 'classic' : ((S.set.dim || 100) <= 25 ? 'classic' : 'light');
+  let t = sel === 'auto' ? (dark ? 'classic' : 'light') : sel;
+  if ((S.set.dim || 100) <= 25 && t === 'light') t = 'classic';   // на 25% — тёмная тема, OLED тратит меньше и меньше греется
   const h = document.documentElement;
   h.classList.toggle('light', t === 'light'); h.classList.toggle('night', t === 'night');
   const mc = document.querySelector('meta[name=theme-color]'); if (mc) mc.content = t === 'light' ? '#eef1f2' : '#000000';
@@ -2635,17 +2636,12 @@ function openSettings() {
       </span></div>
     <div class="field">Тема
       <select id="cTheme" style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px">
-        <option value="classic" ${S.set.theme==='classic'?'selected':''}>Классика</option>
-        <option value="light" ${S.set.theme==='light'?'selected':''}>Светлая</option>
+        <option value="auto" ${S.set.theme==='auto'?'selected':''}>Авто: днём светлая, ночью классика</option>
+        <option value="light" ${S.set.theme==='light'?'selected':''}>Светлая всегда</option>
+        <option value="classic" ${S.set.theme==='classic'?'selected':''}>Классика всегда</option>
         <option value="night" ${S.set.theme==='night'?'selected':''}>Ночная (красная)</option>
       </select></div>
-    <p style="margin:2px 0 6px">Экран iPhone X — OLED: чёрный пиксель не светится. Классика и Ночная тратят меньше батареи и меньше греют, чем Светлая.</p>
-    <div class="field">Тема по времени суток
-      <select id="cNight" style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px">
-        <option value="auto" ${S.set.night!=='off'?'selected':''}>Авто: днём светлая, вечером классика</option>
-        <option value="off" ${S.set.night==='off'?'selected':''}>Не менять, как выбрано выше</option>
-      </select></div>
-    <p style="margin:2px 0 6px">В режиме «Авто» тема выше не действует. Ночная (красная) включается только вручную: выбери её выше и поставь «Не менять».</p>
+    <p style="margin:2px 0 6px">Ночная (красная) сама не включается никогда, только если выбрать её здесь. Экран iPhone X — OLED: Классика и Ночная тратят меньше батареи, чем Светлая.</p>
     <div class="field">Шрифт
       <select id="cFont" style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px">
         <option value="oswald" ${(S.set.font||'oswald')==='oswald'?'selected':''} style="font-family:Oswald">Oswald (тонкий, вытянутый)</option>
@@ -2689,7 +2685,7 @@ function saveSettings() {
   S.set.fx = $('cFx').value === '1';
   S.set.font = $('cFont').value; S.set.splash = $('cSplash').checked; S.set.moto = $('cMoto').checked; motoApplySetting(); applyFont();
   const o = parseFloat($('cOdo').value); if (o > 0) S.odoOffset = o - S.odoKm;
-  S.set.night = $('cNight').value; S.set.theme = $('cTheme').value; renderSun();
+  S.set.theme = $('cTheme').value; renderSun();
   S.set.flip = $('cFlip').checked;
   if ($('cScreen')) S.set.screen = $('cScreen').value;
   { const im = parseInt($('cIdle').value, 10); if (im >= 3 && im <= 29) S.set.idleMin = im; }
