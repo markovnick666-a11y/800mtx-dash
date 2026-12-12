@@ -478,6 +478,11 @@
   button:active { transform:scale(.96); }
   .tile { transition:background-color .3s, border-color .3s; }
   @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+  .meMk { width:46px; height:46px; pointer-events:none; }
+  .meMk svg { position:absolute; inset:0; width:100%; height:100%; display:none; filter:drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+  .meMk.mv svg { display:block; }
+  .meMk .dotc { position:absolute; left:50%; top:50%; width:20px; height:20px; margin:-10px 0 0 -10px; border-radius:50%; background:#00e5cc; border:3px solid #fff; box-shadow:0 0 0 2px rgba(0,26,23,.45); }
+  .meMk.mv .dotc { display:none; }
 </style>
 </head>
 <body>
@@ -561,7 +566,7 @@
   <div class="tc" data-t="head"><div class="lbl">Курс</div><div class="hrow"><span id="hdgA">⬆</span><div class="tv" id="hdgV">—</div></div><div class="mini" id="hdgS">появится в движении</div></div>
   <div class="tc" data-t="spd"><div class="lbl">Скорость</div><div class="tv" id="spdV">0</div><div class="mini">по GPS</div></div>
   <div class="tc" data-t="ride"><div class="lbl">Поездка</div><div class="tv" id="rideV">—</div><div class="mini" id="rideS">начнётся, когда поедешь</div></div>
-  <div class="tc" data-t="fuel"><div class="lbl">Запас хода</div><div class="tv" id="fuelV">—</div><div class="mini" id="fuelS">отметь полный бак</div></div>
+  <div class="tc" data-t="fuel"><div class="lbl">Запас хода</div><div class="tv" id="fuelV">—</div><div class="mini" id="fuelS">отметь заправку</div></div>
 </div>
 
 <div class="bottom">
@@ -623,7 +628,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '12.12 · v19' + (NATIVE ? ' · Android' : '');
+const APP_VER = '12.12 · v20' + (NATIVE ? ' · Android' : '');
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
@@ -1047,8 +1052,7 @@ function addOverlays() {
   lay({ id:'dest', type:'circle', source:'dest', paint:{ 'circle-radius':['match',['get','k'],'via',11,10], 'circle-color':['match',['get','k'],'via','#ffffff','#ff3b30'], 'circle-stroke-color':['match',['get','k'],'via',acc,'#fff'], 'circle-stroke-width':['match',['get','k'],'via',3,2] } });
   lay({ id:'destNum', type:'symbol', source:'dest', filter:['==',['get','k'],'via'], layout:{ 'text-field':['get','n'], 'text-font':['Noto Sans Medium'], 'text-size':13, 'text-allow-overlap':true, 'text-ignore-placement':true }, paint:{ 'text-color':'#001a17' } });
   lay({ id:'fuel', type:'circle', source:'fuel', paint:{ 'circle-radius':9, 'circle-color':'#ffb300', 'circle-stroke-color':'#000', 'circle-stroke-width':2 } });
-  lay({ id:'me', type:'circle', source:'me', paint:{ 'circle-radius':11, 'circle-color':acc, 'circle-stroke-color':'#fff', 'circle-stroke-width':3 } });
-  addMotoIcon(m, acc);
+  // своё положение рисует отдельный значок-стрелка (meMk), слой 'me' больше не нужен
   addRasterLayers(m);
   miniReady = true; trackDirty = true; refreshOverlays(true);
 }
@@ -1150,7 +1154,7 @@ function initMini(lat, lon) {
     const pack = packFor(lat, lon), st = buildStyle(pack);
     miniStyleKey = st.key;
     miniMap = new maplibregl.Map({ container:'mini', style:st.style, center:[lon, lat], zoom:miniZ, interactive:true, dragRotate:false, pitchWithRotate:false, touchPitch:false,
-      keyboard:false, boxZoom:false, minZoom:5, maxZoom:18, attributionControl:false, fadeDuration:0, renderWorldCopies:false, pixelRatio:Math.min(2, devicePixelRatio || 1), maxPitch:0 });
+      keyboard:false, boxZoom:false, minZoom:5, maxZoom:18, attributionControl:false, fadeDuration:0, renderWorldCopies:false, pixelRatio:Math.min(2, devicePixelRatio || 1), maxPitch:60 });
     try { miniMap.touchZoomRotate.disableRotation(); } catch(e) {}
     // двигаешь или зумируешь карту пальцем — она перестаёт следовать за тобой, в центре прицел с расстоянием; ⌖ возвращает
     miniMap.on('dragstart', e => { if (e.originalEvent) exploreOn(); });
@@ -1179,20 +1183,61 @@ setTimeout(() => {
   initMini(p[0], p[1]);
   setTimeout(() => { if (!cur && $('miniSrc')) $('miniSrc').innerText += ' · ищу GPS'; }, 1500);
 }, 1800);
+// Камера как в навигаторе: в движении или с маршрутом карта повёрнута по ходу, наклонена, ты внизу экрана и видно, что впереди.
+// Смотришь карту пальцем или поиском — вид сверху, север вверху. Положение плавно движется между отметками GPS (~30 кадров в секунду).
+let camAnim = null, camRaf = 0, camLast = 0, camB = 0, camP = 0, camPad = 0, meShown = null, meMk = null, lastFixAt = 0, styleChkT = 0;
+const CHEV_SVG = '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path d="M24 4 L40.5 42 L24 32.5 L7.5 42 Z" fill="none" stroke="#001a17" stroke-width="6" stroke-linejoin="round" opacity=".55"/><path d="M24 4 L40.5 42 L24 32.5 L7.5 42 Z" fill="#00e5cc" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/></svg>';
+function placeMe(p) {
+  if (!miniMap || !window.maplibregl) return;
+  if (!meMk) { const el = document.createElement('div'); el.className = 'meMk'; el.innerHTML = CHEV_SVG + '<i class="dotc"></i>';
+    meMk = new maplibregl.Marker({ element:el, rotationAlignment:'map', pitchAlignment:'map' }).setLngLat(p).addTo(miniMap); }
+  meMk.setLngLat(p);
+  const arrow = meB != null && (meMv || speedMs * 3.6 > 3);
+  meMk.getElement().classList.toggle('mv', arrow);
+  if (arrow) meMk.setRotation(meB);
+}
+function navOn() { return !exploring && !!cur && (!!S.route || meMv) && meB != null; }
+function camKick() { if (!camRaf) camRaf = requestAnimationFrame(camFrame); }
+function camFrame(ts) {
+  camRaf = 0; const m = miniMap; if (!m) return;
+  if (ts - camLast < 30) { camRaf = requestAnimationFrame(camFrame); return; }
+  camLast = ts;
+  let busy = false, p = meShown;
+  if (camAnim) {
+    const f = Math.min(1, (ts - camAnim.t0) / camAnim.dur), a = camAnim.from, b = camAnim.to;
+    p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+    if (f < 1) busy = true; else camAnim = null;
+  }
+  if (p) { meShown = p; placeMe(p); }
+  if (p && !exploring && Date.now() >= fuelViewUntil) {
+    const nav = navOn(), h = m.getContainer().clientHeight || 300;
+    const tb = nav ? meB : 0, tp = nav ? 45 : 0, tpad = nav ? Math.round(h * 0.42) : 0, tz = navZoom();
+    const db = ((tb - camB) % 360 + 540) % 360 - 180;
+    if (Math.abs(db) < 0.4) camB = tb; else { camB = (camB + db * 0.18 + 360) % 360; busy = true; }
+    if (Math.abs(tp - camP) < 0.3) camP = tp; else { camP += (tp - camP) * 0.12; busy = true; }
+    if (Math.abs(tpad - camPad) < 1) camPad = tpad; else { camPad += (tpad - camPad) * 0.12; busy = true; }
+    if (Math.abs(tz - miniZ) < 0.01) miniZ = tz; else { miniZ += (tz - miniZ) * 0.08; busy = true; }
+    m.jumpTo({ center:p, zoom:miniZ, bearing:camB, pitch:camP, padding:{ top:camPad, bottom:0, left:0, right:0 } });
+  }
+  if (busy) camRaf = requestAnimationFrame(camFrame);
+}
+function camFlat(anim) {   // вид сверху, север вверху
+  if (!miniMap) return; camB = 0; camP = 0; camPad = 0;
+  const o = { bearing:0, pitch:0, padding:{ top:0, bottom:0, left:0, right:0 } };
+  if (anim) miniMap.easeTo(Object.assign(o, { duration:400 })); else miniMap.jumpTo(o);
+}
 function updateMini(lat, lon, good) {
-  if (!good || S.set.mapOff || document.hidden) return;
+  if (!good || S.set.mapOff) return;
   if (!miniInit) { initMini(lat, lon); return; }
   if (!miniMap) return;
   const now = Date.now();
-  const moved = miniLastP ? hav(miniLastP[0], miniLastP[1], lat, lon) : 1;
-  if (now - miniLastT < 2500 && moved < 0.3) return;        // карта обновляется раз в 2,5 с
-  if (now < fuelViewUntil) return;
-  if (exploring) { if (speedMs > 3 && now - exploreT > 45000) exploreOff(); else { refreshOverlays(false); return; } }
-  miniLastT = now; miniLastP = [lat, lon];
-  applyMiniStyle(false);                                     // сменился остров — переключаем пакет
-  const z0 = miniZ, z1 = followZ();
-  if (Math.abs(z1 - z0) > 0.01) miniMap.easeTo({ center:[lon, lat], zoom:z1, duration:600 }); else miniMap.jumpTo({ center:[lon, lat], zoom:z1 });
+  meFC();                                                    // обновляет курс и «в движении»
+  if (exploring && speedMs > 3 && now - exploreT > 12000) exploreOff();   // поехал — через 12 с карта снова следует за тобой
+  if (now - styleChkT > 10000) { styleChkT = now; applyMiniStyle(false); }   // сменился остров — переключаем пакет
+  const dur = Math.max(250, Math.min(1500, lastFixAt ? now - lastFixAt : 800)); lastFixAt = now;
+  camAnim = { from:meShown || [lon, lat], to:[lon, lat], t0:performance.now(), dur };
   refreshOverlays(false);
+  camKick();
 }
 function toggleMap(on) {
   S.set.mapOff = !on; save(true);
@@ -1208,6 +1253,7 @@ let exploring = false, exploreT = 0;
 function exploreOn() {
   exploreT = Date.now(); if (exploring) return;
   exploring = true; $('mmCross').style.display = 'block'; $('mmExp').style.display = 'flex'; $('mmMe').classList.add('exp'); expBtns(); renderExplore();
+  if (miniMap) { if (miniMap.isMoving()) miniMap.once('moveend', () => { if (exploring) camFlat(true); }); else camFlat(true); }
 }
 function expBtns() { $('exB1').textContent = planPick ? '＋ в планер' : '＋ точка'; $('exB2').textContent = planPick ? '✓ готово' : '🏁 сюда'; }
 function exploreOff() {
@@ -1433,9 +1479,9 @@ async function findFuel() {
     fuelPts = fuelList.map(f => [f.lon, f.lat]); refreshOverlays(true);
     const near = fuelList.slice(0, 3).map(f => [f.lon, f.lat]).concat([[cur.lon, cur.lat]]);
     const lo = near.map(x => x[0]), la = near.map(x => x[1]);
-    miniMap.fitBounds([[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]], { padding:28, maxZoom:16, animate:false });
+    camFlat(false); miniMap.fitBounds([[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]], { padding:28, maxZoom:16, animate:false });
     fuelViewUntil = Date.now() + 25000;
-    setTimeout(() => { fuelPts = autoFuel.pts.slice(); refreshOverlays(true); miniLastT = 0; if (cur) updateMini(cur.lat, cur.lon, true); }, 25000);
+    setTimeout(() => { fuelPts = autoFuel.pts.slice(); refreshOverlays(true); camKick(); }, 25000);
   }
   const fs = fuelStats(), rng = fs.range;
   const kmTxt = k => k < 10 ? k.toFixed(1) : Math.round(k);
@@ -2499,17 +2545,21 @@ applyFont();
 })();
 
 /* ====== Топливо ====== */
+// Пробег по приборке: сдвигаем и прошлые заправки на ту же разницу, иначе расход считается через скачок пробега (так получалось 10 000 км запаса)
+function setOdo(o) {
+  const d = o - odo(); if (!isFinite(d) || Math.abs(d) < 0.05) return;
+  S.odoOffset = o - S.odoKm;
+  S.fuel.forEach(f => { f.odo = +(f.odo + d).toFixed(1); });
+}
+const FUEL_TYPES = ['Pertamax', 'Pertamax Turbo', 'Pertamax Green', 'Pertalite', 'Shell Super', 'Shell V-Power', 'BP 92', 'BP Ultimate', 'Vivo Revvo 92', 'Другое'];
 function fuelCap(f) { return f && f.cap ? f.cap : S.set.tank; }
+// Каждая заправка считается до полного: расход = литры этой заправки / пробег с прошлой
 function fuelStats() {
-  const f = S.fuel; let liters = 0, dist = 0, lastFull = -1;
-  for (let i = 0; i < f.length; i++) {
-    if (!f[i].full) continue;
-    if (lastFull >= 0) {
-      let l = 0; for (let j = lastFull + 1; j <= i; j++) l += f[j].l;
-      const dd = f[i].odo - f[lastFull].odo;
-      if (dd > 20 && !f[i].est) { liters += l; dist += dd; }   // est: бак отмечен полным без литров — расход по этому отрезку не считаем
-    }
-    lastFull = i;
+  const f = S.fuel; let liters = 0, dist = 0, lastFull = f.length - 1;
+  for (let i = 1; i < f.length; i++) {
+    const dd = f[i].odo - f[i - 1].odo;
+    const c = dd > 0 ? f[i].l / dd * 100 : 0;
+    if (dd > 20 && dd < 2500 && !f[i].est && c >= 2 && c <= 15) { liters += f[i].l; dist += dd; }   // отрезок со скачком пробега или неполной заправкой не берём   // est: бак отмечен полным без литров — расход по этому отрезку не считаем
   }
   const own = dist > 0 ? liters / dist * 100 : null;
   const avg = own || S.set.avgDef || 5;
@@ -2517,16 +2567,15 @@ function fuelStats() {
   const since = last ? odo() - last.odo : null;
   let rem = null, cap = null;
   if (lastFull >= 0) {
-    cap = fuelCap(f[lastFull]);
-    let add = 0; for (let j = lastFull + 1; j < f.length; j++) add += f[j].l;
-    rem = Math.max(0, Math.min(cap, cap + add - avg * (odo() - f[lastFull].odo) / 100));
+    cap = Math.max(S.set.tank, f[lastFull].l || 0, f[lastFull].cap || 0);
+    rem = Math.max(0, Math.min(cap, cap - avg * (odo() - f[lastFull].odo) / 100));
   }
   const range = rem !== null ? rem / avg * 100 : null;
   return { avg, own, since, rem, cap, range, frac: rem !== null ? rem / cap : null, count:f.length };
 }
 function renderFuel() {
   const s = fuelStats(), c = $('fuelChip');
-  if (!s.count || s.rem === null) { c.className = 'chip fuel warn'; c.style.borderColor = ''; c.innerHTML = '<span>⛽ Отметь бак</span>'; return; }
+  if (!s.count || s.rem === null) { c.className = 'chip fuel warn'; c.style.borderColor = ''; c.innerHTML = '<span>⛽ Отметь заправку</span>'; return; }
   const col = s.frac > 0.5 ? '#2ecc71' : s.frac > 0.25 ? '#ffb300' : '#ff3b30';
   c.innerHTML = `<div class="fbar" style="width:${Math.round(s.frac * 100)}%;background:${col}"></div><span>⛽ ${fmtInt(s.range)} км · ${s.rem.toFixed(1)} л</span>`;
   c.style.borderColor = col;
@@ -2534,18 +2583,17 @@ function renderFuel() {
 }
 function openFuel() {
   const s = fuelStats();
-  const hist = S.fuel.slice(-8).reverse().map(f => `${new Date(f.t).toLocaleDateString('ru-RU')} · ${f.est ? 'отмечен полный бак' : f.l + ' л' + (f.full ? (f.cap && f.cap > S.set.tank ? ' (полный + доп.)' : ' (полный)') : '')} · ${fmtInt(f.odo)} км`).join('<br>') || 'Заправок пока нет';
+  const hist = S.fuel.slice(-8).reverse().map(f => `${new Date(f.t).toLocaleDateString('ru-RU')} · ${f.est ? 'отмечен полный бак' : f.l + ' л'}${f.ft ? ' · ' + esc(f.ft) : ''}${f.pr ? ' · ' + fmtInt(f.pr) + '/л = ' + fmtInt(f.pr * f.l) : ''} · ${fmtInt(f.odo)} км`).join('<br>') || 'Заправок пока нет';
   showModal(`
     <h3>⛽ Заправка</h3>
-    <p>${s.rem !== null ? `В баке ~<b style="color:var(--strong)">${s.rem.toFixed(1)} л</b> из ${s.cap} · запас хода ~<b style="color:var(--strong)">${fmtInt(s.range)} км</b>, заправиться через ~<b style="color:var(--strong)">${fmtInt(Math.max(0, s.range - (S.set.fuelWarnKm || 60)))} км</b><br>` : 'Запас хода пока неизвестен. Если бак сейчас полный, нажми «Бак сейчас полный», литры можно не вводить.<br>'}Расход: <b style="color:var(--strong)">${s.avg.toFixed(1)} л/100 км</b> ${s.own ? '(по твоим заправкам)' : '(паспортный, пока мало данных — точнее станет после двух заправок до полного)'}</p>
+    <p>${s.rem !== null ? `В баке ~<b style="color:var(--strong)">${s.rem.toFixed(1)} л</b> из ${s.cap} · запас хода ~<b style="color:var(--strong)">${fmtInt(s.range)} км</b>, заправиться через ~<b style="color:var(--strong)">${fmtInt(Math.max(0, s.range - (S.set.fuelWarnKm || 60)))} км</b><br>` : 'Запас хода появится после первой заправки: запиши, сколько литров залил.<br>'}Расход: <b style="color:var(--strong)">${s.avg.toFixed(1)} л/100 км</b> ${s.own ? '(по твоим заправкам)' : '(паспортный, точнее станет после второй заправки)'}</p>
     <div class="field">Литров залил <input type="number" id="fL" inputmode="decimal" step="0.01" placeholder="0.00"></div>
-    <div class="field">До полного <input type="checkbox" id="fFull" checked onchange="$('fAuxRow').style.display=this.checked?'flex':'none'"></div>
-    <div class="field" id="fAuxRow">Заправил и доп. баки (+${S.set.aux} л) <input type="checkbox" id="fAux"></div>
+    <div class="field">Топливо <select id="fType" style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px">${FUEL_TYPES.map(t => `<option${t === (S.set.fuelType || 'Pertamax') ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+    <div class="field">Цена за литр (необязательно) <input type="number" id="fPr" inputmode="decimal" step="1" placeholder="${S.set.fuelPrice || 'например 12500'}"></div>
     <div class="field">Пробег по приборке (необязательно) <input type="number" id="fOdo" inputmode="numeric" placeholder="${fmtInt(odo())}"></div>
     <div class="list" style="margin-top:8px">${hist}</div>
     <div class="btns">
       <button class="btn-acc" onclick="saveFuel()">Сохранить</button>
-      <button onclick="fullNow()">Бак сейчас полный</button>
       <button onclick="undoFuel()">Удалить последнюю</button>
       <button onclick="closeModal()">Отмена</button>
     </div>`);
@@ -2555,17 +2603,12 @@ function saveFuel() {
   const l = parseFloat(($('fL').value || '').replace(',', '.'));
   if (!(l > 0 && l < 60)) { toast('Введи литры'); return; }
   const o = parseFloat($('fOdo').value);
-  if (o > 0) S.odoOffset = o - S.odoKm;
-  const full = $('fFull').checked;
-  const cap = full ? S.set.tank + ($('fAux').checked ? (S.set.aux || 0) : 0) : null;
-  S.fuel.push({ t:Date.now(), l, full, cap, odo:+odo().toFixed(1) });
-  save(true); closeModal(); renderRide(); toast(`Записал ${l} л`);
-}
-function fullNow() {
-  const o = parseFloat(($('fOdo') || {}).value); if (o > 0) S.odoOffset = o - S.odoKm;
-  const cap = S.set.tank + ($('fAux') && $('fAux').checked ? (S.set.aux || 0) : 0);
-  S.fuel.push({ t:Date.now(), l:0, full:true, cap, odo:+odo().toFixed(1), est:true });
-  save(true); closeModal(); renderRide(); toast('Отметил полный бак');
+  if (o > 0) setOdo(o);
+  const ft = $('fType').value, pr = parseFloat(($('fPr').value || '').replace(',', '.'));
+  S.set.fuelType = ft; if (pr > 0) S.set.fuelPrice = pr;
+  const e = { t:Date.now(), l, full:true, odo:+odo().toFixed(1), ft }; if (pr > 0) e.pr = pr;
+  S.fuel.push(e);
+  save(true); closeModal(); renderRide(); toast(`Записал ${l} л${pr > 0 ? ' · ' + fmtInt(pr * l) : ''}`);
 }
 function undoFuel() { if (S.fuel.length && confirm('Удалить последнюю заправку?')) { S.fuel.pop(); save(true); closeModal(); renderRide(); } }
 
@@ -2603,13 +2646,13 @@ function openService() {
 }
 function saveInterval() {
   const v = parseInt($('sInt').value); if (v > 0) S.set.interval = v;
-  const o = parseFloat($('sOdo').value); if (o > 0) S.odoOffset = o - S.odoKm;
+  const o = parseFloat($('sOdo').value); if (o > 0) setOdo(o);
   const L = parseFloat(($('sLast') || {}).value); if (L >= 0 && $('sLast').value !== '') { S.svcAt = L; svcWarned = false; }
   save(true); renderService(); closeModal(); toast('Сохранил');
 }
 function serviceDone() {
   const v = parseInt($('sInt').value); if (v > 0) S.set.interval = v;
-  const o = parseFloat($('sOdo').value); if (o > 0) S.odoOffset = o - S.odoKm;
+  const o = parseFloat($('sOdo').value); if (o > 0) setOdo(o);
   S.svcAt = odo(); svcWarned = false; save(true); closeModal(); renderRide(); toast('ТО отмечено');
 }
 
@@ -2684,7 +2727,7 @@ function saveSettings() {
   const wk = parseFloat($('cWarn').value); if (wk >= 0) S.set.fuelWarnKm = wk;
   S.set.fx = $('cFx').value === '1';
   S.set.font = $('cFont').value; S.set.splash = $('cSplash').checked; S.set.moto = $('cMoto').checked; motoApplySetting(); applyFont();
-  const o = parseFloat($('cOdo').value); if (o > 0) S.odoOffset = o - S.odoKm;
+  const o = parseFloat($('cOdo').value); if (o > 0) setOdo(o);
   S.set.theme = $('cTheme').value; renderSun();
   S.set.flip = $('cFlip').checked;
   if ($('cScreen')) S.set.screen = $('cScreen').value;
@@ -2883,7 +2926,7 @@ function renderTiles() {
   else { set('rideV', '—'); set('rideS', 'начнётся, когда поедешь'); }
   const f = fuelStats();
   set('fuelV', f.range == null ? '—' : `~${fmtInt(f.range)}<small> км</small>`);
-  set('fuelS', f.range == null ? 'отметь полный бак' : `заправка через ~${fmtInt(Math.max(0, f.range - (S.set.fuelWarnKm || 60)))} км`);
+  set('fuelS', f.range == null ? 'отметь заправку' : `заправка через ~${fmtInt(Math.max(0, f.range - (S.set.fuelWarnKm || 60)))} км`);
   const fv = document.getElementById('fuelV'); if (fv) fv.style.color = f.range != null && f.range < 40 ? 'var(--danger)' : f.range != null && f.range < 80 ? 'var(--warn)' : '';
 }
 // Свернуть блоки (наклон, дождь, закат…) в узкую полоску: карта становится больше. Состояние запоминается.
@@ -3078,7 +3121,7 @@ let locked = false;
 function centerMe() {
   fuelViewUntil = 0; miniLastT = 0; miniLastP = null; exploreOff();
   if (!cur) { toast('Жду GPS…', 1200); return; }
-  if (!miniInit) initMini(cur.lat, cur.lon); else if (miniMap) { miniZ = navZoom(); miniMap.jumpTo({ center:[cur.lon, cur.lat], zoom:miniZ }); refreshOverlays(true); }
+  if (!miniInit) initMini(cur.lat, cur.lon); else if (miniMap) { if (!meShown) meShown = [cur.lon, cur.lat]; refreshOverlays(true); camKick(); }
 }
 function mItem(ic, label, fn, on) { return `<button${on ? ' class="on"' : ''} onclick="closeModal(); setTimeout(() => { ${fn} }, 30)"><i>${ic}</i>${label}</button>`; }
 function openMenu() {
