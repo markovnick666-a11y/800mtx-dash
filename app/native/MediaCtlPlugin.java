@@ -30,6 +30,9 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import android.graphics.Bitmap;
+import android.util.Base64;
+import java.io.ByteArrayOutputStream;
 import java.util.List;
 
 // Мини-плеер: управление музыкой из любого приложения (Spotify, YouTube Music и т.д.).
@@ -196,11 +199,13 @@ public class MediaCtlPlugin extends Plugin {
             try {
                 HttpURLConnection h = (HttpURLConnection) new URL("https://www.youtube.com/results?hl=en&search_query=" + URLEncoder.encode(q, "UTF-8")).openConnection();
                 h.setConnectTimeout(8000); h.setReadTimeout(10000);
-                h.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Mobile Safari/537.36");
+                h.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36");
+                h.setInstanceFollowRedirects(true);
                 h.setRequestProperty("Accept-Language", "en");
                 StringBuilder sb = new StringBuilder();
                 try (BufferedReader br = new BufferedReader(new InputStreamReader(h.getInputStream(), "UTF-8"))) { String line; while ((line = br.readLine()) != null && sb.length() < 3000000) sb.append(line); }
                 String html = sb.toString();
+                int code = h.getResponseCode(); String fin = h.getURL().getHost();
                 JSArray a = new JSArray();
                 Matcher m = Pattern.compile("\\x22videoRenderer\\x22:\\{\\x22videoId\\x22:\\x22([\\w-]{11})\\x22").matcher(html);
                 int n = 0;
@@ -215,8 +220,38 @@ public class MediaCtlPlugin extends Plugin {
                     if (ch.find()) o.put("ch", ch.group(1));
                     a.put(o); n++;
                 }
-                JSObject r = new JSObject(); r.put("items", a); call.resolve(r);
-            } catch (Exception e) { call.reject("search_failed"); }
+                if (n == 0) {   // другой формат страницы: берём просто id видео по порядку
+                    Matcher g = Pattern.compile("\\x22videoId\\x22:\\x22([\\w-]{11})\\x22").matcher(html);
+                    java.util.LinkedHashSet<String> ids = new java.util.LinkedHashSet<>();
+                    while (g.find() && ids.size() < 6) ids.add(g.group(1));
+                    for (String id : ids) { JSObject o = new JSObject(); o.put("id", id); a.put(o); }
+                }
+                JSObject r = new JSObject(); r.put("items", a); r.put("code", code); r.put("host", fin); r.put("bytes", html.length()); call.resolve(r);
+            } catch (Exception e) { call.reject("search_failed: " + e.getClass().getSimpleName()); }
         }).start();
+    }
+
+    // Обложка трека для мини-плеера (маленькая картинка JPEG)
+    @PluginMethod
+    public void art(PluginCall call) {
+        JSObject r = new JSObject();
+        try {
+            MediaController c = top();
+            MediaMetadata md = c == null ? null : c.getMetadata();
+            Bitmap b = null;
+            if (md != null) {
+                b = md.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+                if (b == null) b = md.getBitmap(MediaMetadata.METADATA_KEY_ART);
+                if (b == null) b = md.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON);
+            }
+            if (b != null && b.getWidth() > 0 && b.getHeight() > 0) {
+                int w = 160, h = Math.max(1, 160 * b.getHeight() / b.getWidth());
+                Bitmap sc = Bitmap.createScaledBitmap(b, w, h, true);
+                ByteArrayOutputStream o = new ByteArrayOutputStream();
+                sc.compress(Bitmap.CompressFormat.JPEG, 80, o);
+                r.put("art", "data:image/jpeg;base64," + Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP));
+            }
+        } catch (Exception e) { }
+        call.resolve(r);
     }
 }

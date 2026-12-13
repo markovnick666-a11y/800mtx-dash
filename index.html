@@ -532,16 +532,24 @@
   .meMk .dotc { position:absolute; left:50%; top:50%; width:20px; height:20px; margin:-10px 0 0 -10px; border-radius:50%; background:#00e5cc; border:3px solid #fff; box-shadow:0 0 0 2px rgba(0,26,23,.45); }
   .meMk.mv .dotc { display:none; }
   /* Мини-плеер музыки внизу блока Trip A: занимает место нижней строки, высота блока и карта не меняются */
-  #musBar { position:absolute; left:6px; right:6px; bottom:6px; z-index:6; height:40px; display:flex; align-items:center; gap:4px; padding:0 8px 0 4px; border-radius:10px; background:var(--sheet); border:1px solid var(--border); }
-  #musBar button { flex:none; width:36px; height:32px; min-height:0; padding:0; border:none; background:transparent; color:var(--text); font-size:16px; }
-  #musBar .mt { flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.15; text-transform:none; overflow:hidden; }
-  #musBar .mt b { font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--strong); }
-  #musBar .mt span { font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .ride.mus .row2 { visibility:hidden; }
+  #musBar { position:absolute; left:6px; right:6px; bottom:6px; z-index:6; display:flex; flex-direction:column; gap:6px; padding:6px; border-radius:12px; background:var(--sheet); border:1px solid var(--border); box-shadow:0 2px 10px rgba(0,0,0,.25); }
+  #musBar .mrow { display:flex; align-items:center; gap:8px; min-width:0; }
+  #musArt { flex:none; width:42px; height:42px; border-radius:8px; background:var(--input) center/cover no-repeat; display:flex; align-items:center; justify-content:center; font-size:20px; }
+  #musBar .mt { flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.2; text-transform:none; overflow:hidden; }
+  #musBar .mt b { font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--strong); }
+  #musBar .mt span { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #musBar .mt span button { font-size:12px; padding:2px 8px; min-height:0; height:auto; margin-left:4px; }
+  #musBar .mx { flex:none; width:32px; height:32px; min-height:0; padding:0; border:none; background:transparent; color:var(--muted); font-size:15px; }
+  #musBar .mbtns { display:flex; gap:8px; }
+  #musBar .mbtns button { flex:1; height:46px; min-height:0; padding:0; border-radius:10px; border:1px solid var(--border); background:var(--input); color:var(--text); font-size:22px; }
+  #musBar .mbtns button:active { background:var(--accBg); }
+  .ride.mus .row2, .ride.mus .tripsub { visibility:hidden; }
   /* YouTube на месте блока Trip A */
-  .musopen { position:absolute; right:42px; top:6px; z-index:6; width:30px; height:26px; min-height:0; padding:0; border-radius:8px; font-size:13px; background:var(--sheet); border:1px solid var(--border); }
+  .musopen { position:absolute; right:54px; top:6px; z-index:6; width:42px; height:34px; min-height:0; padding:0; border-radius:10px; font-size:17px; background:var(--sheet); border:1px solid var(--border); }
   .musopen.on { border-color:var(--accent); }
-  .ytopen { position:absolute; right:6px; top:6px; z-index:3; width:30px; height:26px; min-height:0; padding:0; border-radius:8px; font-size:12px; color:#fff; background:#d61f1f; border:none; opacity:.85; }
+  .ytopen { position:absolute; right:6px; top:6px; z-index:6; width:42px; height:34px; min-height:0; padding:0; border-radius:10px; font-size:16px; color:#fff; background:#d61f1f; border:none; opacity:.85; }
+  .ride.yton .ytopen { display:none; }
+  .ride.yton .musopen { right:84px; top:3px; width:36px; height:30px; }   /* рядом с 🔗 ✕ в шапке видео */
   #ytPanel { position:absolute; inset:0; z-index:5; background:var(--panel); display:flex; flex-direction:column; border-radius:inherit; overflow:hidden; }
   .ythead { display:flex; align-items:center; gap:6px; padding:5px 6px 5px 10px; font-size:12px; flex:none; }
   .ythead b { color:#ff3b30; letter-spacing:.5px; flex:none; }
@@ -600,7 +608,7 @@
     <div class="panel ride">
       <canvas id="motoCv" class="motobg" width="400" height="246"></canvas>
       <button class="ytopen" onclick="openYT()" title="YouTube" aria-label="YouTube">▶</button><button class="musopen" id="musOpen" style="display:none" onclick="musToggle()" title="Музыка" aria-label="Музыка">🎵</button>
-      <div id="musBar" style="display:none"><button onclick="musKey('prev')" aria-label="Предыдущий">⏮</button><button id="musPP" onclick="musKey('toggle')" aria-label="Пауза или play">⏯</button><button onclick="musKey('next')" aria-label="Следующий">⏭</button><div class="mt" onclick="musInfo()"><b id="musT">Музыка</b><span id="musA"></span></div></div>
+      <div id="musBar" style="display:none"><div class="mrow"><div id="musArt">🎵</div><div class="mt"><b id="musT">Музыка</b><span id="musA"></span></div><button class="mx" onclick="musToggle(false)" aria-label="Скрыть">✕</button></div><div class="mbtns"><button onclick="musKey('prev')" aria-label="Предыдущий">⏮</button><button id="musPP" onclick="musKey('toggle')" aria-label="Пауза или play">⏯</button><button onclick="musKey('next')" aria-label="Следующий">⏭</button></div></div>
       <div id="ytPanel" style="display:none">
         <div class="ythead"><b>▶ YouTube</b><span id="ytTitle"></span><button onclick="ytAsk()" title="Вставить ссылку">🔗</button><button onclick="closeYT()" title="Закрыть">✕</button></div>
         <div class="ytbody"><div id="ytFrame"></div>
@@ -735,7 +743,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v34' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v35' + (NATIVE ? ' · Android' : '');
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
@@ -796,11 +804,14 @@ function ytParse(u) {
   if (l) return { id:null, list:l[1] };
   return null;
 }
-function openYT() { S.yt = S.yt || { recent:[] }; S.yt.open = true; save(true); renderYT(); if (!S.yt.cur) ytAsk(); }
+async function openYT() {
+  S.yt = S.yt || { recent:[] }; S.yt.open = true; S.set.musPin = false; save(true); renderYT(); if (S.yt.cur) return;
+  if (NATIVE && MC && MC.yt) { toast('Смотрю, что открыто в YouTube…', 1200); const r = await ytResume(false, true); if (r === true) return; ytAsk(r); } else ytAsk();
+}
 function closeYT() { if (S.yt) { S.yt.open = false; S.yt.cur = null; save(true); } $('ytFrame').innerHTML = ''; renderYT(); }
-function ytAsk() {
+function ytAsk(why) {
   const recent = (S.yt && S.yt.recent || []).slice(0, 6);
-  showModal(`<h3>▶ YouTube</h3><p>${NATIVE ? 'Проще всего: в приложении YouTube нажми «Поделиться» → <b>800MT-X Dash</b>, видео сразу откроется здесь. Или скопируй ссылку — подхвачу сам, когда вернёшься.' : 'Вставь ссылку на видео или плейлист. В приложении YouTube: Поделиться → Копировать ссылку.'}</p>
+  showModal(`<h3>▶ YouTube</h3>${ytWhyHtml(why)}<p>${NATIVE ? 'Проще всего: в приложении YouTube нажми «Поделиться» → <b>800MT-X Dash</b>, видео сразу откроется здесь. Или скопируй ссылку — подхвачу сам, когда вернёшься.' : 'Вставь ссылку на видео или плейлист. В приложении YouTube: Поделиться → Копировать ссылку.'}</p>
     <div class="field"><input type="text" id="ytUrl" placeholder="https://youtu.be/…" style="width:100%"></div>
     ${recent.length ? '<p class="muted" style="margin-top:6px">Недавние</p><div class="list">' + recent.map((r, i) => `<div class="logitem" onclick="ytPlay(S.yt.recent[${i}]);closeModal()" style="cursor:pointer">▶ ${esc(r.t || r.id || r.list)}</div>`).join('') + '</div>' : ''}
     <div class="btns"><button class="btn-acc" onclick="ytFromInput()">Смотреть</button>${NATIVE ? '<button onclick="ytResume(false)">⏯ Продолжить из YouTube</button>' : ''}<button onclick="closeModal()">Отмена</button></div>`);
@@ -856,6 +867,8 @@ async function openDiag() {
     `Геопозиция «всегда»: ${yn(g.always)} · батарея без ограничений: ${yn(g.battery)} · энергосбережение: ${yn(g.saver)}`);
   else L.push('Своя служба GPS не запущена' + (BG ? ' (работает запасная)' : ''));
   L.push(`Точек принято: ${GF.ok || 0}, отброшено: ${GF.drop}` + (cur ? `, сейчас ±${Math.round(cur.acc)} м, ${Math.round((Date.now() - lastFixT) / 1000)} с назад` : ''));
+  if (MC && MC.yt) { const y = await MC.yt().catch(() => null); ytDiag.y = y || ytDiag.y; }
+  { const y = ytDiag.y, f = ytDiag.find; L.push('YouTube в приложении: ' + (!y ? 'не проверял' : y.access === false ? 'нет доступа к уведомлениям' : !y.found ? 'ничего не открыто' : `«${y.title || '?'}» ${y.artist || ''}, ${Math.round((y.pos || 0) / 1000)} с из ${Math.round((y.dur || 0) / 1000)}, ${y.playing ? 'играет' : 'на паузе'}${y.mid ? ', id ' + y.mid : ''}`) + (f ? ` · поиск: ${f.err ? 'ошибка ' + f.err : (f.items || []).length + ' видео, ответ ' + f.code + ' ' + f.host}` : '')); }
   if (ms) L.push(`Музыка: доступ к уведомлениям ${yn(ms.access)}, звук играет ${yn(ms.active)}`, ...(ms.list || []).map(x => `  · ${x.pkg} состояние ${x.state}${x.title ? ' «' + x.title + '»' : ''}`));
   const log = ((g && g.log) || []).map(x => 'служба ' + x).concat(GLOG.map(x => 'экран ' + x)).sort((a, b) => a.slice(a.indexOf(' ') + 1, a.indexOf(' ') + 9) < b.slice(b.indexOf(' ') + 1, b.indexOf(' ') + 9) ? -1 : 1).slice(-80);
   diagTxt = L.join('\n') + '\n\nЖурнал:\n' + log.join('\n');
@@ -923,7 +936,7 @@ if (SHIN) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => { SHIN.take().then(r => onShared(r && r.text)).catch(() => {}); ytClipCheck(); }, 700); });
 }
 // Продолжить то, что уже играет в приложении YouTube: название и секунду берём из его плеера, видео ищем по названию
-let ytResBusy = false;
+let ytResBusy = false; const ytDiag = {};
 function ytUnesc(x) { try { return JSON.parse('"' + (x || '') + '"'); } catch(e) { return x || ''; } }
 function ytNorm(x) { return (x || '').toLowerCase().replace(/&amp;/g, '&').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
 function ytPick(items, y) {
@@ -937,11 +950,24 @@ function ytPick(items, y) {
   }
   return bs >= 3 ? best.id : null;
 }
-async function ytResume(auto) {
+function ytWhyHtml(w) {
+  if (!w || !w.why) return '';
+  const box = h => `<div style="padding:10px;border-radius:10px;background:var(--input);margin:4px 0 10px">${h}</div>`;
+  if (w.why === 'access') return box('🔒 <b>Нужен доступ к уведомлениям</b>, чтобы видеть, что играет в приложении YouTube.<div class="btns"><button class="btn-acc" onclick="closeModal();MC.openAccess()">Дать доступ</button></div><small class="muted">Включи «800MT-X Dash» в списке и вернись сюда. Если переключатель серый: Настройки → Приложения → 800MT-X Dash → ⋮ → «Разрешить ограниченные настройки».</small>');
+  if (w.why === 'none') return box('В приложении YouTube сейчас ничего не открыто. Запусти видео там, вернись и нажми ▶ ещё раз.');
+  if (w.why === 'search') return box(`В YouTube открыто «${esc(w.y.title || '')}», но поиск видео не ответил. Проверь интернет или нажми в YouTube «Поделиться» → 800MT-X Dash.`);
+  if (w.why === 'pick') return box(`В YouTube открыто «${esc(w.y.title || '')}». Какое это видео?<div class="list" style="margin-top:6px">` + w.items.slice(0, 4).map(it => `<div class="logitem" style="cursor:pointer;display:flex;gap:8px;align-items:center" onclick="ytPickGo('${it.id}')"><img src="https://i.ytimg.com/vi/${it.id}/mqdefault.jpg" style="width:96px;height:54px;object-fit:cover;border-radius:6px;flex:none"><span>${esc(ytUnesc(it.title || '') || 'видео ' + it.id)}${it.len ? ' · ' + it.len : ''}</span></div>`).join('') + '</div>');
+  return '';
+}
+let ytResLast = null;
+function ytPickGo(id) { const w = ytResLast; if (!w) return; const it = (w.items || []).find(x => x.id === id); closeModal(); MC.ytPause().catch(() => {}); ytPlay({ id, t:ytUnesc(it && it.title || '') || w.y.title || '', s:w.sec }); }
+async function ytResume(auto, quiet) {
   if (!MC || !MC.yt || ytResBusy) return false; ytResBusy = true;
   try {
     const y = await MC.yt().catch(() => null);
+    ytDiag.y = y;
     if (!y || !y.found) {
+      if (quiet) return { why:y && y.access === false ? 'access' : 'none' };
       if (y && y.access === false) { if (!auto) musInfo(); else if (!S.set.ytAccHint) { S.set.ytAccHint = true; save(true); toast('Чтобы продолжать видео из YouTube, дай доступ к уведомлениям: ⚙ → кнопка 🎵', 5000); } }
       else if (!auto) toast('В YouTube сейчас ничего не играет', 2500);
       return false;
@@ -951,8 +977,11 @@ async function ytResume(auto) {
     S.yt = S.yt || { recent:[] };
     if (auto && S.yt.resKey === key) return false;
     let id = /^[\w-]{11}$/.test(y.mid || '') ? y.mid : null;
-    if (!id && y.title) { const r = await MC.ytFind({ q:(y.title + ' ' + (y.artist || '')).trim() }).catch(() => null); id = r ? ytPick(r.items || [], y) : null; }
+    let found = null;
+    if (!id && y.title) { found = await MC.ytFind({ q:(y.title + ' ' + (y.artist || '')).trim() }).catch(e => ({ err:String(e && e.message || e) })); ytDiag.find = found; id = found && found.items ? ytPick(found.items, y) : null; }
     S.yt.resKey = key; save(true);
+    const sec0 = Math.max(0, Math.floor((y.pos || 0) / 1000) - 1);
+    if (!id && quiet) { ytResLast = { y, sec:sec0, items:found && found.items || [] }; return found && found.items && found.items.length ? { why:'pick', y, items:found.items } : { why:'search', y }; }
     if (!id) { if (!auto || y.playing) toast('Не нашёл это видео точно. В YouTube нажми «Поделиться» → 800MT-X Dash', 5000); return false; }
     const sec = Math.max(0, Math.floor((y.pos || 0) / 1000) - 1);
     MC.ytPause().catch(() => {});
@@ -972,6 +1001,7 @@ function renderYT() {
   const p = $('ytPanel'), on = !!(S.yt && S.yt.open);
   setTimeout(renderMus, 0);
   p.style.display = on ? 'flex' : 'none';
+  const rd = document.querySelector('.panel.ride'); if (rd) rd.classList.toggle('yton', on);
   if (!on) return;
   const c = S.yt.cur;
   $('ytEmpty').style.display = c ? 'none' : 'flex';
@@ -996,22 +1026,32 @@ function ytMotion() {
 const MC = NATIVE ? nativePlugin('MediaCtl') : null;
 let musSt = null, musSeenT = 0, musPollN = 0;
 function musPoll() {
-  if (!MC || (S.set.music === false && !tileOn('mus'))) return;
+  if (!MC) return;
   if (++musPollN % 2) return;
   if (document.hidden) return;                                 // раз в 2 с
-  MC.state().then(st => { musSt = st; if (st.active || st.playing) musSeenT = Date.now(); renderMus(); renderMusTile(); }).catch(() => {});
+  MC.state().then(st => { const was = musSt && (musSt.active || musSt.playing); musSt = st; if (st.active || st.playing) { musSeenT = Date.now(); if (!was) musHidT = 0; } renderMus(); renderMusTile(); }).catch(() => {});
 }
 function renderMus() {
   const bar = $('musBar'), ride = document.querySelector('.panel.ride'); if (!bar) return;
-  const st = musSt || {}, show = !!MC && S.set.music !== false && !(S.yt && S.yt.open && S.yt.cur) && !tileOn('mus') && (S.set.musPin || (musSeenT && Date.now() - musSeenT < 600000));   // играет или играло последние 10 мин, либо закреплён кнопкой 🎵
-  const mo = $('musOpen'); if (mo) { mo.style.display = MC && S.set.music !== false && !(S.yt && S.yt.open && S.yt.cur) ? '' : 'none'; mo.classList.toggle('on', !!show); }
+  const st = musSt || {}, show = !!MC && !(S.yt && S.yt.open && S.yt.cur) && (S.set.musPin || (S.set.music !== false && !tileOn('mus') && musSeenT && Date.now() - musSeenT < 600000 && !musHidT));   // играет или играло последние 10 мин, либо закреплён кнопкой 🎵
+  const mo = $('musOpen'); if (mo) { mo.style.display = MC ? '' : 'none'; mo.classList.toggle('on', !!show); }
   bar.style.display = show ? 'flex' : 'none'; if (ride) ride.classList.toggle('mus', !!show);
   if (!show) return;
   $('musPP').textContent = (st.playing || st.active) ? '⏸' : '▶';
-  $('musT').textContent = st.title || (st.access ? 'Музыка' : 'Музыка играет');
-  $('musA').textContent = st.title ? [st.artist, st.app].filter(Boolean).join(' · ') : (st.access ? (st.app || '') : 'нажми, чтобы видеть название');
+  $('musT').textContent = st.title || (st.access ? (st.active ? 'Музыка играет' : 'Музыка на паузе') : (st.active ? 'Музыка играет' : 'Музыка'));
+  if (st.title) $('musA').textContent = [st.artist, st.app].filter(Boolean).join(' · ');
+  else if (!st.access) $('musA').innerHTML = 'название не видно<button onclick="MC.openAccess()">Дать доступ</button>';
+  else $('musA').textContent = st.app || '';
+  const ak = (st.title || '') + '|' + (st.artist || '');
+  if (ak !== musArtKey) { musArtKey = ak; const el = $('musArt'); el.style.backgroundImage = ''; el.textContent = '🎵';
+    if (st.title && MC.art) MC.art().then(r => { if (r && r.art && musArtKey === ak) { el.style.backgroundImage = `url(${r.art})`; el.textContent = ''; } }).catch(() => {}); }
 }
-function musToggle() { S.set.musPin = !S.set.musPin; if (!S.set.musPin) musSeenT = 0; save(true); renderMus(); musPollN = 1; musPoll(); if (S.set.musPin && musSt && !musSt.access && !musSt.title) setTimeout(musInfo, 300); }
+let musArtKey = '', musHidT = 0;
+function musToggle(on) {
+  S.set.musPin = on === undefined ? !S.set.musPin : !!on; musHidT = S.set.musPin ? 0 : Date.now();
+  if (S.set.musPin && S.yt && S.yt.open && S.yt.cur) closeYT();   // музыка вместо видео
+  save(true); renderMus(); musPollN = 1; musPoll();
+}
 function musKey(c) { if (!MC) return; MC.key({ cmd:c }).then(() => setTimeout(() => { musPollN = 1; musPoll(); }, 400)).catch(() => {}); }
 function musInfo() {
   if (musSt && musSt.access) return;
