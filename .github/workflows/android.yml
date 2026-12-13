@@ -37,7 +37,8 @@ jobs:
           J=app/src/main/java/com/markov/mtxdash
           cp ../native/*.java $J/
           sed -i 's#</application>#    <service android:name=".MediaListener" android:label="800MT-X Dash: музыка" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"><intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter></service>\n</application>#' app/src/main/AndroidManifest.xml
-          grep -n "MediaListener" app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.SEND_SMS' app/src/main/AndroidManifest.xml || sed -i 's#<application#<uses-permission android:name="android.permission.SEND_SMS" />\n    <uses-feature android:name="android.hardware.telephony" android:required="false" />\n    <application#' app/src/main/AndroidManifest.xml
+          grep -n "MediaListener\|SEND_SMS" app/src/main/AndroidManifest.xml
           ls $J
       - name: Icon, name, version
         working-directory: app/android

@@ -126,6 +126,7 @@
   .dot.weak { background:var(--warn); }
   .iconbtn { background:var(--panel); border:1px solid var(--border); color:var(--text); border-radius:14px; padding:4px 10px; font-size:13px; font-weight:500; }
   #sosBtn { background:var(--danger); border-color:var(--danger); color:var(--onDanger); display:none; font-family:inherit; }
+  #sosBtn.hold::after { background:rgba(255,255,255,.55); }
 
   /* Единый регистр на экране приборов: всё прописными (окна и подсказки — обычным текстом) */
   .top, .main, .bottom { text-transform:uppercase; }
@@ -590,7 +591,7 @@
   <div class="chip" id="svcChip" onclick="openService()">🔧 ТО —</div>
   <div class="chip hold" id="camChip" style="display:none !important">■ Камера</div>
   <div class="chip" id="gpsChip"><span class="dot" id="gpsDot"></span>GPS</div>
-  <button class="chip" id="sosBtn" onclick="sos()">SOS</button>
+  <button class="chip hold" id="sosBtn" aria-label="SOS: держи 1,5 секунды">SOS</button>
 </div>
 
 <div class="main">
@@ -733,7 +734,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v30' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v31' + (NATIVE ? ' · Android' : '');
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
@@ -2920,14 +2921,41 @@ function serviceDone() {
 
 /* ====== SOS ====== */
 function renderSos() { $('sosBtn').style.display = S.set.sos ? 'flex' : 'none'; }
-function sos() {
-  const phone = (S.set.sosPhone || '').replace(/\D/g, '');
-  if (!phone) { toast('Укажи номер в ⚙', 2000); return; }
-  if (!confirm('Открыть WhatsApp с SOS и твоей геопозицией?')) return;
+// Держи SOS 1,5 с → в Android-приложении SMS уходит сразу на сохранённый номер, без подтверждений.
+// В браузере автоотправка невозможна: открывается WhatsApp с готовым текстом.
+const SOSP = NATIVE ? nativePlugin('Sos') : null;
+let sosBusy = false;
+function sosText(test) {
+  if (test) return 'Тест SOS из 800MT-X Dash. Всё в порядке, это проверка.';
+  const age = cur ? Math.round((Date.now() - cur.t) / 60000) : null;
   const loc = cur ? `https://maps.google.com/?q=${cur.lat.toFixed(6)},${cur.lon.toFixed(6)}` : '(GPS нет)';
-  const msg = `SOS! Нужна помощь. Я здесь: ${loc} (точность ±${cur ? Math.round(cur.acc) : '?'} м, ${new Date().toTimeString().slice(0,5)})`;
-  location.href = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+  return `SOS! Нужна помощь. Я здесь: ${loc} (точность ±${cur ? Math.round(cur.acc) : '?'} м${age >= 2 ? ', координаты ' + age + ' мин назад' : ''}, ${new Date().toTimeString().slice(0,5)})`;
 }
+function sosWA(text) { const phone = (S.set.sosPhone || '').replace(/\D/g, ''); location.href = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`; }
+function sosDial() { const ph = (S.set.sosPhone || '').replace(/[^\d+]/g, ''); if (SOSP) SOSP.dial({ phone:ph }).catch(() => {}); else location.href = 'tel:' + ph; }
+async function sos(test) {
+  const phone = (S.set.sosPhone || '').replace(/[^\d+]/g, '');
+  if (!phone) { toast('Укажи номер для SOS в ⚙ → SOS', 2500); return; }
+  if (sosBusy) return; sosBusy = true;
+  try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e) {}
+  const text = sosText(test); window._sosText = text;
+  if (!SOSP) { sosBusy = false; sosWA(text); return; }
+  toast(test ? 'Отправляю тест…' : '🆘 Отправляю SOS…', 3000);
+  let res = null, err = '';
+  try { const p = await SOSP.ask(); if (p.sms !== 'granted') err = 'no_permission'; else res = await SOSP.send({ phone, text }); }
+  catch(e) { err = (e && e.message) || String(e); }
+  sosBusy = false;
+  const ok = res && res.sent, why = /no_sim/.test(err) ? 'в телефоне нет SIM-карты или она не готова' : /no_permission/.test(err) ? 'приложению не разрешено отправлять SMS' : res && !res.sent ? 'нет связи с сетью' : 'ошибка отправки';
+  const t = new Date().toTimeString().slice(0,5);
+  if (!test) { S.sosLog = (S.sosLog || []).concat([{ t:Date.now(), ok:!!ok, lat:cur && cur.lat, lon:cur && cur.lon }]).slice(-10); save(true); }
+  showModal(ok
+    ? `<h3>${test ? '✅ Тест отправлен' : '🆘 SOS отправлен'}</h3><p>SMS ушла на <b>${esc(S.set.sosPhone)}</b> в ${t}${res.unconfirmed ? ' (сеть не подтвердила доставку, на всякий случай продублируй)' : ''}.</p><p class="muted" style="font-size:12px">${esc(text)}</p>
+       <div class="btns"><button onclick="sosWA(window._sosText)">Ещё в WhatsApp</button><button onclick="sosDial()">📞 Позвонить</button></div>`
+    : `<h3>⚠️ SMS не ушла</h3><p>Причина: ${why}. Отправь через WhatsApp или позвони.</p>
+       <div class="btns"><button class="btn-acc" onclick="sosWA(window._sosText)">WhatsApp с SOS</button><button onclick="sosDial()">📞 Позвонить</button></div>`);
+}
+async function sosAskPerm() { if (!SOSP) return; try { const p = await SOSP.ask(); if (p.sms !== 'granted') toast('Без разрешения на SMS SOS будет открывать WhatsApp', 3000); } catch(e) {} }
+holdable($('sosBtn'), 1500, () => sos(), () => toast('Держи SOS 1,5 секунды', 1500), 1400);
 
 /* ====== Настройки ====== */
 // Настройки: 5 разделов, которые раскрываются по нажатию. Всё сохраняется сразу, без кнопки «Сохранить».
@@ -2984,8 +3012,9 @@ function openSettings() {
       <div class="btns"><button onclick="closeModal();calibrate()">Калибровка наклона</button><button onclick="resetMax()">Сброс MAX наклона</button></div>`)}
     ${setSec('sos', '🆘', 'SOS', `
       <div class="field">Кнопка SOS на экране <input type="checkbox" id="cSos" ${S.set.sos ? 'checked' : ''}></div>
-      <div class="field">Номер WhatsApp <input type="tel" id="cPhone" placeholder="+62…" value="${S.set.sosPhone}"></div>
-      <p class="muted" style="margin:6px 0 0;font-size:12px">SOS открывает WhatsApp с готовым сообщением: место на карте и время. Отправляешь сам.</p>`)}
+      <div class="field">Номер для SOS <input type="tel" id="cPhone" placeholder="+62…" value="${S.set.sosPhone}"></div>
+      <p class="muted" style="margin:6px 0 0;font-size:12px">${NATIVE ? 'Держи SOS 1,5 с — SMS с точкой на карте, точностью и временем уйдёт на этот номер сразу, без подтверждений. Если SMS не уйдёт, предложу WhatsApp или звонок.' : 'Держи SOS 1,5 с — откроется WhatsApp с готовым сообщением. Отправить сразу умеет только Android-приложение (по SMS).'}</p>
+      <div class="btns"><button onclick="sos(true)">Проверить: отправить тест</button></div>`)}
     ${setSec('maps', '🗺', 'Карты и прочее', `
       <div class="field">Сервер офлайн-карт <input type="text" id="cMaps" value="${S.set.mapsBase || ''}" placeholder="https://…netlify.app"></div>
       <div class="btns"><button onclick="openOffline()">🗺 Офлайн-карты</button><button onclick="closeModal();startDemo()">▶ Симуляция 2 мин</button></div>`)}`);
@@ -3006,6 +3035,7 @@ function saveSettings(keep) {
   S.set.flip = g('cFlip').checked;
   if (g('cScreen')) S.set.screen = g('cScreen').value;
   { const im = parseInt(g('cIdle').value, 10); if (im >= 3 && im <= 29) S.set.idleMin = im; }
+  if (g('cSos').checked && !S.set.sos) sosAskPerm();
   S.set.sos = g('cSos').checked;
   S.set.sosPhone = g('cPhone').value.trim();
   save(true); if (!keep) closeModal(); renderRide(); renderSos(); applyScreen(); toast('Сохранено', 800);
