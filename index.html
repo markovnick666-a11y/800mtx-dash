@@ -863,7 +863,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v46' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v47' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -3551,6 +3551,30 @@ function resetMax() { S.maxL = 0; S.maxR = 0; save(true); renderLeanMax(); toast
 
 /* ====== Симуляция ====== */
 let DEMO = false;
+// Тур по функциям за минуту: поверх симуляции поездки по очереди показывает всё приложение. Настоящие сообщения не отправляет.
+function featureTour() {
+  if (!DEMO) startDemo();
+  const T = (sec, txt, fn) => setTimeout(() => { if (!DEMO) return; if (txt) toast('Тур · ' + txt, 2600); try { fn && fn(); } catch(e) {} }, sec * 1000);
+  const cm = () => { try { closeModal(); } catch(e) {} };
+  T(1, 'маршрут Убуд → Кинтамани уже проложен, едем');
+  T(5, 'музыка: плеер свёрнут', () => { S.set.musMini = true; musToggle(true); });
+  T(9, 'музыка: развернул плеер', () => { S.set.musMini = false; renderMus(); });
+  T(13, 'музыка: скрыл', () => musToggle(false));
+  T(15, 'YouTube: поиск', () => { cm(); openYT(); setTimeout(() => { const q = $('ytQ'); if (q) { q.value = 'Lo-fi'; ytSearch('Lo-fi'); } }, 900); });
+  T(22, 'YouTube: смотрю первое видео', () => { if (ytSearchRes.length) ytFromSearch(0); else cm(); });
+  T(30, 'YouTube: закрыл', () => { closeYT(); cm(); });
+  T(32, 'заправка: 12,5 л', () => { openFuel(); setTimeout(() => { const l = $('fL'); if (l) { l.value = '12.5'; saveFuel(); } }, 1200); });
+  T(36, 'ТО', () => { cm(); openService(); });
+  T(39, 'нижние блоки: 8', () => { cm(); setTileN(8); setTimeout(cm, 600); });
+  T(42, 'нижние блоки: 2', () => { setTileN(2); setTimeout(cm, 600); });
+  T(44, 'нижние блоки: 0', () => { setTileN(0); setTimeout(cm, 600); });
+  T(46, 'нижние блоки: 4', () => { setTileN(4); setTimeout(cm, 600); });
+  T(48, 'вид «800MT-X»', () => { cm(); if (S.set.layout !== 'oem') toggleLayout(); });
+  T(53, 'обратно классический вид', () => { if (S.set.layout === 'oem') toggleLayout(); });
+  T(55, '🆘 SOS: в туре не отправляется (проверка — ⚙ «Тест SOS»)', () => { try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e) {} });
+  T(58, 'ночная тема', () => { document.documentElement.classList.add('night'); });
+  T(61, 'тур окончен', () => { document.documentElement.classList.remove('night'); try { applyNight && applyNight(null); } catch(e) {} });
+}
 function startDemo() {
   if (DEMO) return;
   const backup = JSON.stringify(S);
@@ -4053,6 +4077,7 @@ function openMenu() {
       ${mItem('📒', 'Журнал', 'openLog()')}
       ${mItem('📅', 'Отчёт за день', 'openDay(today())')}
       ${mItem('▶', 'YouTube', 'openYT()')}
+      ${mItem('🚀', 'Тур по функциям', 'featureTour()')}
       ${mItem('↺', 'Сброс Trip A', 'askResetTrip()')}
     </div>
     <h4>Экран</h4><div class="mgrid">
