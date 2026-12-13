@@ -543,7 +543,17 @@
   #musBar .mbtns { display:flex; gap:8px; }
   #musBar .mbtns button { flex:1; height:46px; min-height:0; padding:0; border-radius:10px; border:1px solid var(--border); background:var(--input); color:var(--text); font-size:22px; }
   #musBar .mbtns button:active { background:var(--accBg); }
-  .ride.mus .row2, .ride.mus .tripsub { visibility:hidden; }
+  .ride.mus:not(.musc) .row2, .ride.mus:not(.musc) .tripsub { visibility:hidden; }
+  #musBar .mq { display:none; flex:none; width:40px; height:34px; min-height:0; padding:0; border-radius:9px; border:1px solid var(--border); background:var(--input); color:var(--text); font-size:17px; }
+  #musBar.compact { bottom:auto; top:6px; left:56px; right:6px; padding:4px 4px 4px 4px; gap:0; border-radius:12px; }
+  #musBar.compact .mbtns { display:none; }
+  #musBar.compact .mq { display:inline-flex; align-items:center; justify-content:center; }
+  #musBar.compact #musArt { width:34px; height:34px; font-size:16px; }
+  #app:not(.port) #musBar.compact { right:auto; padding:3px; gap:3px; }
+  #app:not(.port) #musBar.compact .mrow { gap:3px; }
+  #app:not(.port) #musBar.compact #musArt, #app:not(.port) #musBar.compact .mt, #app:not(.port) #musBar.compact .mx:not(.mmin) { display:none; }
+  #app:not(.port) #musBar.compact .mq, #app:not(.port) #musBar.compact .mmin { width:32px; height:30px; font-size:15px; }
+  #musBar.compact .mt b { font-size:13px; } #musBar.compact .mt span { font-size:11px; }
   /* YouTube на месте блока Trip A */
   .musopen { position:absolute; right:54px; top:6px; z-index:6; width:42px; height:34px; min-height:0; padding:0; border-radius:10px; font-size:17px; background:var(--sheet); border:1px solid var(--border); }
   .musopen.on { border-color:var(--accent); }
@@ -686,7 +696,7 @@
     <div class="panel ride">
       <canvas id="motoCv" class="motobg" width="400" height="246"></canvas>
       <button class="ytopen" onclick="openYT()" title="YouTube" aria-label="YouTube">▶</button><button class="musopen" id="musOpen" style="display:none" onclick="musToggle()" title="Музыка" aria-label="Музыка">🎵</button>
-      <div id="musBar" style="display:none"><div class="mrow"><div id="musArt">🎵</div><div class="mt"><b id="musT">Музыка</b><span id="musA"></span></div><button class="mx" onclick="musToggle(false)" aria-label="Скрыть">✕</button></div><div class="mbtns"><button onclick="musKey('prev')" aria-label="Предыдущий">⏮</button><button id="musPP" onclick="musKey('toggle')" aria-label="Пауза или play">⏯</button><button onclick="musKey('next')" aria-label="Следующий">⏭</button></div></div>
+      <div id="musBar" style="display:none"><div class="mrow"><div id="musArt">🎵</div><div class="mt"><b id="musT">Музыка</b><span id="musA"></span></div><button class="mq" onclick="musKey('toggle')" id="musPP2" aria-label="Пауза или play">⏯</button><button class="mq" onclick="musKey('next')" aria-label="Следующий">⏭</button><button class="mx mmin" onclick="musCompact()" id="musMin" aria-label="Свернуть">▾</button><button class="mx" onclick="musToggle(false)" aria-label="Скрыть">✕</button></div><div class="mbtns"><button onclick="musKey('prev')" aria-label="Предыдущий">⏮</button><button id="musPP" onclick="musKey('toggle')" aria-label="Пауза или play">⏯</button><button onclick="musKey('next')" aria-label="Следующий">⏭</button></div></div>
       <div id="ytPanel" style="display:none">
         <div class="ythead"><b>▶ YouTube</b><span id="ytTitle"></span><button onclick="ytAsk()" title="Вставить ссылку">🔗</button><button onclick="closeYT()" title="Закрыть">✕</button></div>
         <div class="ytbody"><div id="ytFrame"></div>
@@ -852,7 +862,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v43' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v44' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -928,10 +938,31 @@ function ytAsk(why) {
     <div style="display:flex;gap:6px;align-items:center"><input type="search" id="ytQ" placeholder="Найти видео на YouTube" enterkeyhint="search" style="flex:1;min-width:0;background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:16px;-webkit-appearance:none;appearance:none" onkeydown="if(event.key==='Enter'){event.preventDefault();ytSearch(this.value)}"><button class="btn-acc" onclick="ytSearch($('ytQ').value)">🔍</button></div>
     <div id="ytChips" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${chips.map(c => `<button style="padding:6px 10px;font-size:13px" onclick="$('ytQ').value='${c}';ytSearch('${c}')">${c}</button>`).join('')}</div>
     <div id="ytRes" class="list"></div>
+    <p class="muted" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center">Мои плейлисты <button style="padding:4px 10px;font-size:13px;min-height:0" onclick="ytListAdd()">＋ Добавить</button></p>
+    <div id="ytLists" class="list">${ytListsHtml()}</div>
     ${recent.length ? '<p class="muted" style="margin-top:6px">Недавние</p><div class="list">' + recent.map((r, i) => ytRow(r, `ytPlay(S.yt.recent[${i}]);closeModal()`)).join('') + '</div>' : ''}
     <details style="margin-top:8px"><summary class="muted">Есть ссылка?</summary><div class="field"><input type="text" id="ytUrl" placeholder="https://youtu.be/…" style="width:100%"></div><div class="btns"><button onclick="ytFromInput()">Смотреть по ссылке</button></div></details>
     <div class="btns">${NATIVE ? '<button onclick="ytResume(false)">⏯ Продолжить из YouTube</button>' : ''}<button onclick="closeModal()">Закрыть</button></div>`);
   setTimeout(() => { const i = $('ytUrl'); if (i && navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(t => { if (ytParse(t) && !i.value) { i.value = t; i.closest('details').open = true; } }).catch(() => {}); }, 150);
+}
+function ytListsHtml() {
+  const L = (S.yt && S.yt.lists) || [];
+  if (!L.length) return '<p class="muted" style="font-size:13px;text-transform:none">Добавь свои плейлисты: в приложении YouTube открой плейлист → «Поделиться» → <b>800MT-X Dash</b>, или нажми «＋ Добавить» и вставь ссылку. Личные списки («Смотреть позже», «Понравившиеся») YouTube не отдаёт во встроенный плеер — сделай плейлист «доступ по ссылке».</p>';
+  return L.map((r, i) => `<div class="logitem" style="cursor:pointer;display:flex;gap:10px;align-items:center;text-transform:none" onclick="ytPlay({ list:S.yt.lists[${i}].list, t:S.yt.lists[${i}].t });closeModal()">${r.th ? `<img src="${esc(r.th)}" style="width:96px;height:54px;object-fit:cover;border-radius:6px;flex:none" alt="">` : '<span style="width:96px;height:54px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:6px;background:var(--input)">📃</span>'}<span style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.t || 'Плейлист')}</b><small class="muted">плейлист</small></span><button style="flex:none;min-height:0;padding:4px 10px" onclick="event.stopPropagation();ytListDel(${i})" aria-label="Убрать">✕</button></div>`).join('');
+}
+function ytListSave(list, t) {
+  S.yt = S.yt || { recent:[] }; S.yt.lists = S.yt.lists || [];
+  let r = S.yt.lists.find(x => x.list === list);
+  if (!r) { r = { list, t:t || 'Плейлист' }; S.yt.lists.unshift(r); S.yt.lists = S.yt.lists.slice(0, 20); }
+  save(true);
+  fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/playlist?list=' + list)).then(x => x.json()).then(j => { if (j) { if (j.title) r.t = j.title; if (j.thumbnail_url) r.th = j.thumbnail_url; save(true); const el = $('ytLists'); if (el) el.innerHTML = ytListsHtml(); } }).catch(() => {});
+  const el = $('ytLists'); if (el) el.innerHTML = ytListsHtml();
+}
+function ytListDel(i) { if (S.yt && S.yt.lists) { S.yt.lists.splice(i, 1); save(true); const el = $('ytLists'); if (el) el.innerHTML = ytListsHtml(); } }
+function ytListAdd() {
+  const i = $('ytUrl'); if (!i) return; const d = i.closest('details'); if (d) d.open = true;
+  i.placeholder = 'Вставь ссылку на плейлист'; i.focus();
+  if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(t => { const v = ytParse(t); if (v && v.list && !i.value) i.value = t; }).catch(() => {});
 }
 function ytRow(r, onclick) {
   const th = r.id ? `<img src="https://i.ytimg.com/vi/${r.id}/mqdefault.jpg" style="width:96px;height:54px;object-fit:cover;border-radius:6px;flex:none" loading="lazy" alt="">` : '<span style="width:96px;flex:none;text-align:center">▶</span>';
@@ -950,9 +981,10 @@ async function ytSearch(q) {
   box.innerHTML = ytSearchRes.map((it, i) => ytRow({ id:it.id, t:it.title, ch:it.ch, len:it.len }, `ytFromSearch(${i})`)).join('');
 }
 function ytFromSearch(i) { const it = ytSearchRes[i]; if (!it) return; closeModal(); ytPlay({ id:it.id, t:ytUnesc(it.title || '') }); }
-function ytFromInput() { const v = ytParse($('ytUrl').value); if (!v) { toast('Это не ссылка YouTube'); return; } closeModal(); ytPlay(v); }
+function ytFromInput() { const v = ytParse($('ytUrl').value); if (!v) { toast('Это не ссылка YouTube'); return; } if (v.list && /^(WL|LL|LM)$/.test(v.list)) { toast('Личные списки YouTube во встроенный плеер не отдаёт. Сделай обычный плейлист с доступом по ссылке', 4500); return; } closeModal(); ytPlay(v); }
 function ytPlay(v) {
   S.yt = S.yt || { recent:[] }; S.yt.open = true; S.yt.cur = { id:v.id || null, list:v.list || null, t:v.t || '' };
+  if (v.list && !/^(WL|LL|LM|RD)/.test(v.list) && !(S.yt.lists || []).some(x => x.list === v.list)) setTimeout(() => ytListSave(v.list, v.t), 0);
   S.yt.recent = [S.yt.cur].concat((S.yt.recent || []).filter(r => r.id !== v.id || r.list !== v.list)).slice(0, 12);
   save(true); ytPaused = false;
   const q = 'playsinline=1&enablejsapi=1&rel=0&modestbranding=1&autoplay=1&origin=' + encodeURIComponent(location.origin) + (v.list ? '&list=' + v.list : '') + (v.s > 0 ? '&start=' + Math.floor(v.s) : '');
@@ -1169,9 +1201,10 @@ function renderMus() {
   const bar = $('musBar'), ride = document.querySelector('.panel.ride'); if (!bar) return;
   const st = musSt || {}, show = !!MC && !(S.yt && S.yt.open && S.yt.cur) && (S.set.musPin || (S.set.music !== false && !tileOn('mus') && musSeenT && Date.now() - musSeenT < 600000 && !musHidT));   // играет или играло последние 10 мин, либо закреплён кнопкой 🎵
   const mo = $('musOpen'); if (mo) { mo.style.display = MC ? '' : 'none'; mo.classList.toggle('on', !!show); }
-  bar.style.display = show ? 'flex' : 'none'; if (ride) ride.classList.toggle('mus', !!show);
+  bar.style.display = show ? 'flex' : 'none'; if (ride) { ride.classList.toggle('mus', !!show); ride.classList.toggle('musc', !!S.set.musMini); }
+  bar.classList.toggle('compact', !!S.set.musMini); $('musMin').textContent = S.set.musMini ? '▴' : '▾';
   if (!show) return;
-  $('musPP').textContent = (st.playing || st.active) ? '⏸' : '▶';
+  $('musPP').textContent = $('musPP2').textContent = (st.playing || st.active) ? '⏸' : '▶';
   $('musT').textContent = st.title || (st.access ? (st.active ? 'Музыка играет' : 'Музыка на паузе') : (st.active ? 'Музыка играет' : 'Музыка'));
   if (st.title) $('musA').textContent = [st.artist, st.app].filter(Boolean).join(' · ');
   else if (!st.access) $('musA').innerHTML = 'название не видно<button onclick="MC.openAccess()">Дать доступ</button>';
@@ -1186,6 +1219,7 @@ function musToggle(on) {
   if (S.set.musPin && S.yt && S.yt.open && S.yt.cur) closeYT();   // музыка вместо видео
   save(true); renderMus(); musPollN = 1; musPoll();
 }
+function musCompact() { S.set.musMini = !S.set.musMini; save(true); renderMus(); }
 function musKey(c) { if (!MC) return; MC.key({ cmd:c }).then(() => setTimeout(() => { musPollN = 1; musPoll(); }, 400)).catch(() => {}); }
 function musInfo() {
   if (musSt && musSt.access) return;
