@@ -392,6 +392,8 @@
   .mmroute #mmRt .lt { flex:none; color:var(--muted); font-weight:600; }
   .mmroute #mmRt b { font-size:13px; }
   .mmroute .rbar { display:flex; gap:3px; flex:none; }
+  .mmroute .rbar button.gob { width:auto; padding:0 8px; font-size:11px; font-weight:700; background:var(--accent); color:#001a17; letter-spacing:.3px; white-space:nowrap; }
+  .mmroute .rbar button.gob.on { background:transparent; color:var(--accent); }
   .mmroute .vcnt { height:24px; min-width:0; padding:0 6px; font-size:11px; border-radius:7px; flex:none; border-color:var(--border); }
   .mmroute .vcnt.on { border-color:var(--accent); color:var(--accent); }
   .plrow .plb, .logitem .plb { display:flex; gap:4px; flex-shrink:0; }
@@ -483,6 +485,11 @@
   .meMk.mv svg { display:block; }
   .meMk .dotc { position:absolute; left:50%; top:50%; width:20px; height:20px; margin:-10px 0 0 -10px; border-radius:50%; background:#00e5cc; border:3px solid #fff; box-shadow:0 0 0 2px rgba(0,26,23,.45); }
   .meMk.mv .dotc { display:none; }
+  /* заряд телефона рядом с часами */
+  #batt { flex:none; display:flex; align-items:center; gap:3px; font-size:13px; color:var(--text); opacity:.85; white-space:nowrap; }
+  #batt svg { width:20px; height:11px; }
+  #batt.low { color:#ff3b30; } #batt.chg { color:#2ecc71; }
+  #app.short #batt { font-size:12px; }
 </style>
 </head>
 <body>
@@ -491,6 +498,7 @@
 
 <div class="top">
   <div id="clock">00:00</div>
+  <div id="batt" style="display:none"></div>
   <div class="chip" id="demoChip" style="display:none">DEMO</div>
   <div class="chip fuel" id="fuelChip" onclick="openFuel()">⛽ —</div>
   <div class="chip sunwarn" id="sunChip" style="display:none"></div>
@@ -531,7 +539,7 @@
       <button class="mmbtn" id="mmMe" onclick="centerMe()">⌖</button>
       <button class="mmbtn" id="mmLay" onclick="cycleLayer()">🗺</button>
       <button class="mmbtn" id="mmTil" onclick="toggleTiles()" title="Свернуть или развернуть блоки" aria-label="Свернуть или развернуть блоки">▸▸</button>
-      <div class="mmroute" id="mmRoute" style="display:none"><div class="rrow"><div id="mmRt"></div><button class="vcnt" id="mmVcnt" style="display:none" title="Точки по пути" onclick="toggleViaChips()"></button><div class="rbar"><button title="Отменить маршрут" aria-label="Отменить маршрут" onclick="askClearRoute()">✕</button><button title="Изменить цель" aria-label="Изменить цель" onclick="editRoute()">✎</button><button title="Добавить точку" aria-label="Добавить точку" onclick="openRoute(true)">＋</button></div></div><div class="rprog" id="mmProg"><i class="ps"></i><div class="tr" id="mmProgTr"><b id="mmProgFill"></b><em id="mmProgDot"></em></div><i class="pf"></i></div><div class="vchips" id="mmVia"></div></div>
+      <div class="mmroute" id="mmRoute" style="display:none"><div class="rrow"><div id="mmRt"></div><button class="vcnt" id="mmVcnt" style="display:none" title="Точки по пути" onclick="toggleViaChips()"></button><div class="rbar"><button class="gob" id="goBtn" title="В путь" onclick="toggleGo()">▶ В путь</button><button title="Отменить маршрут" aria-label="Отменить маршрут" onclick="askClearRoute()">✕</button><button title="Изменить цель" aria-label="Изменить цель" onclick="editRoute()">✎</button><button title="Добавить точку" aria-label="Добавить точку" onclick="openRoute(true)">＋</button></div></div><div class="rprog" id="mmProg"><i class="ps"></i><div class="tr" id="mmProgTr"><b id="mmProgFill"></b><em id="mmProgDot"></em></div><i class="pf"></i></div><div class="vchips" id="mmVia"></div></div>
       <div id="mmCross"></div>
       <div id="mmExp"><div class="ex" id="mmExT">—</div><div class="eb"><button id="exB1" onclick="expVia()">＋ точка</button><button id="exB2" onclick="expDest()">🏁 сюда</button><button onclick="centerMe()">⌖</button></div></div>
       <div class="mmsrc" id="miniSrc"></div>
@@ -628,7 +636,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v22' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v23' + (NATIVE ? ' · Android' : '');
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
@@ -656,6 +664,20 @@ const fmtInt = n => Math.round(n).toLocaleString('ru-RU');
 
 function toast(t, ms=1400) { const el=$('toast'); el.innerText=t; el.style.display='block'; clearTimeout(el._t); el._t=setTimeout(()=>el.style.display='none', ms); }
 function banner(t) { const el=$('banner'); if (!t) { el.style.display='none'; return; } el.innerText=t; el.style.display='block'; }
+
+/* ====== Заряд телефона ====== */
+// Android (приложение и Chrome) отдаёт уровень заряда; где не отдаёт, значок просто не показываем
+function renderBatt(b) {
+  const el = $('batt'), lv = Math.round(b.level * 100), w = Math.max(1, Math.round(b.level * 13));
+  const col = b.charging ? '#2ecc71' : lv <= 20 ? '#ff3b30' : 'currentColor';
+  el.className = b.charging ? 'chg' : lv <= 20 ? 'low' : '';
+  el.innerHTML = `<svg viewBox="0 0 20 11"><rect x="0.5" y="0.5" width="16" height="10" rx="2" fill="none" stroke="currentColor"/><rect x="17" y="3.5" width="2.5" height="4" rx="1" fill="currentColor"/><rect x="2" y="2" width="${w}" height="7" rx="1" fill="${col}"/></svg>${b.charging ? '⚡' : ''}${lv}%`;
+  el.style.display = '';
+}
+if (navigator.getBattery) navigator.getBattery().then(b => {
+  const r = () => renderBatt(b); r();
+  ['levelchange', 'chargingchange'].forEach(ev => b.addEventListener(ev, r));
+}).catch(() => {});
 
 /* ====== Часы ====== */
 function tick() {
@@ -1196,7 +1218,27 @@ function placeMe(p) {
   meMk.getElement().classList.toggle('mv', arrow);
   if (arrow) meMk.setRotation(meB);
 }
-function navOn() { return !exploring && !!cur && (!!S.route || meMv) && meB != null; }
+// С маршрутом: вид сверху на весь маршрут, пока не нажал «В путь»; без маршрута — по ходу движения, когда едешь
+function navOn() { return !exploring && !!cur && meB != null && (S.route ? !!S.navGo : meMv); }
+let ovwPending = true, goFastT = 0;
+function routeOverview() {
+  const m = miniMap, r = S.route; ovwPending = false; if (!m || !r || !r.geom || !r.geom.length) return;
+  const pts = r.geom.concat(cur ? [[cur.lat, cur.lon]] : []), la = pts.map(g => g[0]), lo = pts.map(g => g[1]);
+  camFlat(false);
+  try { m.fitBounds([[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]], { padding:30, maxZoom:16, duration:600 }); } catch (e) {}
+}
+function renderGoBtn() {
+  const b = $('goBtn'); if (!b) return;
+  b.textContent = S.navGo ? '◱ Обзор' : '▶ В путь'; b.title = S.navGo ? 'Показать весь маршрут' : 'В путь';
+  b.classList.toggle('on', !!S.navGo);
+}
+function toggleGo(auto) {
+  if (!S.route) return;
+  S.navGo = !S.navGo; goFastT = 0;
+  if (S.navGo) { if (exploring) exploreOff(); fuelViewUntil = 0; toast(auto ? '▶ Поехали: включил режим «В путь»' : '▶ В путь', 1500); }
+  else ovwPending = true;
+  save(true); renderGoBtn(); camKick();
+}
 function camKick() { if (!camRaf) camRaf = requestAnimationFrame(camFrame); }
 function camFrame(ts) {
   camRaf = 0; const m = miniMap; if (!m) return;
@@ -1209,7 +1251,9 @@ function camFrame(ts) {
     if (f < 1) busy = true; else camAnim = null;
   }
   if (p) { meShown = p; placeMe(p); }
-  if (p && !exploring && Date.now() >= fuelViewUntil) {
+  const ovw = !!S.route && !S.navGo;
+  if (ovw && ovwPending && !exploring && Date.now() >= fuelViewUntil) routeOverview();
+  if (p && !exploring && !ovw && Date.now() >= fuelViewUntil) {
     const nav = navOn(), h = m.getContainer().clientHeight || 300;
     const tb = nav ? meB : 0, tp = nav ? 45 : 0, tpad = nav ? Math.round(h * 0.42) : 0, tz = navZoom();
     const db = ((tb - camB) % 360 + 540) % 360 - 180;
@@ -1232,6 +1276,9 @@ function updateMini(lat, lon, good) {
   if (!miniMap) return;
   const now = Date.now();
   meFC();                                                    // обновляет курс и «в движении»
+  if (S.route && !S.navGo) {                                 // поехал быстрее 20 км/ч и 10 с не нажал «В путь» — включаем сами
+    if (speedMs * 3.6 > 20) { if (!goFastT) goFastT = now; else if (now - goFastT > 10000) toggleGo(true); } else goFastT = 0;
+  }
   if (exploring && speedMs > 3 && now - exploreT > 12000) exploreOff();   // поехал — через 12 с карта снова следует за тобой
   if (now - styleChkT > 10000) { styleChkT = now; applyMiniStyle(false); }   // сменился остров — переключаем пакет
   const dur = Math.max(250, Math.min(1500, lastFixAt ? now - lastFixAt : 800)); lastFixAt = now;
@@ -1767,7 +1814,8 @@ async function fetchRoute(dest, lat, lon) {
   S.route = { name:dest.name, lat:dest.lat, lon:dest.lon, via:(dest.via || []).slice(), geom:g, steps, km:rt.km, min:rt.sec / 60, type, curv:Math.round(rt.curv || 0), src:rt.src, toll:!!rt.toll, said:{}, base, chain:same && !!(old && old.chain) };
   if (rt.toll) toast('💰 В маршруте платная дорога: по ней можно на мотоцикле, и она сокращает путь на 10+ мин', 3500);
   lastReroute = Date.now(); routeCum = null;
-  save(true); drawRoute(); routeProgress(lat, lon);
+  if (!same) { S.navGo = false; ovwPending = true; goFastT = 0; }
+  save(true); drawRoute(); routeProgress(lat, lon); camKick();
   return true;
 }
 let viaOpen = false, viaOpenT = null;
@@ -1787,7 +1835,7 @@ function renderViaChips() {
 function drawRoute() {
   $('mmRoute').style.display = S.route ? 'block' : 'none';
   if (S.route && !$('mmRt').textContent) $('mmRt').innerHTML = `<span class="mn">🧭 ${esc(S.route.name)}</span><span class="lt">${Math.round(S.route.km)} км</span>`;
-  renderViaChips();
+  renderViaChips(); renderGoBtn();
   refreshOverlays(true);
 }
 function routeProgress(lat, lon) {
@@ -1824,7 +1872,7 @@ function renderProg(r, bi, left) {
     const t = document.createElement('i'); t.style.left = (f * 100).toFixed(1) + '%'; tr.appendChild(t);
   });
 }
-function clearRoute() { S.route = null; routeCum = null; save(true); drawRoute(); }
+function clearRoute() { S.route = null; S.navGo = false; routeCum = null; save(true); drawRoute(); camKick(); }
 // Изменить цель: окно маршрута с текущим адресом в строке — можно стереть, вставить ссылку или адрес
 function editRoute() {
   openRoute();
