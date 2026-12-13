@@ -1,6 +1,11 @@
 package com.markov.mtxdash;
 
 import android.Manifest;
+import android.app.Activity;
+import android.speech.RecognizerIntent;
+import androidx.activity.result.ActivityResult;
+import com.getcapacitor.annotation.ActivityCallback;
+import java.util.ArrayList;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -68,5 +73,31 @@ public class SysPlugin extends Plugin {
             c.startActivity(i);
             call.resolve();
         } catch (Exception e) { call.reject("open_failed"); }
+    }
+
+    // Голос → текст через системное распознавание Google (окно «Говорите»), без отдельного разрешения на микрофон
+    @PluginMethod
+    public void listen(PluginCall call) {
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, call.getString("lang", "ru-RU"));
+        i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Спроси Claude");
+        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+        try { startActivityForResult(call, i, "listenResult"); }
+        catch (Exception e) { call.reject("Нет распознавания речи: " + e.getMessage()); }
+    }
+
+    @ActivityCallback
+    private void listenResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        String t = "";
+        Intent d = result.getData();
+        if (result.getResultCode() == Activity.RESULT_OK && d != null) {
+            ArrayList<String> l = d.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            if (l != null && !l.isEmpty()) t = l.get(0);
+        }
+        JSObject r = new JSObject();
+        r.put("text", t);
+        call.resolve(r);
     }
 }
