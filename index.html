@@ -879,7 +879,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v50' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v51' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -2585,7 +2585,9 @@ function routeProgress(lat, lon) {
   } else { nextManKm = null; }
   if (!ns) el.innerHTML = `<span class="mn">${RT[r.type] ? RT[r.type].i + ' ' : ''}${esc(r.name)}</span><span class="lt">${left < 10 ? left.toFixed(1) : Math.round(left)} км · ${Math.round(mins)} мин</span>`;
   if (r.via && r.via.length && hav(lat, lon, r.via[0].lat, r.via[0].lon) < 0.2) { const v = r.via.shift(); save(true); refreshOverlays(true); renderViaChips(); toast('📍 ' + v.name + ' — пройдена', 2000); }
-  if (hav(lat, lon, r.lat, r.lon) < 0.15 && routeCum[routeCum.length - 1] - routeCum[bi] < 0.4) { toast('🏁 Приехали', 2500); clearRoute(); return; }
+  // Финиш: в 10 м от точки назначения. Если точка стоит в стороне от дороги (дом, кафе) — когда дорога по маршруту закончилась (<15 м) и до точки <50 м
+  const dDest = hav(lat, lon, r.lat, r.lon), leftRoad = routeCum[routeCum.length - 1] - routeCum[bi];
+  if (dDest < 0.01 || (leftRoad < 0.015 && dDest < 0.05)) { toast('🏁 Приехали', 2500); clearRoute(); return; }
   if (best > 0.3 && Date.now() - lastReroute > 60000) { lastReroute = Date.now(); fetchRoute(r, lat, lon); }   // ушёл с маршрута — перестраиваем
 }
 // Линия прогресса: старт слева, финиш справа, ползунок — доля пройденного пути, чёрточки — точки по пути
