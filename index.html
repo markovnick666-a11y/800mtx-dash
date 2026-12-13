@@ -492,6 +492,23 @@
   .meMk.mv svg { display:block; }
   .meMk .dotc { position:absolute; left:50%; top:50%; width:20px; height:20px; margin:-10px 0 0 -10px; border-radius:50%; background:#00e5cc; border:3px solid #fff; box-shadow:0 0 0 2px rgba(0,26,23,.45); }
   .meMk.mv .dotc { display:none; }
+  /* YouTube на месте блока Trip A */
+  .ytopen { position:absolute; right:6px; top:6px; z-index:3; width:30px; height:26px; min-height:0; padding:0; border-radius:8px; font-size:12px; color:#fff; background:#d61f1f; border:none; opacity:.85; }
+  #ytPanel { position:absolute; inset:0; z-index:5; background:var(--panel); display:flex; flex-direction:column; border-radius:inherit; overflow:hidden; }
+  .ythead { display:flex; align-items:center; gap:6px; padding:5px 6px 5px 10px; font-size:12px; flex:none; }
+  .ythead b { color:#ff3b30; letter-spacing:.5px; flex:none; }
+  .ythead span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); text-transform:none; }
+  .ythead button { flex:none; width:32px; height:28px; min-height:0; padding:0; border-radius:8px; font-size:13px; }
+  .ytbody { position:relative; flex:1; min-height:0; background:#000; }
+  #ytFrame, #ytFrame iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+  #ytEmpty { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:10px; text-align:center; font-size:13px; color:var(--text); background:var(--panel); text-transform:none; }
+  #ytEmpty small { color:var(--muted); }
+  #ytRecent { display:flex; flex-wrap:wrap; gap:4px; justify-content:center; max-height:40%; overflow:auto; }
+  #ytRecent button { font-size:11px; min-height:26px; padding:2px 8px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-transform:none; }
+  #ytMove { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px; background:var(--panel); color:var(--text); font-size:15px; text-align:center; }
+  #ytMove small { color:var(--muted); font-size:12px; }
+  #ytPanel.mv #ytMove { display:flex; }
+  #ytPanel.mv #ytFrame { opacity:0; pointer-events:none; }
   html.mtx .panel, html.mtx .tile { background:linear-gradient(180deg, #0b0c0c 0%, #000 70%); border-color:#2a2d2f; box-shadow:inset 0 1px 0 rgba(255,255,255,.10); }
   html.mtx .panel.ride { border-color:#4a4e50; box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), inset 0 -14px 22px -18px rgba(255,43,43,.55); }
   html.mtx .lbl { color:#c9cdcf; letter-spacing:1.2px; font-weight:500; }
@@ -532,6 +549,14 @@
   <div class="col">
     <div class="panel ride">
       <canvas id="motoCv" class="motobg" width="400" height="246"></canvas>
+      <button class="ytopen" onclick="openYT()" title="YouTube" aria-label="YouTube">▶</button>
+      <div id="ytPanel" style="display:none">
+        <div class="ythead"><b>▶ YouTube</b><span id="ytTitle"></span><button onclick="ytAsk()" title="Вставить ссылку">🔗</button><button onclick="closeYT()" title="Закрыть">✕</button></div>
+        <div class="ytbody"><div id="ytFrame"></div>
+          <div id="ytEmpty"><p>Вставь ссылку на видео YouTube<br><small>В YouTube: Поделиться → Копировать ссылку</small></p><button class="btn-acc" onclick="ytAsk()">🔗 Вставить ссылку</button><div id="ytRecent"></div></div>
+          <div id="ytMove"><div>🎧 Видео покажу на стоянке<br><small>звук идёт</small></div><button id="ytPP" onclick="ytToggle()">⏸ Пауза</button></div>
+        </div>
+      </div>
       <div>
         <div class="lbl">Trip A</div>
         <div class="bigval" id="tripA">0.0<small>KM</small></div>
@@ -654,7 +679,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v25' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v26' + (NATIVE ? ' · Android' : '');
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
@@ -703,13 +728,69 @@ if (navigator.getBattery) navigator.getBattery().then(b => {
   ['levelchange', 'chargingchange'].forEach(ev => b.addEventListener(ev, r));
 }).catch(() => {});
 
+/* ====== YouTube в блоке Trip A ======
+   Официальный встроенный плеер YouTube. Видео видно только на стоянке; в движении окно закрывается заставкой, звук продолжает играть.
+   При выключенном экране плеер YouTube играть не даёт. */
+let ytMv = false, ytFastT = 0, ytSlowT = 0, ytPaused = false;
+function ytParse(u) {
+  u = (u || '').trim(); if (/^[\w-]{11}$/.test(u)) return { id:u };
+  let m = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/))([\w-]{11})/);
+  const l = u.match(/[?&]list=([\w-]+)/);
+  if (m) return { id:m[1], list:l ? l[1] : null };
+  if (l) return { id:null, list:l[1] };
+  return null;
+}
+function openYT() { S.yt = S.yt || { recent:[] }; S.yt.open = true; save(true); renderYT(); if (!S.yt.cur) ytAsk(); }
+function closeYT() { if (S.yt) { S.yt.open = false; S.yt.cur = null; save(true); } $('ytFrame').innerHTML = ''; renderYT(); }
+function ytAsk() {
+  const recent = (S.yt && S.yt.recent || []).slice(0, 6);
+  showModal(`<h3>▶ YouTube</h3><p>Вставь ссылку на видео или плейлист. В приложении YouTube: Поделиться → Копировать ссылку.</p>
+    <div class="field"><input type="text" id="ytUrl" placeholder="https://youtu.be/…" style="width:100%"></div>
+    ${recent.length ? '<p class="muted" style="margin-top:6px">Недавние</p><div class="list">' + recent.map((r, i) => `<div class="logitem" onclick="ytPlay(S.yt.recent[${i}]);closeModal()" style="cursor:pointer">▶ ${esc(r.t || r.id || r.list)}</div>`).join('') + '</div>' : ''}
+    <div class="btns"><button class="btn-acc" onclick="ytFromInput()">Смотреть</button><button onclick="closeModal()">Отмена</button></div>`);
+  setTimeout(() => { const i = $('ytUrl'); if (i) { i.focus(); if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(t => { if (ytParse(t) && !i.value) i.value = t; }).catch(() => {}); } }, 100);
+}
+function ytFromInput() { const v = ytParse($('ytUrl').value); if (!v) { toast('Это не ссылка YouTube'); return; } closeModal(); ytPlay(v); }
+function ytPlay(v) {
+  S.yt = S.yt || { recent:[] }; S.yt.open = true; S.yt.cur = { id:v.id || null, list:v.list || null, t:v.t || '' };
+  S.yt.recent = [S.yt.cur].concat((S.yt.recent || []).filter(r => r.id !== v.id || r.list !== v.list)).slice(0, 12);
+  save(true); ytPaused = false;
+  const q = 'playsinline=1&enablejsapi=1&rel=0&modestbranding=1&autoplay=1&origin=' + encodeURIComponent(location.origin) + (v.list ? '&list=' + v.list : '');
+  const src = 'https://www.youtube.com/embed/' + (v.id || 'videoseries') + '?' + q;
+  $('ytFrame').innerHTML = `<iframe id="ytIf" src="${src}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  renderYT();
+  if (!v.t && v.id) fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + v.id)).then(r => r.json()).then(j => { if (j && j.title && S.yt.cur && S.yt.cur.id === v.id) { S.yt.cur.t = j.title; S.yt.recent[0].t = j.title; save(true); renderYT(); } }).catch(() => {});
+}
+function ytCmd(f) { const i = $('ytIf'); if (i && i.contentWindow) i.contentWindow.postMessage(JSON.stringify({ event:'command', func:f, args:'' }), '*'); }
+function ytToggle() { ytPaused = !ytPaused; ytCmd(ytPaused ? 'pauseVideo' : 'playVideo'); $('ytPP').textContent = ytPaused ? '▶ Звук' : '⏸ Пауза'; }
+function renderYT() {
+  const p = $('ytPanel'), on = !!(S.yt && S.yt.open);
+  p.style.display = on ? 'flex' : 'none';
+  if (!on) return;
+  const c = S.yt.cur;
+  $('ytEmpty').style.display = c ? 'none' : 'flex';
+  $('ytTitle').textContent = c ? (c.t || '') : '';
+  if (c && !$('ytIf')) ytPlay(c);
+  p.classList.toggle('mv', ytMv && !!c);
+  $('ytPP').textContent = ytPaused ? '▶ Звук' : '⏸ Пауза';
+  const r = (S.yt.recent || []).slice(0, 4);
+  $('ytRecent').innerHTML = r.map((x, i) => `<button onclick="ytPlay(S.yt.recent[${i}])">▶ ${esc(x.t || x.id || 'плейлист')}</button>`).join('');
+}
+// в движении (быстрее 10 км/ч 3 с) видео прячем, на стоянке (медленнее 3 км/ч 5 с) показываем снова
+function ytMotion() {
+  if (!S.yt || !S.yt.open) return;
+  const v = speedMs * 3.6, now = Date.now();
+  if (v > 10) { ytSlowT = 0; if (!ytFastT) ytFastT = now; if (!ytMv && now - ytFastT > 3000) { ytMv = true; renderYT(); } }
+  else if (v < 3) { ytFastT = 0; if (!ytSlowT) ytSlowT = now; if (ytMv && now - ytSlowT > 5000) { ytMv = false; renderYT(); } }
+}
+
 /* ====== Часы ====== */
 function tick() {
   $('clock').innerText = new Date().toTimeString().slice(0,5);
   if (S.dayDate !== today()) { S.dayDate = today(); S.dayKm = 0; save(); }
   // закрываем поездку по стоянке, только если GPS работает сейчас: после сворачивания сначала ждём первую точку и проверяем, не ехал ли
   if (S.ride && Date.now() - S.ride.lastMove > RIDE_IDLE && ((lastFixT && Date.now() - lastFixT < 60000) || Date.now() - S.ride.lastMove > 3 * 3600000)) endRide();
-  checkIdle(); renderRest();
+  checkIdle(); renderRest(); ytMotion();
   renderRide(); renderSun();
 }
 
@@ -2879,7 +2960,7 @@ function startDemo() {
   cur = { lat:way[0][0], lon:way[0][1], acc:5, t:Date.now() };
   refreshWeather();
   lastPt = null; lastFixT = 0; prevSpeed = null;
-  renderRide(); renderMarks(); renderSos();
+  renderRide(); renderMarks(); renderSos(); renderYT();
 
   const iv = setInterval(() => {
     t += STEP;
@@ -3219,6 +3300,7 @@ function openMenu() {
       ${mItem('↗', 'Google Maps', 'openGMaps()')}
       ${mItem('📒', 'Журнал', 'openLog()')}
       ${mItem('📅', 'Отчёт за день', 'openDay(today())')}
+      ${mItem('▶', 'YouTube', 'openYT()')}
       ${mItem('↺', 'Сброс Trip A', 'askResetTrip()')}
     </div>
     <h4>Экран</h4><div class="mgrid">
