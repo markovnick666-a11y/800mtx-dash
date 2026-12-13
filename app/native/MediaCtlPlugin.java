@@ -69,6 +69,12 @@ public class MediaCtlPlugin extends Plugin {
     public void key(PluginCall call) {
         String cmd = call.getString("cmd", "toggle");
         MediaController mc = top();
+        // Если играет что-то, чьей сессии мы не видим (например, Apple Music без доступа или вне списка), а найденная сессия стоит — шлём медиа-клавишу системе: она попадёт в то, что играет сейчас
+        if (mc != null) {
+            PlaybackState ps = mc.getPlaybackState();
+            boolean mcPlaying = ps != null && ps.getState() == PlaybackState.STATE_PLAYING;
+            if (!mcPlaying && playingNow()) mc = null;
+        }
         if (mc != null) {
             MediaController.TransportControls t = mc.getTransportControls();
             if ("next".equals(cmd)) t.skipToNext();
