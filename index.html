@@ -419,6 +419,13 @@
   .sheet.wide { width:min(900px, 100%); }
   .sheet h3 { font-size:17px; margin-bottom:10px; }
   .sheet p { font-size:13px; color:var(--muted); margin-bottom:10px; line-height:1.4; }
+  .sset { border:1px solid var(--border); border-radius:12px; background:var(--panel); margin:6px 0; overflow:hidden; }
+  .sset summary { list-style:none; cursor:pointer; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:15px; color:var(--strong); }
+  .sset summary::-webkit-details-marker { display:none; }
+  .sset summary i { font-style:normal; color:var(--muted); transition:transform .25s; }
+  .sset[open] summary i { transform:rotate(180deg); }
+  .sset .ssb { padding:0 14px 10px; }
+  .sset .field:last-child { border-bottom:0; }
   .field { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid var(--border); font-size:14px; }
   .field input[type=number], .field input[type=text], .field input[type=tel] {
     background:var(--input); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px; font-size:16px; width:150px; text-align:right;
@@ -726,7 +733,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v29' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v30' + (NATIVE ? ' · Android' : '');
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
@@ -2923,74 +2930,85 @@ function sos() {
 }
 
 /* ====== Настройки ====== */
-function openSettings() {
-  showModal(`
-    <h3>⚙ Настройки</h3>
-    <div class="field">Масштаб интерфейса
-      <span style="display:flex;gap:6px;align-items:center">
-        <button style="width:44px;height:40px;font-size:20px" onclick="setScale(-0.05)">−</button>
-        <b id="scaleVal" style="min-width:52px;text-align:center">${Math.round(S.set.scale*100)}%</b>
-        <button style="width:44px;height:40px;font-size:20px" onclick="setScale(0.05)">+</button>
-      </span></div>
-    <div class="field">Тема
-      <select id="cTheme" style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px">
-        <option value="auto" ${S.set.theme==='auto'?'selected':''}>Авто: днём светлая, ночью классика</option>
-        <option value="light" ${S.set.theme==='light'?'selected':''}>Светлая всегда</option>
-        <option value="classic" ${S.set.theme==='classic'?'selected':''}>Классика всегда</option>
-        <option value="night" ${S.set.theme==='night'?'selected':''}>Ночная (красная)</option>
-        <option value="mtx" ${S.set.theme==='mtx'?'selected':''}>800MT-X (как штатная приборка)</option>
-      </select></div>
-    <p style="margin:2px 0 6px">Ночная (красная) сама не включается никогда, только если выбрать её здесь. Экран iPhone X — OLED: Классика и Ночная тратят меньше батареи, чем Светлая.</p>
-    <div class="field">Шрифт
-      <select id="cFont" style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px">
-        <option value="oswald" ${(S.set.font||'oswald')==='oswald'?'selected':''} style="font-family:Oswald">Oswald (тонкий, вытянутый)</option>
-        <option value="inter" ${S.set.font==='inter'?'selected':''}>Inter</option>
-        <option value="jakarta" ${S.set.font==='jakarta'?'selected':''}>Plus Jakarta Sans</option>
-      </select></div>
-    <div class="field">Заставка при запуске <input type="checkbox" id="cSplash" ${S.set.splash!==false?'checked':''}></div>
-    <div class="field">Мотоцикл в блоке Trip <input type="checkbox" id="cMoto" ${S.set.moto!==false?'checked':''}></div>
-    <div class="field">Дизайн
-      <select id="cFx" style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px">
-        <option value="0" ${!S.set.fx?'selected':''}>Простой (экономный)</option>
-        <option value="1" ${S.set.fx?'selected':''}>Эффектный (тени, свечение)</option>
-      </select></div>
-    <div class="field">Сервер офлайн-карт <input type="text" id="cMaps" value="${S.set.mapsBase || ''}" placeholder="https://…netlify.app"></div>
-    <div class="field">Основной бак, л <input type="number" id="cTank" inputmode="decimal" step="0.1" value="${S.set.tank}"></div>
-    <div class="field">Доп. баки, л <input type="number" id="cAux" inputmode="decimal" step="0.1" value="${S.set.aux}"></div>
-    <div class="field">Расход по умолчанию, л/100 <input type="number" id="cAvg" inputmode="decimal" step="0.1" value="${S.set.avgDef}"></div>
-    <div class="field">Мигать «⛽» при запасе, км <input type="number" id="cWarn" inputmode="numeric" value="${S.set.fuelWarnKm}"></div>
-    <div class="field">Выставить ODO по приборке <input type="number" id="cOdo" inputmode="numeric" placeholder="${fmtInt(odo())}"></div>
-    <div class="field">Экран <select id="cScreen" style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px"><option value="auto" ${S.set.screen==='auto'?'selected':''}>Авто</option><option value="oled" ${S.set.screen==='oled'?'selected':''}>OLED · iPhone, контрастно</option><option value="lcd" ${S.set.screen==='lcd'?'selected':''}>LCD · планшет, мягче</option></select></div>
-    <div class="field">Наклон L/R перепутаны <input type="checkbox" id="cFlip" ${S.set.flip ? 'checked' : ''}></div>
-    <div class="field">Спросить о завершении поездки после стоянки, мин <input type="number" id="cIdle" inputmode="numeric" value="${S.set.idleMin || 15}"></div>
-    <div class="field">Кнопка SOS <input type="checkbox" id="cSos" ${S.set.sos ? 'checked' : ''}></div>
-    <div class="field">Номер WhatsApp для SOS <input type="tel" id="cPhone" placeholder="+62…" value="${S.set.sosPhone}"></div>
-    <div class="btns">
-      <button class="btn-acc" onclick="saveSettings()">Сохранить</button>
-      <button onclick="closeModal();calibrate()">Калибровка наклона</button>
-      <button onclick="resetMax()">Сброс MAX наклона</button>
-      <button onclick="openOffline()">🗺 Офлайн-карты</button>
-      <button onclick="closeModal();startDemo()">▶ Симуляция 2 мин</button>
-      <button onclick="closeModal()">Закрыть</button>
-    </div>
-    <p style="margin-top:10px">Калибровка: мотоцикл стоит ровно (на подножке-«центре» или его держат), телефон в креплении. ${S.cal ? '✅ откалибровано' : '⚠️ ещё не откалибровано'}</p>`);
+// Настройки: 5 разделов, которые раскрываются по нажатию. Всё сохраняется сразу, без кнопки «Сохранить».
+let setOpen = 'look';
+function setSec(id, icon, title, body) {
+  return `<details class="sset" data-s="${id}" ${setOpen === id ? 'open' : ''} ontoggle="if(this.open){setOpen='${id}';document.querySelectorAll('.sset').forEach(d=>{if(d!==this)d.open=false})}"><summary><span>${icon} ${title}</span><i>▾</i></summary><div class="ssb">${body}</div></details>`;
 }
-function saveSettings() {
-  S.set.mapsBase = ($('cMaps').value || '').trim();
-  const t = parseFloat($('cTank').value); if (t > 0) S.set.tank = t;
-  const ax = parseFloat($('cAux').value); if (ax >= 0) S.set.aux = ax;
-  const av = parseFloat($('cAvg').value); if (av > 0) S.set.avgDef = av;
-  const wk = parseFloat($('cWarn').value); if (wk >= 0) S.set.fuelWarnKm = wk;
-  S.set.fx = $('cFx').value === '1';
-  S.set.font = $('cFont').value; S.set.splash = $('cSplash').checked; S.set.moto = $('cMoto').checked; motoApplySetting(); applyFont();
-  const o = parseFloat($('cOdo').value); if (o > 0) setOdo(o);
-  S.set.theme = $('cTheme').value; renderSun();
-  S.set.flip = $('cFlip').checked;
-  if ($('cScreen')) S.set.screen = $('cScreen').value;
-  { const im = parseInt($('cIdle').value, 10); if (im >= 3 && im <= 29) S.set.idleMin = im; }
-  S.set.sos = $('cSos').checked;
-  S.set.sosPhone = $('cPhone').value.trim();
-  save(true); closeModal(); renderRide(); renderSos(); applyScreen(); toast('Сохранено');
+function openSettings() {
+  const sel = 'style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px"';
+  showModal(`
+    <h3>⚙ Настройки <span class="muted" style="font-size:11px;font-weight:400">сохраняются сразу</span></h3>
+    ${setSec('look', '🎨', 'Экран и вид', `
+      <div class="field">Тема
+        <select id="cTheme" ${sel}>
+          <option value="auto" ${S.set.theme==='auto'?'selected':''}>Авто: днём светлая, ночью классика</option>
+          <option value="light" ${S.set.theme==='light'?'selected':''}>Светлая всегда</option>
+          <option value="classic" ${S.set.theme==='classic'?'selected':''}>Классика всегда</option>
+          <option value="night" ${S.set.theme==='night'?'selected':''}>Ночная (красная)</option>
+          <option value="mtx" ${S.set.theme==='mtx'?'selected':''}>800MT-X (как штатная приборка)</option>
+        </select></div>
+      <p class="muted" style="margin:2px 0 6px;font-size:12px">Ночная (красная) включается только вручную.</p>
+      <div class="field">Нижние блоки <button onclick="openTileCfg()">${tileN()} · изменить</button></div>
+      <div class="field">Масштаб интерфейса
+        <span style="display:flex;gap:6px;align-items:center">
+          <button style="width:44px;height:40px;font-size:20px" onclick="setScale(-0.05)">−</button>
+          <b id="scaleVal" style="min-width:52px;text-align:center">${Math.round(S.set.scale*100)}%</b>
+          <button style="width:44px;height:40px;font-size:20px" onclick="setScale(0.05)">+</button>
+        </span></div>
+      <div class="field">Шрифт
+        <select id="cFont" ${sel}>
+          <option value="oswald" ${(S.set.font||'oswald')==='oswald'?'selected':''} style="font-family:Oswald">Oswald (тонкий, вытянутый)</option>
+          <option value="inter" ${S.set.font==='inter'?'selected':''}>Inter</option>
+          <option value="jakarta" ${S.set.font==='jakarta'?'selected':''}>Plus Jakarta Sans</option>
+        </select></div>
+      <div class="field">Дизайн
+        <select id="cFx" ${sel}>
+          <option value="0" ${!S.set.fx?'selected':''}>Простой (экономный)</option>
+          <option value="1" ${S.set.fx?'selected':''}>Эффектный (тени, свечение)</option>
+        </select></div>
+      <div class="field">Тип экрана <select id="cScreen" ${sel}><option value="auto" ${S.set.screen==='auto'?'selected':''}>Авто</option><option value="oled" ${S.set.screen==='oled'?'selected':''}>OLED, контрастно</option><option value="lcd" ${S.set.screen==='lcd'?'selected':''}>LCD, мягче</option></select></div>
+      <div class="field">Заставка при запуске <input type="checkbox" id="cSplash" ${S.set.splash!==false?'checked':''}></div>
+      <div class="field">Мотоцикл в блоке Trip <input type="checkbox" id="cMoto" ${S.set.moto!==false?'checked':''}></div>
+      ${NATIVE ? `<div class="field">Мини-плеер музыки в Trip A <input type="checkbox" id="cMusic" ${S.set.music!==false?'checked':''}></div>` : ''}`)}
+    ${setSec('fuel', '⛽', 'Бак и пробег', `
+      <div class="field">Основной бак, л <input type="number" id="cTank" inputmode="decimal" step="0.1" value="${S.set.tank}"></div>
+      <div class="field">Доп. баки, л <input type="number" id="cAux" inputmode="decimal" step="0.1" value="${S.set.aux}"></div>
+      <div class="field">Расход, л/100 км <input type="number" id="cAvg" inputmode="decimal" step="0.1" value="${S.set.avgDef}"></div>
+      <div class="field">Напомнить о заправке при запасе, км <input type="number" id="cWarn" inputmode="numeric" value="${S.set.fuelWarnKm}"></div>
+      <div class="field">Пробег по приборке (ODO) <input type="number" id="cOdo" inputmode="numeric" placeholder="${fmtInt(odo())}"></div>`)}
+    ${setSec('ride', '🏍', 'Поездки и наклон', `
+      <div class="field">Спросить о завершении после стоянки, мин <input type="number" id="cIdle" inputmode="numeric" value="${S.set.idleMin || 15}"></div>
+      <div class="field">Наклон L/R перепутаны <input type="checkbox" id="cFlip" ${S.set.flip ? 'checked' : ''}></div>
+      <p class="muted" style="margin:8px 0 4px;font-size:12px">Калибровка: мотоцикл стоит ровно, телефон в креплении. ${S.cal ? '✅ откалибровано' : '⚠️ ещё не откалибровано'}</p>
+      <div class="btns"><button onclick="closeModal();calibrate()">Калибровка наклона</button><button onclick="resetMax()">Сброс MAX наклона</button></div>`)}
+    ${setSec('sos', '🆘', 'SOS', `
+      <div class="field">Кнопка SOS на экране <input type="checkbox" id="cSos" ${S.set.sos ? 'checked' : ''}></div>
+      <div class="field">Номер WhatsApp <input type="tel" id="cPhone" placeholder="+62…" value="${S.set.sosPhone}"></div>
+      <p class="muted" style="margin:6px 0 0;font-size:12px">SOS открывает WhatsApp с готовым сообщением: место на карте и время. Отправляешь сам.</p>`)}
+    ${setSec('maps', '🗺', 'Карты и прочее', `
+      <div class="field">Сервер офлайн-карт <input type="text" id="cMaps" value="${S.set.mapsBase || ''}" placeholder="https://…netlify.app"></div>
+      <div class="btns"><button onclick="openOffline()">🗺 Офлайн-карты</button><button onclick="closeModal();startDemo()">▶ Симуляция 2 мин</button></div>`)}`);
+  $('sheet').querySelectorAll('.sset input, .sset select').forEach(el => el.addEventListener('change', () => saveSettings(true)));
+}
+function saveSettings(keep) {
+  const g = id => document.getElementById(id);
+  if (g('cMaps')) S.set.mapsBase = (g('cMaps').value || '').trim();
+  const t = parseFloat(g('cTank').value); if (t > 0) S.set.tank = t;
+  const ax = parseFloat(g('cAux').value); if (ax >= 0) S.set.aux = ax;
+  const av = parseFloat(g('cAvg').value); if (av > 0) S.set.avgDef = av;
+  const wk = parseFloat(g('cWarn').value); if (wk >= 0) S.set.fuelWarnKm = wk;
+  S.set.fx = g('cFx').value === '1';
+  S.set.font = g('cFont').value; S.set.splash = g('cSplash').checked; S.set.moto = g('cMoto').checked; motoApplySetting(); applyFont();
+  if (g('cMusic')) { S.set.music = g('cMusic').checked; renderMus(); }
+  const o = parseFloat(g('cOdo').value); if (o > 0) { setOdo(o); g('cOdo').value = ''; g('cOdo').placeholder = fmtInt(odo()); }
+  S.set.theme = g('cTheme').value; renderSun();
+  S.set.flip = g('cFlip').checked;
+  if (g('cScreen')) S.set.screen = g('cScreen').value;
+  { const im = parseInt(g('cIdle').value, 10); if (im >= 3 && im <= 29) S.set.idleMin = im; }
+  S.set.sos = g('cSos').checked;
+  S.set.sosPhone = g('cPhone').value.trim();
+  save(true); if (!keep) closeModal(); renderRide(); renderSos(); applyScreen(); toast('Сохранено', 800);
 }
 function resetMax() { S.maxL = 0; S.maxR = 0; save(true); renderLeanMax(); toast('MAX сброшен'); }
 
