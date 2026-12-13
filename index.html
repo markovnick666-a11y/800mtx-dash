@@ -583,7 +583,9 @@
   #app.short #batt svg { width:27px; height:13.5px; }
   /* Значки Phosphor Duotone: контур цветом текста, заливка цветом темы */
   .ph { display:inline-block; width:1.2em; height:1.2em; vertical-align:-.24em; fill:currentColor; flex:none; overflow:visible; pointer-events:none; }
-  .ph .d { fill:var(--accent); opacity:.4; }
+  .ph .d { fill:var(--accent); opacity:.5; }
+  .phw { display:inline; }
+  #setBtn .ph { width:1.45em; height:1.45em; }
   #menuBtn .ph .d, #markBtn .ph .d, #toast .ph .d, .ltabs .sel .ph .d, .tcnt .sel .ph .d, .tgrid .sel .ph .d, .obtn.on .ph .d, .gob .ph .d, #mmMe.exp .ph .d, #start button .ph .d { fill:currentColor; opacity:.25; }
   .bottom .bb i .ph, .mgrid button i .ph { width:1.25em; height:1.25em; vertical-align:middle; }
 </style>
@@ -753,7 +755,9 @@ function phNode(t) {
   const s = t.nodeValue, p = t.parentNode;
   if (!s || !p || !PH_HAS.test(s) || p.nodeType !== 1 || PH_SKIP.test(p.nodeName) || p.closest('svg,[contenteditable],[data-noicon]')) return;
   const tpl = document.createElement('template');
-  tpl.innerHTML = s.replace(/[&<>]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[c])).replace(PH_RE, (m, k) => phSvg(PH_MAP[k]));
+  const h = s.replace(/[&<>]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[c])).replace(PH_RE, (m, k) => phSvg(PH_MAP[k]));
+  // значок с текстом держим одним куском, чтобы строки в рядах (flex) не расползались
+  tpl.innerHTML = s.replace(PH_RE, '').trim() ? `<span class="phw">${h}</span>` : h;
   p.replaceChild(tpl.content, t);
 }
 function phScan(r) {
