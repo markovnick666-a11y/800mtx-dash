@@ -37,9 +37,18 @@ public class SosA11y extends AccessibilityService {
         }
         for (int i = 0; i < n.getChildCount(); i++) cfWalk(n.getChild(i), depth + 1, lastLbl);
     }
+    private void cfSeq(AccessibilityNodeInfo n, int depth, java.util.List<String> out) {
+        if (n == null || depth > 40) return;
+        CharSequence t = n.getText();
+        if (t != null && t.length() > 0 && t.length() < 60) out.add(t.toString().replace('|', '/').trim());
+        for (int i = 0; i < n.getChildCount(); i++) cfSeq(n.getChild(i), depth + 1, out);
+    }
     private void cfRead(AccessibilityNodeInfo root) {
         long now = System.currentTimeMillis();
         if (now - cfLastRead < 700) return; cfLastRead = now;
+        java.util.ArrayList<String> seq = new java.util.ArrayList<>();
+        cfSeq(root, 0, seq);
+        synchronized (SosA11y.class) { if (seq.size() > 3) cf.put("_seq", String.join(" | ", seq.subList(0, Math.min(seq.size(), 80)))); }
         cfWalk(root, 0, new String[1]); cfAt = now;
         if (now < cfScanUntil && cfScrolls < 3) {   // авто-сбор: листаем экран вниз, чтобы прочитать всё
             List<AccessibilityNodeInfo> sc = root.findAccessibilityNodeInfosByViewId(root.getPackageName() + ":id/pageScroll");

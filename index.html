@@ -880,7 +880,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v53' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v54' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -3654,9 +3654,26 @@ async function cfScan(manual) {
   try { await SOSP.cfScan({ ms:8000 }); toast('CFMOTO Ride: собираю данные мотоцикла…', 2500); setTimeout(cfPoll, 9500); setTimeout(cfPoll, 14000); }
   catch(e) { if (manual) toast(String(e && e.message || e), 3000); }
 }
+function cfParse(d) {   // понятные поля из экрана CFMOTO Ride
+  const o = {}, seq = String(d._seq || '').split(' | ').map(x => x.trim()), at = w => seq.findIndex(x => x.toLowerCase().startsWith(w));
+  if (d.oil_box_percent) o['Запас хода'] = d.oil_box_percent.replace(/km/i, ' км');
+  if (d.vehicleName) o['Мотоцикл'] = d.vehicleName;
+  let i = at('расстояние');
+  if (i >= 0) o['До мотоцикла'] = (seq[i + 1] || '') + ' ' + (/^(m|km)$/i.test(seq[i + 2] || '') ? seq[i + 2].replace(/^m$/i, 'м').replace(/^km$/i, 'км') : '');
+  if (i >= 0) { const a = seq.slice(i + 1, i + 5).find(x => /,/.test(x) && /[A-Za-zА-Яа-я]/.test(x)); if (a) o['Где мотоцикл'] = a.replace(/\s+/g, ' '); }
+  i = at('моя поездка');
+  if (i >= 0) {
+    const nx = seq.slice(i + 1, i + 9);
+    const t = nx.find(x => /\d+\s*h|\d+\s*min/i.test(x)); if (t) o['Последняя поездка: время'] = t.replace(/h/i, ' ч ').replace(/min/i, ' мин');
+    const k = nx.findIndex(x => /^\d+([.,]\d+)?$/.test(x) && /^km$/i.test(nx[nx.indexOf(x) + 1] || ''));
+    if (k >= 0) o['Последняя поездка: пробег'] = nx[k] + ' км';
+    const v = nx.findIndex(x => /^km\/h$/i.test(x)); if (v > 0) o['Последняя поездка: средняя'] = nx[v - 1] + ' км/ч';
+  }
+  return o;
+}
 function openCf() {
-  const d = (S.cf && S.cf.data) || {}, ks = Object.keys(d).filter(k => !/^(tv|line|iv)/.test(k));
-  const rows = ks.map(k => `<div class="logitem" style="display:flex;justify-content:space-between;gap:10px;text-transform:none"><span class="muted">${esc(CF_NAMES[k] || k.replace(/^lbl:/, '').replace(/_/g, ' '))}</span><b>${esc(d[k])}</b></div>`).join('');
+  const d = cfParse((S.cf && S.cf.data) || {}), ks = Object.keys(d);
+  const rows = ks.map(k => `<div class="logitem" style="display:flex;justify-content:space-between;gap:10px;text-transform:none"><span class="muted">${esc(k)}</span><b>${esc(d[k])}</b></div>`).join('');
   const inf = S.cfInfo || {};
   showModal(`<h3>🏍 CFMOTO Ride</h3>
     <p class="muted" style="text-transform:none">${S.cf ? 'Обновлено ' + new Date(S.cf.t).toLocaleString('ru-RU') : 'Данных ещё нет.'} ${inf.installed === false ? '· CFMOTO Ride не установлен' : ''}${inf.a11y === false ? '· нужна служба спецвозможностей 800MT-X Dash' : ''}</p>
