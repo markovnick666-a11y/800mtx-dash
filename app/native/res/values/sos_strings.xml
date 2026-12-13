@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sos_a11y_desc">SOS из 800MT-X Dash: после удержания кнопки SOS сама нажимает «Отправить» в WhatsApp. В остальное время ничего не делает и ничего не читает.</string>
+</resources>

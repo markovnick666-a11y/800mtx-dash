@@ -197,6 +197,8 @@
   }
   .minimap { flex:1 1 0; padding:0; position:relative; overflow:hidden; isolation:isolate; }
   #mini { position:absolute; inset:0; background:var(--panel); z-index:0; }
+  .nogps { position:absolute; left:50%; top:8px; transform:translateX(-50%); z-index:4; padding:4px 10px; border-radius:10px; background:var(--danger); color:#fff; font-size:12px; font-weight:600; white-space:nowrap; pointer-events:none; }
+  #gpsChip.lost { color:var(--danger); }
   #mini .leaflet-control-attribution { font-size:8px; background:rgba(0,0,0,.45); color:#999; padding:0 3px; }
   #mini .leaflet-control-attribution a { color:#999; }
   .mmmsg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:8px; font-size:11px; color:var(--muted); pointer-events:none; }
@@ -543,6 +545,8 @@
   #musBar .mt span { font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ride.mus .row2 { visibility:hidden; }
   /* YouTube на месте блока Trip A */
+  .musopen { position:absolute; right:42px; top:6px; z-index:3; width:30px; height:26px; min-height:0; padding:0; border-radius:8px; font-size:13px; background:var(--sheet); border:1px solid var(--border); }
+  .musopen.on { border-color:var(--accent); }
   .ytopen { position:absolute; right:6px; top:6px; z-index:3; width:30px; height:26px; min-height:0; padding:0; border-radius:8px; font-size:12px; color:#fff; background:#d61f1f; border:none; opacity:.85; }
   #ytPanel { position:absolute; inset:0; z-index:5; background:var(--panel); display:flex; flex-direction:column; border-radius:inherit; overflow:hidden; }
   .ythead { display:flex; align-items:center; gap:6px; padding:5px 6px 5px 10px; font-size:12px; flex:none; }
@@ -599,7 +603,7 @@
   <div class="col">
     <div class="panel ride">
       <canvas id="motoCv" class="motobg" width="400" height="246"></canvas>
-      <button class="ytopen" onclick="openYT()" title="YouTube" aria-label="YouTube">▶</button>
+      <button class="ytopen" onclick="openYT()" title="YouTube" aria-label="YouTube">▶</button><button class="musopen" id="musOpen" style="display:none" onclick="musToggle()" title="Музыка" aria-label="Музыка">🎵</button>
       <div id="musBar" style="display:none"><button onclick="musKey('prev')" aria-label="Предыдущий">⏮</button><button id="musPP" onclick="musKey('toggle')" aria-label="Пауза или play">⏯</button><button onclick="musKey('next')" aria-label="Следующий">⏭</button><div class="mt" onclick="musInfo()"><b id="musT">Музыка</b><span id="musA"></span></div></div>
       <div id="ytPanel" style="display:none">
         <div class="ythead"><b>▶ YouTube</b><span id="ytTitle"></span><button onclick="ytAsk()" title="Вставить ссылку">🔗</button><button onclick="closeYT()" title="Закрыть">✕</button></div>
@@ -626,6 +630,7 @@
   <div class="col">
     <div class="panel minimap" id="miniWrap">
       <div id="mini"></div>
+      <div class="nogps" id="noGps" style="display:none"></div>
       <div class="mmmsg" id="miniMsg">ожидаю GPS… · офлайн-карты — ☰ меню</div>
       <button class="mmbtn" id="mmSearch" onclick="openRoute()" title="Поиск места" aria-label="Поиск места">🔍</button>
       <button class="mmbtn" id="mmZin" onclick="miniZoom(1)">+</button>
@@ -734,7 +739,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v31' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v32' + (NATIVE ? ' · Android' : '');
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
@@ -799,7 +804,7 @@ function openYT() { S.yt = S.yt || { recent:[] }; S.yt.open = true; save(true); 
 function closeYT() { if (S.yt) { S.yt.open = false; S.yt.cur = null; save(true); } $('ytFrame').innerHTML = ''; renderYT(); }
 function ytAsk() {
   const recent = (S.yt && S.yt.recent || []).slice(0, 6);
-  showModal(`<h3>▶ YouTube</h3><p>Вставь ссылку на видео или плейлист. В приложении YouTube: Поделиться → Копировать ссылку.</p>
+  showModal(`<h3>▶ YouTube</h3><p>${NATIVE ? 'Проще всего: в приложении YouTube нажми «Поделиться» → <b>800MT-X Dash</b>, видео сразу откроется здесь. Или скопируй ссылку — подхвачу сам, когда вернёшься.' : 'Вставь ссылку на видео или плейлист. В приложении YouTube: Поделиться → Копировать ссылку.'}</p>
     <div class="field"><input type="text" id="ytUrl" placeholder="https://youtu.be/…" style="width:100%"></div>
     ${recent.length ? '<p class="muted" style="margin-top:6px">Недавние</p><div class="list">' + recent.map((r, i) => `<div class="logitem" onclick="ytPlay(S.yt.recent[${i}]);closeModal()" style="cursor:pointer">▶ ${esc(r.t || r.id || r.list)}</div>`).join('') + '</div>' : ''}
     <div class="btns"><button class="btn-acc" onclick="ytFromInput()">Смотреть</button><button onclick="closeModal()">Отмена</button></div>`);
@@ -815,6 +820,51 @@ function ytPlay(v) {
   $('ytFrame').innerHTML = `<iframe id="ytIf" src="${src}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
   renderYT();
   if (!v.t && v.id) fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + v.id)).then(r => r.json()).then(j => { if (j && j.title && S.yt.cur && S.yt.cur.id === v.id) { S.yt.cur.t = j.title; S.yt.recent[0].t = j.title; save(true); renderYT(); } }).catch(() => {});
+}
+const SYS = NATIVE ? nativePlugin('Sys') : null;
+async function bgInfo() { if (!SYS) return null; try { return await SYS.info(); } catch(e) { return null; } }
+async function bgRender() {
+  const el = document.getElementById('bgSt'); if (!el) return;
+  const i = await bgInfo(); if (!i) { el.innerText = '—'; return; }
+  const ok = i.always && i.battery;
+  el.innerHTML = ok ? '<b style="color:var(--accent)">настроено ✅</b> <button onclick="bgHelp()">Подробнее</button>' : '<button onclick="bgHelp()">Настроить</button>';
+}
+async function bgHelp() {
+  const i = await bgInfo() || {};
+  const oppo = /oppo|oneplus|realme/i.test(i.maker || '');
+  const row = (ok, txt, btn) => `<div class="field">${ok ? '✅' : '⚠️'} ${txt} ${ok ? '' : btn}</div>`;
+  showModal(`<h3>📍 GPS в фоне</h3><p>Чтобы трек и позиция не терялись, когда приложение свёрнуто или экран погас:</p>
+    ${row(i.always, 'Геопозиция «Разрешить всегда»', '<button onclick="SYS.appSettings()">Открыть</button>')}
+    ${row(i.battery, 'Без ограничений батареи', '<button onclick="SYS.askBattery()">Разрешить</button>')}
+    <p class="muted">${i.always ? '' : 'Для «всегда»: Разрешения → Местоположение → «Разрешить всегда». '}${oppo ? 'На Oppo ещё: Настройки → Приложения → 800MT-X Dash → Использование батареи → включи «Разрешить фоновую активность» и «Автозапуск». И закрепи приложение в недавних (замочек), чтобы система его не выгружала.' : 'Если телефон всё равно выгружает приложение, разреши ему фоновую активность в настройках батареи.'}</p>
+    <div class="btns"><button onclick="closeModal()">Готово</button></div>`);
+  S.set.bgAsked = true; save(true);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) bgRender(); });
+const SHIN = NATIVE ? nativePlugin('ShareIn') : null;
+let shLast = '', shLastT = 0;
+function ytFromText(t, src) {
+  if (!t) return false;
+  const m = t.match(/https?:\/\/\S+/); const v = m ? ytParse(m[0]) : null; if (!v) return false;
+  S.yt = S.yt || { recent:[] };
+  if (S.yt.cur && S.yt.open && S.yt.cur.id === v.id && S.yt.cur.list === v.list) return true;
+  if ($('modal').style.display === 'flex') closeModal();
+  ytPlay(v); toast(src === 'clip' ? '▶ Видео из скопированной ссылки' : '▶ Видео открыто на месте Trip A', 2200); return true;
+}
+function onShared(t) {
+  if (!t || (t === shLast && Date.now() - shLastT < 8000)) return; shLast = t; shLastT = Date.now();
+  if (!ytFromText(t, 'share')) toast('Это не ссылка YouTube', 2000);
+}
+async function ytClipCheck() {
+  if (!SHIN) return;
+  try { const r = await SHIN.clip(); const t = (r && r.text || '').trim(); if (!t) return;
+    S.yt = S.yt || { recent:[] }; if (S.yt.clip === t) return;
+    if (/https?:\/\/\S*(youtu\.be|youtube\.com)/.test(t)) { S.yt.clip = t; save(true); ytFromText(t, 'clip'); } } catch(e) {}
+}
+if (SHIN) {
+  try { SHIN.addListener('shared', e => onShared(e && e.text)); } catch(e) {}
+  setTimeout(() => { SHIN.take().then(r => onShared(r && r.text)).catch(() => {}); ytClipCheck(); }, 1500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => { SHIN.take().then(r => onShared(r && r.text)).catch(() => {}); ytClipCheck(); }, 700); });
 }
 function ytCmd(f) { const i = $('ytIf'); if (i && i.contentWindow) i.contentWindow.postMessage(JSON.stringify({ event:'command', func:f, args:'' }), '*'); }
 function ytToggle() { ytPaused = !ytPaused; ytCmd(ytPaused ? 'pauseVideo' : 'playVideo'); $('ytPP').textContent = ytPaused ? '▶ Звук' : '⏸ Пауза'; }
@@ -846,18 +896,21 @@ const MC = NATIVE ? nativePlugin('MediaCtl') : null;
 let musSt = null, musSeenT = 0, musPollN = 0;
 function musPoll() {
   if (!MC || (S.set.music === false && !tileOn('mus'))) return;
-  if (++musPollN % 2) return;                                 // раз в 2 с
+  if (++musPollN % 2) return;
+  if (document.hidden) return;                                 // раз в 2 с
   MC.state().then(st => { musSt = st; if (st.active || st.playing) musSeenT = Date.now(); renderMus(); renderMusTile(); }).catch(() => {});
 }
 function renderMus() {
   const bar = $('musBar'), ride = document.querySelector('.panel.ride'); if (!bar) return;
-  const st = musSt || {}, show = !!MC && S.set.music !== false && !(S.yt && S.yt.open) && !tileOn('mus') && musSeenT && Date.now() - musSeenT < 90000;   // после паузы держим ещё 1,5 мин
+  const st = musSt || {}, show = !!MC && S.set.music !== false && !(S.yt && S.yt.open) && !tileOn('mus') && (S.set.musPin || (musSeenT && Date.now() - musSeenT < 600000));   // играет или играло последние 10 мин, либо закреплён кнопкой 🎵
+  const mo = $('musOpen'); if (mo) { mo.style.display = MC && S.set.music !== false && !(S.yt && S.yt.open) ? '' : 'none'; mo.classList.toggle('on', !!show); }
   bar.style.display = show ? 'flex' : 'none'; if (ride) ride.classList.toggle('mus', !!show);
   if (!show) return;
   $('musPP').textContent = (st.playing || st.active) ? '⏸' : '▶';
   $('musT').textContent = st.title || (st.access ? 'Музыка' : 'Музыка играет');
   $('musA').textContent = st.title ? [st.artist, st.app].filter(Boolean).join(' · ') : (st.access ? (st.app || '') : 'нажми, чтобы видеть название');
 }
+function musToggle() { S.set.musPin = !S.set.musPin; if (!S.set.musPin) musSeenT = 0; save(true); renderMus(); musPollN = 1; musPoll(); if (S.set.musPin && musSt && !musSt.access && !musSt.title) setTimeout(musInfo, 300); }
 function musKey(c) { if (!MC) return; MC.key({ cmd:c }).then(() => setTimeout(() => { musPollN = 1; musPoll(); }, 400)).catch(() => {}); }
 function musInfo() {
   if (musSt && musSt.access) return;
@@ -872,7 +925,7 @@ function tick() {
   if (S.dayDate !== today()) { S.dayDate = today(); S.dayKm = 0; save(); }
   // закрываем поездку по стоянке, только если GPS работает сейчас: после сворачивания сначала ждём первую точку и проверяем, не ехал ли
   if (S.ride && Date.now() - S.ride.lastMove > RIDE_IDLE && ((lastFixT && Date.now() - lastFixT < 60000) || Date.now() - S.ride.lastMove > 3 * 3600000)) endRide();
-  checkIdle(); renderRest(); ytMotion(); musPoll();
+  checkIdle(); renderRest(); ytMotion(); musPoll(); gpsLostCheck();
   renderRide(); renderSun();
 }
 
@@ -931,9 +984,51 @@ function startWebGps() {
     gpsTxt.innerText = err.code === 1 ? 'НЕТ ДОСТУПА' : 'ПОИСК…';
   }, { enableHighAccuracy:true, maximumAge:0, timeout:15000 });
 }
+// Фильтр GPS: грубые точки по вышкам и физически невозможные скачки отбрасываем, дрожание на стоянке сглаживаем
+const GF = { last:null, rej:0, cand:null, drop:0 };
+function gpsFilter(p) {
+  const c = p.coords, acc = c.accuracy || 9999, t = p.timestamp || Date.now(), L = GF.last;
+  const sp = c.speed == null || c.speed < 0 ? null : c.speed;
+  if (acc > 150 && L && t - L.t < 120000) { GF.drop++; return null; }      // была хорошая точка недавно, а эта по вышкам: не прыгаем
+  if (L) {
+    const dt = Math.max(0.5, (t - L.t) / 1000), d = hav(L.lat, L.lon, c.latitude, c.longitude) * 1000, v = d / dt;
+    const lim = Math.max(70, (sp || 0) * 1.6 + 25);                      // м/с, 70 м/с ≈ 250 км/ч
+    const jump = (v > lim && d > acc + L.acc + 30) || (sp != null && sp < 1 && dt < 15 && d > Math.max(60, 3 * acc));
+    if (jump) {
+      // несколько точек подряд согласны между собой: значит ошибалась прошлая, принимаем новую
+      const K = GF.cand;
+      GF.rej = K && hav(K.lat, K.lon, c.latitude, c.longitude) * 1000 < Math.max(60, acc * 2) + (t - K.t) / 1000 * 70 ? GF.rej + 1 : 1;
+      GF.cand = { lat:c.latitude, lon:c.longitude, t };
+      if (GF.rej < 4) { GF.drop++; return null; }
+    }
+  }
+  GF.rej = 0; GF.cand = null;
+  let lat = c.latitude, lon = c.longitude;
+  if (L && (sp == null || sp < 1.5) && t - L.t < 10000) {
+    const d = hav(L.lat, L.lon, lat, lon) * 1000;
+    if (d < Math.max(15, acc * 1.5)) { const k = acc < 10 ? 0.5 : 0.25; lat = L.lat + (lat - L.lat) * k; lon = L.lon + (lon - L.lon) * k; }
+  }
+  GF.last = { lat, lon, acc, t };
+  return { coords:{ latitude:lat, longitude:lon, speed:c.speed, accuracy:acc, altitude:c.altitude, altitudeAccuracy:c.altitudeAccuracy, heading:c.heading }, timestamp:t };
+}
 function onFix(p) {
   if (DEMO) return;
-  applyFix(p);
+  const f = gpsFilter(p);
+  if (!f) { $('gpsDot').className = 'dot weak'; return; }
+  applyFix(f);
+}
+// Сигнал пропал: держим последнюю точку с пометкой «нет GPS», скорость обнуляем
+function gpsLostCheck() {
+  const nb = $('noGps'); if (!nb) return;
+  if (DEMO || watchId === null || !cur) { nb.style.display = 'none'; $('gpsChip').classList.remove('lost'); return; }
+  const age = Date.now() - lastFixT, lost = age > 10000;
+  $('gpsChip').classList.toggle('lost', lost);
+  nb.style.display = lost ? '' : 'none';
+  if (lost) {
+    $('gpsDot').className = 'dot'; gpsTxt.innerText = 'НЕТ СИГНАЛА'; speedMs = 0;
+    const m = Math.floor(age / 60000);
+    nb.textContent = `Нет GPS · ${m ? m + ' мин' : Math.round(age / 1000) + ' с'} · показываю последнюю точку`;
+  }
 }
 function applyFix(p) {
   const { latitude:lat, longitude:lon, speed, accuracy } = p.coords;
@@ -941,7 +1036,7 @@ function applyFix(p) {
   cur = { lat, lon, acc:accuracy, t:now };
   tilesOnFix(p.coords, lat, lon);
   if (accuracy < 1500) S.lastPos = [+lat.toFixed(5), +lon.toFixed(5)];
-  updateMini(lat, lon, accuracy < 1500);
+  updateMini(lat, lon, accuracy < 150 || !miniInit);
   if (S.route && accuracy < 100) routeProgress(lat, lon);
   const good = accuracy < 35;
   $('gpsDot').className = 'dot ' + (good ? 'ok' : 'weak');
@@ -1056,6 +1151,7 @@ function startRide(now) {
   S.ride = { id:now, start:now, lastMove:now, km:0, moving:0, maxV:0, maxL:0, maxR:0, turns:{ n:0, l:0, r:0, d30:0, d40:0 } };
   S.maxL = 0; S.maxR = 0; track = []; trackSavedAt = 0; if (miniLine) miniLine.setLatLngs([]);
   toast('▶ Поездка началась', 1200);
+  if (SYS && !S.set.bgAsked) bgInfo().then(i => { if (i && !(i.always && i.battery)) setTimeout(bgHelp, 4000); else if (i) { S.set.bgAsked = true; save(true); } });
   const h = new Date(now).getHours();
   if (lastIsNight === true) S.stat.night = (S.stat.night || 0) + 1;
   if (h >= 4 && h < 6) S.stat.early = (S.stat.early || 0) + 1;
@@ -2931,114 +3027,127 @@ function sosText(test) {
   const loc = cur ? `https://maps.google.com/?q=${cur.lat.toFixed(6)},${cur.lon.toFixed(6)}` : '(GPS нет)';
   return `SOS! Нужна помощь. Я здесь: ${loc} (точность ±${cur ? Math.round(cur.acc) : '?'} м${age >= 2 ? ', координаты ' + age + ' мин назад' : ''}, ${new Date().toTimeString().slice(0,5)})`;
 }
-function sosWA(text) { const phone = (S.set.sosPhone || '').replace(/\D/g, ''); location.href = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`; }
+function sosWA(text) { const phone = (S.set.sosPhone || '').replace(/\D/g, ''); if (SOSP) SOSP.wa({ phone, text, auto:false }).catch(() => {}); else location.href = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`; }
 function sosDial() { const ph = (S.set.sosPhone || '').replace(/[^\d+]/g, ''); if (SOSP) SOSP.dial({ phone:ph }).catch(() => {}); else location.href = 'tel:' + ph; }
 async function sos(test) {
   const phone = (S.set.sosPhone || '').replace(/[^\d+]/g, '');
-  if (!phone) { toast('Укажи номер для SOS в ⚙ → SOS', 2500); return; }
+  if (!phone) { toast('Укажи номер для SOS в ⚙', 2500); return; }
   if (sosBusy) return; sosBusy = true;
   try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e) {}
   const text = sosText(test); window._sosText = text;
-  if (!SOSP) { sosBusy = false; sosWA(text); return; }
-  toast(test ? 'Отправляю тест…' : '🆘 Отправляю SOS…', 3000);
-  let res = null, err = '';
-  try { const p = await SOSP.ask(); if (p.sms !== 'granted') err = 'no_permission'; else res = await SOSP.send({ phone, text }); }
-  catch(e) { err = (e && e.message) || String(e); }
-  sosBusy = false;
-  const ok = res && res.sent, why = /no_sim/.test(err) ? 'в телефоне нет SIM-карты или она не готова' : /no_permission/.test(err) ? 'приложению не разрешено отправлять SMS' : res && !res.sent ? 'нет связи с сетью' : 'ошибка отправки';
+  if (!SOSP) { sosBusy = false; location.href = `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`; return; }
   const t = new Date().toTimeString().slice(0,5);
-  if (!test) { S.sosLog = (S.sosLog || []).concat([{ t:Date.now(), ok:!!ok, lat:cur && cur.lat, lon:cur && cur.lon }]).slice(-10); save(true); }
-  showModal(ok
-    ? `<h3>${test ? '✅ Тест отправлен' : '🆘 SOS отправлен'}</h3><p>SMS ушла на <b>${esc(S.set.sosPhone)}</b> в ${t}${res.unconfirmed ? ' (сеть не подтвердила доставку, на всякий случай продублируй)' : ''}.</p><p class="muted" style="font-size:12px">${esc(text)}</p>
-       <div class="btns"><button onclick="sosWA(window._sosText)">Ещё в WhatsApp</button><button onclick="sosDial()">📞 Позвонить</button></div>`
-    : `<h3>⚠️ SMS не ушла</h3><p>Причина: ${why}. Отправь через WhatsApp или позвони.</p>
-       <div class="btns"><button class="btn-acc" onclick="sosWA(window._sosText)">WhatsApp с SOS</button><button onclick="sosDial()">📞 Позвонить</button></div>`);
+  let info = {}; try { info = await SOSP.info(); } catch(e) {}
+  let how = '', why = '';
+  // 1) WhatsApp-приложение: открываем чат с текстом, служба SOS сама нажимает «Отправить»
+  if (info.wa) {
+    try { const r = await SOSP.wa({ phone, text, auto:true }); if (r.sent) how = 'WhatsApp'; else why = r.auto ? 'WhatsApp не дал нажать «Отправить»' : 'автоотправка выключена'; }
+    catch(e) { why = 'WhatsApp не открылся'; }
+  } else why = 'WhatsApp не установлен';
+  // 2) запасной путь: SMS, если есть SIM
+  if (!how && info.sim) {
+    try { const p = await SOSP.ask(); if (p.sms === 'granted') { const r = await SOSP.send({ phone, text }); if (r.sent) how = 'SMS'; } } catch(e) {}
+  }
+  sosBusy = false;
+  if (!test) { S.sosLog = (S.sosLog || []).concat([{ t:Date.now(), ok:!!how, how, lat:cur && cur.lat, lon:cur && cur.lon }]).slice(-10); save(true); }
+  if (how) { toast(`${test ? '✅ Тест' : '🆘 SOS'} отправлен в ${how} · ${t}`, 4000); return; }
+  if (info.wa && !info.auto) {   // открыли WhatsApp, но нажимать «Отправить» пока некому
+    toast('В WhatsApp нажми «Отправить». Чтобы SOS уходил сам, включи автоотправку в ⚙', 5000); return;
+  }
+  showModal(`<h3>⚠️ SOS не ушёл</h3><p>Причина: ${esc(why || 'нет связи')}.</p>
+    <div class="btns">${info.wa ? '<button class="btn-acc" onclick="closeModal();SOSP.wa({phone:(S.set.sosPhone||\'\'),text:window._sosText,auto:false})">Открыть WhatsApp</button>' : ''}<button onclick="sosDial()">📞 Позвонить</button></div>`);
 }
-async function sosAskPerm() { if (!SOSP) return; try { const p = await SOSP.ask(); if (p.sms !== 'granted') toast('Без разрешения на SMS SOS будет открывать WhatsApp', 3000); } catch(e) {} }
+async function sosAskPerm() { if (!SOSP) return; try { const p = await SOSP.ask(); if (p.sms !== 'granted') toast('Без разрешения на SMS запасного пути не будет', 3000); } catch(e) {} }
+async function sosAutoRender() {
+  const el = document.getElementById('sosAutoSt'); if (!el || !SOSP) return;
+  let i = {}; try { i = await SOSP.info(); } catch(e) {}
+  el.innerHTML = !i.wa ? 'WhatsApp не найден' : i.auto ? '<b style="color:var(--accent)">включена ✅</b>' : '<button onclick="sosAutoHelp()">Включить</button>';
+}
+function sosAutoHelp() {
+  showModal(`<h3>🆘 Автоотправка SOS</h3><p>Чтобы после удержания SOS сообщение уходило в WhatsApp само, включи один раз службу «800MT-X Dash: SOS»:</p>
+    <p>Настройки телефона → Специальные возможности → Установленные приложения (или «Скачанные службы») → <b>800MT-X Dash: SOS</b> → включить.</p>
+    <p class="muted">Служба нажимает «Отправить» только в течение 20 секунд после SOS и только если в поле стоит текст SOS. Если переключатель серый: Настройки → Приложения → 800MT-X Dash → ⋮ → «Разрешить ограниченные настройки», потом снова сюда.</p>
+    <div class="btns"><button class="btn-acc" onclick="closeModal();SOSP&&SOSP.openA11y()">Открыть настройки</button></div>`);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sosAutoRender(); });
 holdable($('sosBtn'), 1500, () => sos(), () => toast('Держи SOS 1,5 секунды', 1500), 1400);
 
 /* ====== Настройки ====== */
-// Настройки: 5 разделов, которые раскрываются по нажатию. Всё сохраняется сразу, без кнопки «Сохранить».
-let setOpen = 'look';
-function setSec(id, icon, title, body) {
-  return `<details class="sset" data-s="${id}" ${setOpen === id ? 'open' : ''} ontoggle="if(this.open){setOpen='${id}';document.querySelectorAll('.sset').forEach(d=>{if(d!==this)d.open=false})}"><summary><span>${icon} ${title}</span><i>▾</i></summary><div class="ssb">${body}</div></details>`;
-}
 function openSettings() {
   const sel = 'style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px"';
   showModal(`
-    <h3>⚙ Настройки <span class="muted" style="font-size:11px;font-weight:400">сохраняются сразу</span></h3>
-    ${setSec('look', '🎨', 'Экран и вид', `
-      <div class="field">Тема
-        <select id="cTheme" ${sel}>
-          <option value="auto" ${S.set.theme==='auto'?'selected':''}>Авто: днём светлая, ночью классика</option>
-          <option value="light" ${S.set.theme==='light'?'selected':''}>Светлая всегда</option>
-          <option value="classic" ${S.set.theme==='classic'?'selected':''}>Классика всегда</option>
-          <option value="night" ${S.set.theme==='night'?'selected':''}>Ночная (красная)</option>
-          <option value="mtx" ${S.set.theme==='mtx'?'selected':''}>800MT-X (как штатная приборка)</option>
-        </select></div>
-      <p class="muted" style="margin:2px 0 6px;font-size:12px">Ночная (красная) включается только вручную.</p>
-      <div class="field">Нижние блоки <button onclick="openTileCfg()">${tileN()} · изменить</button></div>
-      <div class="field">Масштаб интерфейса
-        <span style="display:flex;gap:6px;align-items:center">
-          <button style="width:44px;height:40px;font-size:20px" onclick="setScale(-0.05)">−</button>
-          <b id="scaleVal" style="min-width:52px;text-align:center">${Math.round(S.set.scale*100)}%</b>
-          <button style="width:44px;height:40px;font-size:20px" onclick="setScale(0.05)">+</button>
-        </span></div>
-      <div class="field">Шрифт
-        <select id="cFont" ${sel}>
-          <option value="oswald" ${(S.set.font||'oswald')==='oswald'?'selected':''} style="font-family:Oswald">Oswald (тонкий, вытянутый)</option>
-          <option value="inter" ${S.set.font==='inter'?'selected':''}>Inter</option>
-          <option value="jakarta" ${S.set.font==='jakarta'?'selected':''}>Plus Jakarta Sans</option>
-        </select></div>
-      <div class="field">Дизайн
-        <select id="cFx" ${sel}>
-          <option value="0" ${!S.set.fx?'selected':''}>Простой (экономный)</option>
-          <option value="1" ${S.set.fx?'selected':''}>Эффектный (тени, свечение)</option>
-        </select></div>
-      <div class="field">Тип экрана <select id="cScreen" ${sel}><option value="auto" ${S.set.screen==='auto'?'selected':''}>Авто</option><option value="oled" ${S.set.screen==='oled'?'selected':''}>OLED, контрастно</option><option value="lcd" ${S.set.screen==='lcd'?'selected':''}>LCD, мягче</option></select></div>
-      <div class="field">Заставка при запуске <input type="checkbox" id="cSplash" ${S.set.splash!==false?'checked':''}></div>
-      <div class="field">Мотоцикл в блоке Trip <input type="checkbox" id="cMoto" ${S.set.moto!==false?'checked':''}></div>
-      ${NATIVE ? `<div class="field">Мини-плеер музыки в Trip A <input type="checkbox" id="cMusic" ${S.set.music!==false?'checked':''}></div>` : ''}`)}
-    ${setSec('fuel', '⛽', 'Бак и пробег', `
-      <div class="field">Основной бак, л <input type="number" id="cTank" inputmode="decimal" step="0.1" value="${S.set.tank}"></div>
-      <div class="field">Доп. баки, л <input type="number" id="cAux" inputmode="decimal" step="0.1" value="${S.set.aux}"></div>
-      <div class="field">Расход, л/100 км <input type="number" id="cAvg" inputmode="decimal" step="0.1" value="${S.set.avgDef}"></div>
-      <div class="field">Напомнить о заправке при запасе, км <input type="number" id="cWarn" inputmode="numeric" value="${S.set.fuelWarnKm}"></div>
-      <div class="field">Пробег по приборке (ODO) <input type="number" id="cOdo" inputmode="numeric" placeholder="${fmtInt(odo())}"></div>`)}
-    ${setSec('ride', '🏍', 'Поездки и наклон', `
-      <div class="field">Спросить о завершении после стоянки, мин <input type="number" id="cIdle" inputmode="numeric" value="${S.set.idleMin || 15}"></div>
-      <div class="field">Наклон L/R перепутаны <input type="checkbox" id="cFlip" ${S.set.flip ? 'checked' : ''}></div>
-      <p class="muted" style="margin:8px 0 4px;font-size:12px">Калибровка: мотоцикл стоит ровно, телефон в креплении. ${S.cal ? '✅ откалибровано' : '⚠️ ещё не откалибровано'}</p>
-      <div class="btns"><button onclick="closeModal();calibrate()">Калибровка наклона</button><button onclick="resetMax()">Сброс MAX наклона</button></div>`)}
-    ${setSec('sos', '🆘', 'SOS', `
-      <div class="field">Кнопка SOS на экране <input type="checkbox" id="cSos" ${S.set.sos ? 'checked' : ''}></div>
-      <div class="field">Номер для SOS <input type="tel" id="cPhone" placeholder="+62…" value="${S.set.sosPhone}"></div>
-      <p class="muted" style="margin:6px 0 0;font-size:12px">${NATIVE ? 'Держи SOS 1,5 с — SMS с точкой на карте, точностью и временем уйдёт на этот номер сразу, без подтверждений. Если SMS не уйдёт, предложу WhatsApp или звонок.' : 'Держи SOS 1,5 с — откроется WhatsApp с готовым сообщением. Отправить сразу умеет только Android-приложение (по SMS).'}</p>
-      <div class="btns"><button onclick="sos(true)">Проверить: отправить тест</button></div>`)}
-    ${setSec('maps', '🗺', 'Карты и прочее', `
-      <div class="field">Сервер офлайн-карт <input type="text" id="cMaps" value="${S.set.mapsBase || ''}" placeholder="https://…netlify.app"></div>
-      <div class="btns"><button onclick="openOffline()">🗺 Офлайн-карты</button><button onclick="closeModal();startDemo()">▶ Симуляция 2 мин</button></div>`)}`);
-  $('sheet').querySelectorAll('.sset input, .sset select').forEach(el => el.addEventListener('change', () => saveSettings(true)));
+    <h3>⚙ Настройки</h3>
+    <div class="field">Масштаб интерфейса
+      <span style="display:flex;gap:6px;align-items:center">
+        <button style="width:44px;height:40px;font-size:20px" onclick="setScale(-0.05)">−</button>
+        <b id="scaleVal" style="min-width:52px;text-align:center">${Math.round(S.set.scale*100)}%</b>
+        <button style="width:44px;height:40px;font-size:20px" onclick="setScale(0.05)">+</button>
+      </span></div>
+    <div class="field">Тема
+      <select id="cTheme" ${sel}>
+        <option value="auto" ${S.set.theme==='auto'?'selected':''}>Авто: днём светлая, ночью классика</option>
+        <option value="light" ${S.set.theme==='light'?'selected':''}>Светлая всегда</option>
+        <option value="classic" ${S.set.theme==='classic'?'selected':''}>Классика всегда</option>
+        <option value="night" ${S.set.theme==='night'?'selected':''}>Ночная (красная)</option>
+        <option value="mtx" ${S.set.theme==='mtx'?'selected':''}>800MT-X (как штатная приборка)</option>
+      </select></div>
+    <p style="margin:2px 0 6px">Ночная (красная) сама не включается никогда, только если выбрать её здесь.</p>
+    <div class="field">Нижние блоки <button onclick="openTileCfg()">${tileN()} · изменить</button></div>
+    <div class="field">Шрифт
+      <select id="cFont" ${sel}>
+        <option value="oswald" ${(S.set.font||'oswald')==='oswald'?'selected':''} style="font-family:Oswald">Oswald (тонкий, вытянутый)</option>
+        <option value="inter" ${S.set.font==='inter'?'selected':''}>Inter</option>
+        <option value="jakarta" ${S.set.font==='jakarta'?'selected':''}>Plus Jakarta Sans</option>
+      </select></div>
+    <div class="field">Заставка при запуске <input type="checkbox" id="cSplash" ${S.set.splash!==false?'checked':''}></div>
+    <div class="field">Мотоцикл в блоке Trip <input type="checkbox" id="cMoto" ${S.set.moto!==false?'checked':''}></div>
+    ${NATIVE ? `<div class="field">Мини-плеер музыки в Trip A <input type="checkbox" id="cMusic" ${S.set.music!==false?'checked':''}></div>` : ''}
+    <div class="field">Дизайн
+      <select id="cFx" ${sel}>
+        <option value="0" ${!S.set.fx?'selected':''}>Простой (экономный)</option>
+        <option value="1" ${S.set.fx?'selected':''}>Эффектный (тени, свечение)</option>
+      </select></div>
+    <div class="field">Сервер офлайн-карт <input type="text" id="cMaps" value="${S.set.mapsBase || ''}" placeholder="https://…netlify.app"></div>
+    <div class="field">Объём бака, л <input type="number" id="cTank" inputmode="decimal" step="0.1" value="${+(S.set.tank + (S.set.aux || 0)).toFixed(1)}"></div>
+    <div class="field">Расход по умолчанию, л/100 <input type="number" id="cAvg" inputmode="decimal" step="0.1" value="${S.set.avgDef}"></div>
+    <div class="field">Мигать «⛽» при запасе, км <input type="number" id="cWarn" inputmode="numeric" value="${S.set.fuelWarnKm}"></div>
+    <div class="field">Выставить ODO по приборке <input type="number" id="cOdo" inputmode="numeric" placeholder="${fmtInt(odo())}"></div>
+    <div class="field">Экран <select id="cScreen" ${sel}><option value="auto" ${S.set.screen==='auto'?'selected':''}>Авто</option><option value="oled" ${S.set.screen==='oled'?'selected':''}>OLED, контрастно</option><option value="lcd" ${S.set.screen==='lcd'?'selected':''}>LCD, мягче</option></select></div>
+    <div class="field">Наклон L/R перепутаны <input type="checkbox" id="cFlip" ${S.set.flip ? 'checked' : ''}></div>
+    <div class="field">Спросить о завершении поездки после стоянки, мин <input type="number" id="cIdle" inputmode="numeric" value="${S.set.idleMin || 15}"></div>
+    <div class="field">Кнопка SOS <input type="checkbox" id="cSos" ${S.set.sos ? 'checked' : ''}></div>
+    <div class="field">Номер WhatsApp для SOS <input type="tel" id="cPhone" placeholder="+62…" value="${S.set.sosPhone}"></div>
+    ${NATIVE ? `<div class="field">GPS в фоне <span id="bgSt" class="muted">проверяю…</span></div>` : ''}
+    ${NATIVE ? `<div class="field">Автоотправка SOS в WhatsApp <span id="sosAutoSt" class="muted">проверяю…</span></div>` : ''}
+    <div class="btns">
+      <button class="btn-acc" onclick="saveSettings()">Сохранить</button>
+      <button onclick="closeModal();calibrate()">Калибровка наклона</button>
+      <button onclick="resetMax()">Сброс MAX наклона</button>
+      <button onclick="sos(true)">Тест SOS</button>
+      <button onclick="openOffline()">🗺 Офлайн-карты</button>
+      <button onclick="closeModal();startDemo()">▶ Симуляция 2 мин</button>
+      <button onclick="closeModal()">Закрыть</button>
+    </div>
+    <p style="margin-top:10px">Калибровка: мотоцикл стоит ровно (на подножке-«центре» или его держат), телефон в креплении. ${S.cal ? '✅ откалибровано' : '⚠️ ещё не откалибровано'}</p>`);
+  sosAutoRender(); bgRender();
 }
-function saveSettings(keep) {
+function saveSettings() {
   const g = id => document.getElementById(id);
-  if (g('cMaps')) S.set.mapsBase = (g('cMaps').value || '').trim();
-  const t = parseFloat(g('cTank').value); if (t > 0) S.set.tank = t;
-  const ax = parseFloat(g('cAux').value); if (ax >= 0) S.set.aux = ax;
+  S.set.mapsBase = (g('cMaps').value || '').trim();
+  const t = parseFloat(g('cTank').value); if (t > 0) { S.set.tank = t; S.set.aux = 0; }   // один объём бака, без «доп. баков»
   const av = parseFloat(g('cAvg').value); if (av > 0) S.set.avgDef = av;
   const wk = parseFloat(g('cWarn').value); if (wk >= 0) S.set.fuelWarnKm = wk;
   S.set.fx = g('cFx').value === '1';
   S.set.font = g('cFont').value; S.set.splash = g('cSplash').checked; S.set.moto = g('cMoto').checked; motoApplySetting(); applyFont();
   if (g('cMusic')) { S.set.music = g('cMusic').checked; renderMus(); }
-  const o = parseFloat(g('cOdo').value); if (o > 0) { setOdo(o); g('cOdo').value = ''; g('cOdo').placeholder = fmtInt(odo()); }
+  const o = parseFloat(g('cOdo').value); if (o > 0) setOdo(o);
   S.set.theme = g('cTheme').value; renderSun();
   S.set.flip = g('cFlip').checked;
   if (g('cScreen')) S.set.screen = g('cScreen').value;
   { const im = parseInt(g('cIdle').value, 10); if (im >= 3 && im <= 29) S.set.idleMin = im; }
-  if (g('cSos').checked && !S.set.sos) sosAskPerm();
   S.set.sos = g('cSos').checked;
   S.set.sosPhone = g('cPhone').value.trim();
-  save(true); if (!keep) closeModal(); renderRide(); renderSos(); applyScreen(); toast('Сохранено', 800);
+  save(true); closeModal(); renderRide(); renderSos(); applyScreen(); toast('Сохранено');
 }
 function resetMax() { S.maxL = 0; S.maxR = 0; save(true); renderLeanMax(); toast('MAX сброшен'); }
 
@@ -3098,7 +3207,7 @@ function startDemo() {
   fakeWx();
   cur = { lat:way[0][0], lon:way[0][1], acc:5, t:Date.now() };
   refreshWeather();
-  lastPt = null; lastFixT = 0; prevSpeed = null;
+  lastPt = null; lastFixT = 0; prevSpeed = null; GF.last = null;
   renderRide(); renderMarks(); renderSos(); renderYT();
 
   const iv = setInterval(() => {

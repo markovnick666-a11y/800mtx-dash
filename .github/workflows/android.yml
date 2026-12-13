@@ -38,8 +38,27 @@ jobs:
           cp ../native/*.java $J/
           sed -i 's#</application>#    <service android:name=".MediaListener" android:label="800MT-X Dash: музыка" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"><intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter></service>\n</application>#' app/src/main/AndroidManifest.xml
           grep -q 'android.permission.SEND_SMS' app/src/main/AndroidManifest.xml || sed -i 's#<application#<uses-permission android:name="android.permission.SEND_SMS" />\n    <uses-feature android:name="android.hardware.telephony" android:required="false" />\n    <application#' app/src/main/AndroidManifest.xml
-          grep -n "MediaListener\|SEND_SMS" app/src/main/AndroidManifest.xml
-          ls $J
+          mkdir -p app/src/main/res/xml app/src/main/res/values
+          cp ../native/res/xml/*.xml app/src/main/res/xml/
+          cp ../native/res/values/*.xml app/src/main/res/values/
+          python3 - <<'PY'
+          p='app/src/main/AndroidManifest.xml'; s=open(p).read()
+          perm=('<uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />\n'
+                '    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />\n'
+                '    <queries><package android:name="com.whatsapp" /><package android:name="com.whatsapp.w4b" /></queries>\n    ')
+          if 'ACCESS_BACKGROUND_LOCATION' not in s: s=s.replace('<application', perm+'<application', 1)
+          svc=('    <service android:name=".SosA11y" android:label="800MT-X Dash: SOS" android:exported="true" '
+               'android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"><intent-filter>'
+               '<action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>'
+               '<meta-data android:name="android.accessibilityservice" android:resource="@xml/sos_a11y" /></service>\n')
+          if '.SosA11y' not in s: s=s.replace('</application>', svc+'</application>', 1)
+          share=('            <intent-filter><action android:name="android.intent.action.SEND" />'
+                 '<category android:name="android.intent.category.DEFAULT" /><data android:mimeType="text/plain" /></intent-filter>\n        </activity>')
+          if 'android.intent.action.SEND"' not in s: s=s.replace('</activity>', share, 1)
+          open(p,'w').write(s)
+          PY
+          grep -n "MediaListener\|SEND_SMS\|SosA11y\|action.SEND\|BACKGROUND_LOCATION\|BATTERY" app/src/main/AndroidManifest.xml
+          ls $J app/src/main/res/xml
       - name: Icon, name, version
         working-directory: app/android
         run: |

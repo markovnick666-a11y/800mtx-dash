@@ -7,6 +7,9 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.provider.Settings;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -79,6 +82,55 @@ public class SosPlugin extends Plugin {
                 JSObject r = new JSObject(); r.put("sent", true); r.put("unconfirmed", true); call.resolve(r);
             }, 25000);
         } catch (Exception e) { call.reject("error: " + e.getMessage()); }
+    }
+
+    private String waPkg() {
+        PackageManager pm = getContext().getPackageManager();
+        for (String p : new String[] { "com.whatsapp", "com.whatsapp.w4b" }) { try { pm.getPackageInfo(p, 0); return p; } catch (Exception e) {} }
+        return null;
+    }
+
+    private boolean simReady() {
+        TelephonyManager tm = (TelephonyManager) getContext().getSystemService(Context.TELEPHONY_SERVICE);
+        return tm != null && tm.getSimState() == TelephonyManager.SIM_STATE_READY;
+    }
+
+    @PluginMethod
+    public void info(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("auto", SosA11y.isOn(getContext())); r.put("wa", waPkg() != null); r.put("sim", simReady());
+        r.put("sms", getPermissionState("sms") == PermissionState.GRANTED);
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void openA11y(PluginCall call) {
+        Intent i = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS); i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        getContext().startActivity(i); call.resolve();
+    }
+
+    // Открыть чат прямо в приложении WhatsApp с готовым текстом. Если служба SOS включена — она сама нажмёт «Отправить».
+    @PluginMethod
+    public void wa(PluginCall call) {
+        String phone = call.getString("phone", "").replaceAll("[^0-9]", ""), text = call.getString("text", "");
+        boolean want = call.getBoolean("auto", true);
+        String pkg = waPkg();
+        if (pkg == null) { call.reject("no_whatsapp"); return; }
+        final boolean on = want && SosA11y.isOn(getContext());
+        final long t0 = System.currentTimeMillis();
+        if (on) { SosA11y.sentAt = 0; SosA11y.armUntil = t0 + 20000; }
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send?phone=" + phone + "&text=" + Uri.encode(text)));
+        i.setPackage(pkg); i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { getContext().startActivity(i); } catch (Exception e) { SosA11y.armUntil = 0; call.reject("open_failed"); return; }
+        if (!on) { JSObject r = new JSObject(); r.put("sent", false); r.put("opened", true); r.put("auto", false); call.resolve(r); return; }
+        final Handler h = new Handler(Looper.getMainLooper());
+        h.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (SosA11y.sentAt >= t0) { JSObject r = new JSObject(); r.put("sent", true); r.put("auto", true); call.resolve(r); return; }
+                if (System.currentTimeMillis() - t0 > 20000) { SosA11y.armUntil = 0; JSObject r = new JSObject(); r.put("sent", false); r.put("opened", true); r.put("auto", true); r.put("timeout", true); call.resolve(r); return; }
+                h.postDelayed(this, 300);
+            }
+        }, 300);
     }
 
     @PluginMethod
