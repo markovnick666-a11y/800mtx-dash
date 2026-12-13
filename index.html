@@ -154,6 +154,28 @@
   #app.port #motoCv { top:10px; right:8px; width:44%; }
   html.light #motoCv { opacity:1; }
   #app.port .wm { display:none; }
+  /* Журнал поездок: вкладки и сетка карточек */
+  .ltabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:3px; margin:4px 0 10px; }
+  .ltabs button { border:0; border-radius:9px; padding:7px 2px; font-size:12px; display:flex; flex-direction:column; align-items:center; gap:2px; background:transparent; color:var(--muted); min-height:0; }
+  .ltabs button i { font-style:normal; font-size:16px; }
+  .ltabs button.sel { background:var(--accent); color:#001a17; font-weight:700; }
+  .sgrid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+  .scell { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:7px 9px; min-width:0; }
+  .scell b { display:block; font-size:16px; font-weight:800; color:var(--strong); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .scell .lbl { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rlist { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:6px; }
+  .rcard { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:8px 10px; cursor:pointer; display:flex; flex-direction:column; gap:5px; }
+  .rcard.live { border-color:var(--accent); }
+  .rcard .rh { display:flex; align-items:baseline; gap:8px; } .rcard .rh b { color:var(--strong); } .rcard .rh span { color:var(--muted); font-size:13px; }
+  .rcard .rh em { margin-left:auto; font-style:normal; font-weight:800; color:var(--accent); font-size:16px; }
+  .rcard .rs { display:flex; flex-wrap:wrap; gap:4px 10px; font-size:12px; color:var(--muted); }
+  .rcard button { align-self:flex-start; padding:6px 12px; }
+  .dgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:6px; }
+  .dcard { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:8px 10px; cursor:pointer; display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .dcard b { color:var(--strong); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dcard em { font-style:normal; font-weight:800; color:var(--accent); font-size:17px; } .dcard small { color:var(--muted); font-size:12px; }
+  .dcard.wide { border-color:var(--accent); }
+  @media (max-width:420px) { .sgrid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   .achgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:6px; margin-top:6px; }
   .ach { border:1px solid var(--border); border-radius:10px; padding:7px 9px; background:var(--panel); }
   .ach b { display:block; font-size:13px; color:var(--strong); }
@@ -704,7 +726,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v28' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v29' + (NATIVE ? ' · Android' : '');
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
@@ -1109,22 +1131,54 @@ function hm(sec) { const m = Math.floor(sec / 60); return `${Math.floor(m/60)}:$
 function rideRow(r, live) {
   const d = new Date(r.start), e = new Date(live ? Date.now() : r.end);
   const avg = r.moving > 60 ? r.km / (r.moving / 3600) : 0;
-  return `<div class="logitem"><div onclick="openReport(${live ? 'null' : r.id})" style="cursor:pointer;flex:1">
-      <b>${live ? '● Сейчас' : d.toLocaleDateString('ru-RU', { day:'2-digit', month:'2-digit' })}</b> ${d.toTimeString().slice(0,5)}–${e.toTimeString().slice(0,5)}<br>
-      <b>${fmt1(r.km)} км</b> · ${hm(r.moving)} в движ. · ср ${Math.round(avg)} · макс ${Math.round(r.maxV)} км/ч · наклон L${Math.round(r.maxL)}° R${Math.round(r.maxR)}°${r.marks ? ` · меток ${r.marks}` : ''}
-    </div>
-    ${live ? '<button onclick="stopRideNow()">■ Завершить</button>' : `<button onclick="openReport(${r.id})">Отчёт 🗺</button>`}
-  </div>`;
+  return `<div class="rcard${live ? ' live' : ''}" onclick="openReport(${live ? 'null' : r.id})">
+      <div class="rh"><b>${live ? '● Сейчас' : d.toLocaleDateString('ru-RU', { day:'2-digit', month:'2-digit' })}</b><span>${d.toTimeString().slice(0,5)}–${e.toTimeString().slice(0,5)}</span><em>${fmt1(r.km)} км</em></div>
+      <div class="rs"><span>⏱ ${hm(r.moving)}</span><span>ср ${Math.round(avg)}</span><span>макс ${Math.round(r.maxV)}</span><span>∠ ${Math.round(r.maxL)}° / ${Math.round(r.maxR)}°</span>${r.marks ? `<span>★ ${r.marks}</span>` : ''}</div>
+      ${live ? '<button onclick="event.stopPropagation();stopRideNow()">■ Завершить</button>' : ''}
+    </div>`;
 }
-function openLog() {
-  const totalKm = S.rides.reduce((a, r) => a + r.km, 0);
+// Журнал: вкладки История · По дням · Ачивки · План. Всё в одной сетке, кнопок поверх заголовка больше нет.
+const LOG_TABS = [['hist', '🕘', 'История'], ['days', '📅', 'По дням'], ['ach', '🏆', 'Ачивки'], ['plan', '🗺', 'План']];
+function statCell(l, v) { return `<div class="scell"><div class="lbl">${l}</div><b>${v}</b></div>`; }
+function openLog(tab) {
+  tab = LOG_TABS.some(t => t[0] === tab) ? tab : 'hist';
+  if (tab === 'ach') checkAch(true);
+  const body = tab === 'days' ? logDays() : tab === 'ach' ? logAch() : tab === 'plan' ? logPlan() : logHist();
+  showModal(`<h3>📒 Поездки</h3>
+    <div class="ltabs">${LOG_TABS.map(t => `<button class="${t[0] === tab ? 'sel' : ''}" onclick="openLog('${t[0]}')"><i>${t[1]}</i>${t[2]}</button>`).join('')}</div>
+    ${body}`);
+  $('sheet').classList.add('wide');
+}
+function logHist() {
+  const km = S.rides.reduce((a, r) => a + r.km, 0), best = S.rides.reduce((a, r) => Math.max(a, r.km), 0);
   const list = S.rides.slice().reverse().slice(0, 50).map(r => rideRow(r, false)).join('');
-  showModal(`
-    <h3>📒 Журнал поездок <button style="float:right;padding:6px 10px;font-size:12px" onclick="openAch()">🏆 Ачивки</button><button style="float:right;padding:6px 10px;font-size:12px;margin-right:6px" onclick="openDays()">📅 По дням</button></h3>
-    <p>Поездка начинается сама, когда едешь быстрее 10 км/ч. Через 15 минут стоянки спрошу, завершить ли её, а через 30 минут она закроется сама. Нажми на поездку — откроется отчёт с картой маршрута. Все сегодняшние поездки видны на мини-карте, а «📅 По дням» — отчёт за день с общей картой и файлом. Всего в журнале: ${S.rides.length} поездок, ${fmtInt(totalKm)} км.</p>
-    ${S.ride ? rideRow(S.ride, true) : ''}
-    ${list || (S.ride ? '' : '<p>Поездок пока нет.</p>')}
-    <div class="btns">${S.ride ? '' : '<button class="btn-acc" onclick="closeModal();toggleRide()">▶ Начать поездку</button>'}<button onclick="openDay(today())">📅 Сегодня</button><button onclick="closeModal()">Закрыть</button></div>`);
+  return `<div class="sgrid">${statCell('Всего', fmtInt(km) + ' км')}${statCell('Поездок', S.rides.length)}${statCell('Сегодня', fmt1(S.dayDate === today() ? S.dayKm : 0) + ' км')}${statCell('Самая длинная', fmt1(best) + ' км')}</div>
+    <p class="muted" style="margin:8px 0">Поездка начинается и заканчивается сама. Нажми на поездку — откроется отчёт с картой.</p>
+    <div class="rlist">${S.ride ? rideRow(S.ride, true) : ''}${list}</div>
+    ${list || S.ride ? '' : '<p>Поездок пока нет.</p>'}`;
+}
+function logDays() {
+  const days = {}; S.rides.forEach(r => { const d = dayOf(r.start); (days[d] = days[d] || { n:0, km:0 }); days[d].n++; days[d].km += r.km; });
+  const list = Object.keys(days).sort().reverse().slice(0, 90);
+  return `<p class="muted" style="margin:0 0 8px">Нажми на день — общая карта всех поездок за день и файл отчёта.</p>
+    <div class="dgrid">${list.map(d => `<div class="dcard" onclick="openDay('${d}')"><b>${dayLabel(d)}</b><em>${fmt1(days[d].km)} км</em><small>${days[d].n} ${plural(days[d].n, 'поездка', 'поездки', 'поездок')}</small></div>`).join('')}</div>
+    ${list.length ? '' : '<p>Пока нет ни одного дня с поездками.</p>'}
+    <div class="btns"><button onclick="openDay(today())">📅 Отчёт за сегодня</button></div>`;
+}
+function logAch() {
+  const v = achValues(), got = ACH.filter(a => S.ach[a[0]]).length, tr = S.stat.turns || {};
+  return `<div class="sgrid">${statCell('Наклон', Math.round(v.lean) + '°')}${statCell('Скорость', Math.round(v.v) + ' км/ч')}${statCell('Торможение', v.brk.toFixed(2) + ' G')}${statCell('Высота', Math.round(v.ele) + ' м')}
+      ${statCell('Лучшая поездка', fmtInt(v.ride) + ' км')}${statCell('Поворотов', fmtInt(tr.n || 0))}${statCell('С наклоном ≥30°', fmtInt(tr.d30 || 0))}${statCell('С наклоном ≥40°', fmtInt(tr.d40 || 0))}</div>
+    <h4 style="margin:12px 0 6px">Открыто ${got} из ${ACH.length}</h4>
+    <div class="achgrid">${ACH.map(a => { const on = !!S.ach[a[0]]; const pct = Math.min(100, v[a[4]] / a[5] * 100);
+      return `<div class="ach ${on ? 'on' : 'lock'}"><b>${a[1]} ${a[2]}</b><small>${a[3]}${on ? ' · ' + new Date(S.ach[a[0]]).toLocaleDateString('ru-RU') : ' · ' + fmtAch(a[4], v[a[4]])}</small>${on ? '' : `<div class="pb"><i style="width:${pct.toFixed(0)}%"></i></div>`}</div>`; }).join('')}</div>`;
+}
+function logPlan() {
+  const P = S.plan, tr = S.trips || [];
+  return `<p class="muted" style="margin:0 0 8px">Здесь маршрут на будущее: точки по порядку, километры, время и где заправиться.</p>
+    ${P && P.pts && P.pts.length ? `<div class="dcard wide" onclick="openPlanner()"><b>Черновик${P.name ? ': ' + esc(P.name) : ''}</b><small>${P.pts.length} ${plural(P.pts.length, 'точка', 'точки', 'точек')}${P.total ? ' · ' + distTxt(P.total.km) + ' · ~' + fmtDur(P.total.sec / 60) : ''}</small></div>` : ''}
+    ${tr.length ? `<h4 style="margin:12px 0 6px">Сохранённые</h4><div class="dgrid">${tr.map((t, i) => `<div class="dcard" onclick="planLoad(${i})"><b>${esc(t.name)}</b><small>${t.pts.length} ${plural(t.pts.length, 'точка', 'точки', 'точек')}</small></div>`).join('')}</div>` : ''}
+    <div class="btns"><button class="btn-acc" onclick="openPlanner()">🗺 ${P && P.pts && P.pts.length ? 'Открыть планер' : 'Спланировать поездку'}</button></div>`;
 }
 /* ====== Мини-карта (векторная, офлайн-пакеты Protomaps) ======
    Пакеты карт лежат в памяти телефона кусками по 4 МБ (Cache Storage). MapLibre рисует их без интернета.
@@ -2192,16 +2246,7 @@ function fmtAch(key, val) {
   if (key === 'ride' || key === 'total') return fmtInt(val) + ' км';
   return Math.round(val);
 }
-function openAch() {
-  checkAch(true);
-  const v = achValues(); const got = ACH.filter(a => S.ach[a[0]]).length;
-  const rec = `<p>Рекорды: наклон <b style="color:var(--strong)">${Math.round(v.lean)}°</b> · скорость <b style="color:var(--strong)">${Math.round(v.v)} км/ч</b> · торможение <b style="color:var(--strong)">${v.brk.toFixed(2)} G</b> · высота <b style="color:var(--strong)">${Math.round(v.ele)} м</b> · лучшая поездка <b style="color:var(--strong)">${fmtInt(v.ride)} км</b><br>Поворотов всего <b style="color:var(--strong)">${fmtInt((S.stat.turns || {}).n || 0)}</b> · с наклоном ≥30° <b style="color:var(--strong)">${fmtInt((S.stat.turns || {}).d30 || 0)}</b> · ≥40° <b style="color:var(--strong)">${fmtInt((S.stat.turns || {}).d40 || 0)}</b></p>`;
-  showModal(`<h3>🏆 Ачивки · ${got} из ${ACH.length}</h3>${rec}
-    <div class="achgrid">${ACH.map(a => { const on = !!S.ach[a[0]]; const pct = Math.min(100, v[a[4]] / a[5] * 100);
-      return `<div class="ach ${on ? 'on' : 'lock'}"><b>${a[1]} ${a[2]}</b><small>${a[3]}${on ? ' · ' + new Date(S.ach[a[0]]).toLocaleDateString('ru-RU') : ' · ' + fmtAch(a[4], v[a[4]])}</small>${on ? '' : `<div class="pb"><i style="width:${pct.toFixed(0)}%"></i></div>`}</div>`; }).join('')}</div>
-    <div class="btns"><button onclick="closeModal()">Закрыть</button></div>`);
-  $('sheet').classList.add('wide');
-}
+function openAch() { openLog('ach'); }
 
 /* ====== Отчёт о поездке с картой ====== */
 let leafletP = null;
@@ -2328,13 +2373,7 @@ async function dayData(date) {
   const fuel = S.fuel.filter(f => !f.est && dayOf(f.t) === date), marks = S.marks.filter(m => dayOf(m.t) === date);
   return { date, rides, tracks, km, mov, maxV, maxL, maxR, eMax, climb, t0, t1, fuel, marks, avg:mov > 60 ? km / (mov / 3600) : 0 };
 }
-function openDays() {
-  const days = {}; S.rides.forEach(r => { const d = dayOf(r.start); (days[d] = days[d] || { n:0, km:0 }); days[d].n++; days[d].km += r.km; });
-  const list = Object.keys(days).sort().reverse().slice(0, 90);
-  showModal(`<h3>📅 Поездки по дням</h3><p>Нажми на день — отчёт с общей картой всех поездок и файлом.</p>
-    ${list.map(d => `<div class="logitem"><div style="flex:1;cursor:pointer" onclick="openDay('${d}')"><b>${dayLabel(d)}</b><br>${days[d].n} ${plural(days[d].n, 'поездка', 'поездки', 'поездок')} · <b>${fmt1(days[d].km)} км</b></div><button onclick="openDay('${d}')">Отчёт</button></div>`).join('') || '<p>Поездок пока нет.</p>'}
-    <div class="btns"><button onclick="openLog()">Журнал</button><button onclick="closeModal()">Закрыть</button></div>`);
-}
+function openDays() { openLog('days'); }
 function plural(n, a, b, c) { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 10 || h >= 20) ? b : c; }
 async function openDay(date) {
   const D = await dayData(date);
