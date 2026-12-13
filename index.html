@@ -12,17 +12,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>800MT-X Dash</title>
 <style>
-  @font-face { font-family:"Oswald"; font-weight:200 700; font-display:swap; src:url("fonts/oswald-latin-wght-normal.woff2") format("woff2"); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-  @font-face { font-family:"Oswald"; font-weight:200 700; font-display:swap; src:url("fonts/oswald-latin-ext-wght-normal.woff2") format("woff2"); unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
-  @font-face { font-family:"Oswald"; font-weight:200 700; font-display:swap; src:url("fonts/oswald-cyrillic-wght-normal.woff2") format("woff2"); unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
-  @font-face { font-family:"Inter"; font-weight:100 900; font-display:swap; src:url("fonts/inter-latin-wght-normal.woff2") format("woff2"); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-  @font-face { font-family:"Inter"; font-weight:100 900; font-display:swap; src:url("fonts/inter-latin-ext-wght-normal.woff2") format("woff2"); unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
-  @font-face { font-family:"Inter"; font-weight:100 900; font-display:swap; src:url("fonts/inter-cyrillic-wght-normal.woff2") format("woff2"); unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116; }
   @font-face { font-family:"Plus Jakarta Sans"; font-weight:200 800; font-display:swap; src:url("fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2"); unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
   @font-face { font-family:"Plus Jakarta Sans"; font-weight:200 800; font-display:swap; src:url("fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2") format("woff2"); unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
-  html.f-inter body { font-family:"Inter", -apple-system, sans-serif; letter-spacing:-.2px; }
-  html.f-jakarta body { font-family:"Plus Jakarta Sans", "Inter", -apple-system, sans-serif; letter-spacing:-.2px; }
-  html.f-inter .bigval, html.f-jakarta .bigval { letter-spacing:-2px; }
+  .bigval { letter-spacing:-2px; }
   /* Заставка при запуске: видео 2 с, внутри #app — следует положению экрана */
   #splash { position:fixed; inset:-60px; z-index:5000; background:#000; overflow:hidden; transition:opacity .35s ease; }
   #splash.out { opacity:0; }
@@ -59,7 +51,7 @@
   input { user-select:text; -webkit-user-select:text; }
   html, body { height:100%; background:var(--bg); }
   body {
-    color:var(--text); font-family:"Oswald", "Arial Narrow", -apple-system, sans-serif; font-weight:300;
+    color:var(--text); font-family:"Plus Jakarta Sans", Roboto, -apple-system, sans-serif; font-weight:300; letter-spacing:-.2px;
     height:100vh; height:100dvh; width:100vw; overflow:hidden; margin:0;
     font-variant-numeric:tabular-nums;
   }
@@ -579,7 +571,7 @@
   /* заряд телефона рядом с часами */
   #batt { flex:none; display:flex; align-items:center; line-height:0; }
   #batt svg { width:30px; height:15px; overflow:visible; }
-  #batt text { font:700 10px "Inter", "Arial", sans-serif; fill:#fff; paint-order:stroke; stroke:rgba(0,0,0,.55); stroke-width:1.6px; }
+  #batt text { font:700 10px "Plus Jakarta Sans", Roboto, Arial, sans-serif; fill:#fff; paint-order:stroke; stroke:rgba(0,0,0,.55); stroke-width:1.6px; }
   #app.short #batt svg { width:27px; height:13.5px; }
 </style>
 </head>
@@ -743,12 +735,12 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v33' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v34' + (NATIVE ? ' · Android' : '');
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
   fuel:[], svcAt:null, marks:[],
-  set:{ font:'oswald', splash:true, fx:false, dim:100, mapOff:false, aux:7, avgDef:5.0, fuelWarnKm:60, theme:'auto', night:'auto', scale:1, orient:'land', orFix:false, rotDir:90, tank:22.5, interval:5000, sos:false, sosPhone:'', flip:false, shortcut:'Insta360', routeType:'fast', tolls:'auto', idleMin:15, layer:'map', screen:'auto', voice:true, awake:true },
+  set:{ font:'jakarta', splash:true, fx:false, dim:100, mapOff:false, aux:7, avgDef:5.0, fuelWarnKm:60, theme:'classic', night:'auto', scale:1, orient:'land', orFix:false, rotDir:90, tank:22.5, interval:5000, sos:false, sosPhone:'', flip:false, shortcut:'Insta360', routeType:'fast', tolls:'auto', idleMin:15, layer:'map', screen:'auto', voice:true, awake:true },
   cal:null, wx:null, started:false, rec:null
 };
 let S;
@@ -3019,14 +3011,14 @@ function cycleDim() {
 }
 let lastIsNight = null;
 // Тема: «Авто» — днём светлая, в тёмное время классика. Ночная (красная) — только если выбрать её вручную, сама она не включается никогда.
-if (S.set.themeV !== 2) { S.set.theme = 'auto'; S.set.themeV = 2; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+S.set.theme = 'classic'; S.set.themeV = 3;   // при каждом запуске классическая; светлая и ночная — только вручную, до следующего запуска
 function applyNight(isNight) {
   setTimeout(applyScreen, 0);
   if (isNight !== null && isNight !== undefined) lastIsNight = isNight;
-  const sel = ['auto', 'light', 'classic', 'night', 'mtx'].includes(S.set.theme) ? S.set.theme : 'auto';
+  const sel = ['light', 'classic', 'night'].includes(S.set.theme) ? S.set.theme : 'classic';
   document.documentElement.classList.toggle('fx', !!S.set.fx);
   const hr = new Date().getHours(), dark = lastIsNight == null ? (hr < 6 || hr >= 18) : lastIsNight === true;
-  let t = sel === 'auto' ? (dark ? 'classic' : 'light') : sel;
+  let t = sel;
   if ((S.set.dim || 100) <= 25 && t === 'light') t = 'classic';   // на 25% — тёмная тема, OLED тратит меньше и меньше греется
   const h = document.documentElement;
   h.classList.toggle('light', t === 'light'); h.classList.toggle('night', t === 'night'); h.classList.toggle('mtx', t === 'mtx');
@@ -3035,7 +3027,7 @@ function applyNight(isNight) {
 }
 applyNight(null);
 applyDim();
-function applyFont() { const h = document.documentElement; h.classList.toggle('f-inter', S.set.font === 'inter'); h.classList.toggle('f-jakarta', S.set.font === 'jakarta'); }
+function applyFont() { S.set.font = 'jakarta'; }   // один шрифт приложения, без выбора
 applyFont();
 (function () {
   const sp = $('splash'), v = $('introVid'); if (!sp) return;
@@ -3240,20 +3232,12 @@ function openSettings() {
       </span></div>
     <div class="field">Тема
       <select id="cTheme" ${sel}>
-        <option value="auto" ${S.set.theme==='auto'?'selected':''}>Авто: днём светлая, ночью классика</option>
-        <option value="light" ${S.set.theme==='light'?'selected':''}>Светлая всегда</option>
-        <option value="classic" ${S.set.theme==='classic'?'selected':''}>Классика всегда</option>
+        <option value="classic" ${S.set.theme==='classic'?'selected':''}>Классическая</option>
+        <option value="light" ${S.set.theme==='light'?'selected':''}>Светлая</option>
         <option value="night" ${S.set.theme==='night'?'selected':''}>Ночная (красная)</option>
-        <option value="mtx" ${S.set.theme==='mtx'?'selected':''}>800MT-X (как штатная приборка)</option>
       </select></div>
-    <p style="margin:2px 0 6px">Ночная (красная) сама не включается никогда, только если выбрать её здесь.</p>
+    <p style="margin:2px 0 6px">При каждом запуске включается классическая. Светлая и ночная — только вручную.</p>
     <div class="field">Нижние блоки <button onclick="openTileCfg()">${tileN()} · изменить</button></div>
-    <div class="field">Шрифт
-      <select id="cFont" ${sel}>
-        <option value="oswald" ${(S.set.font||'oswald')==='oswald'?'selected':''} style="font-family:Oswald">Oswald (тонкий, вытянутый)</option>
-        <option value="inter" ${S.set.font==='inter'?'selected':''}>Inter</option>
-        <option value="jakarta" ${S.set.font==='jakarta'?'selected':''}>Plus Jakarta Sans</option>
-      </select></div>
     <div class="field">Заставка при запуске <input type="checkbox" id="cSplash" ${S.set.splash!==false?'checked':''}></div>
     <div class="field">Мотоцикл в блоке Trip <input type="checkbox" id="cMoto" ${S.set.moto!==false?'checked':''}></div>
     <div class="field">Видео YouTube и в движении <input type="checkbox" id="cYtMove" ${S.set.ytMove !== false ? 'checked' : ''}></div>
@@ -3295,7 +3279,7 @@ function saveSettings() {
   const av = parseFloat(g('cAvg').value); if (av > 0) S.set.avgDef = av;
   const wk = parseFloat(g('cWarn').value); if (wk >= 0) S.set.fuelWarnKm = wk;
   S.set.fx = g('cFx').value === '1';
-  S.set.font = g('cFont').value; S.set.splash = g('cSplash').checked; S.set.moto = g('cMoto').checked; motoApplySetting(); applyFont();
+  S.set.splash = g('cSplash').checked; S.set.moto = g('cMoto').checked; motoApplySetting(); applyFont();
   if (g('cMusic')) { S.set.music = g('cMusic').checked; renderMus(); }
   S.set.ytMove = g('cYtMove').checked; ytMotion();
   const o = parseFloat(g('cOdo').value); if (o > 0) setOdo(o);
