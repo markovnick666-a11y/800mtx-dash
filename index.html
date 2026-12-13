@@ -504,10 +504,10 @@
   html.mtx .chip.warn, html.mtx .chip.fuel.warn { color:var(--warn); border-color:var(--warn); }
   html.mtx .chip.bad { color:var(--danger); border-color:var(--danger); }
   /* заряд телефона рядом с часами */
-  #batt { flex:none; display:flex; align-items:center; gap:3px; font-size:13px; color:var(--text); opacity:.85; white-space:nowrap; }
-  #batt svg { width:20px; height:11px; }
-  #batt.low { color:#ff3b30; } #batt.chg { color:#2ecc71; }
-  #app.short #batt { font-size:12px; }
+  #batt { flex:none; display:flex; align-items:center; line-height:0; }
+  #batt svg { width:30px; height:15px; overflow:visible; }
+  #batt text { font:700 10px "Inter", "Arial", sans-serif; fill:#fff; paint-order:stroke; stroke:rgba(0,0,0,.55); stroke-width:1.6px; }
+  #app.short #batt svg { width:27px; height:13.5px; }
 </style>
 </head>
 <body>
@@ -598,7 +598,7 @@
 <div class="bottom">
   <button id="menuBtn" onclick="openMenu()"><i>☰</i><span class="t">Меню</span></button>
   <div id="markBtn"><span class="mk">★ MARK</span><span id="markInfo"></span></div>
-  <button class="bb" onclick="openRoute()" aria-label="Маршрут"><i>🧭</i><span class="t">Маршрут</span></button>
+  <button class="bb" onclick="openRoute()" aria-label="Поиск и маршрут"><i>🔍</i><span class="t">Маршрут</span></button>
   <button class="bb" onclick="openLog()" aria-label="Поездки"><i>📒</i><span class="t">Поездки</span></button>
   <button class="bb" onclick="findFuel()" aria-label="АЗС"><i>⛽</i><span class="t">АЗС</span></button>
   <button class="bb gm" onclick="openGMaps()" aria-label="Google Maps"><i>↗</i><span class="t">Google</span></button>
@@ -654,7 +654,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v24' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v25' + (NATIVE ? ' · Android' : '');
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
@@ -685,11 +685,17 @@ function banner(t) { const el=$('banner'); if (!t) { el.style.display='none'; re
 
 /* ====== Заряд телефона ====== */
 // Android (приложение и Chrome) отдаёт уровень заряда; где не отдаёт, значок просто не показываем
+// Как на Oppo: число без %, внутри батарейки; цвет плавно от красного (0–30) через жёлтый (30–60) к зелёному (60–100)
+function battColor(lv) {
+  const st = [[0, 0], [25, 0], [35, 45], [55, 45], [65, 125], [100, 125]];   // [заряд, оттенок]
+  let h = 125; for (let i = 1; i < st.length; i++) if (lv <= st[i][0]) { const [a0, h0] = st[i - 1], [a1, h1] = st[i]; h = h0 + (h1 - h0) * (lv - a0) / Math.max(1, a1 - a0); break; }
+  return `hsl(${Math.round(h)},85%,${h < 30 ? 52 : 45}%)`;
+}
 function renderBatt(b) {
-  const el = $('batt'), lv = Math.round(b.level * 100), w = Math.max(1, Math.round(b.level * 13));
-  const col = b.charging ? '#2ecc71' : lv <= 20 ? '#ff3b30' : 'currentColor';
-  el.className = b.charging ? 'chg' : lv <= 20 ? 'low' : '';
-  el.innerHTML = `<svg viewBox="0 0 20 11"><rect x="0.5" y="0.5" width="16" height="10" rx="2" fill="none" stroke="currentColor"/><rect x="17" y="3.5" width="2.5" height="4" rx="1" fill="currentColor"/><rect x="2" y="2" width="${w}" height="7" rx="1" fill="${col}"/></svg>${b.charging ? '⚡' : ''}${lv}%`;
+  const el = $('batt'), lv = Math.round(b.level * 100), w = Math.max(2, Math.round(b.level * 23)), col = battColor(lv);
+  const bolt = b.charging ? '<path d="M8.2 2.6 5 8.3h2.6L6.6 12.6 10 6.7H7.4z" fill="#fff" stroke="rgba(0,0,0,.5)" stroke-width=".6"/>' : '';
+  el.innerHTML = `<svg viewBox="0 0 28 14"><rect x=".6" y=".6" width="24.8" height="12.8" rx="3.4" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="1.2"/><rect x="26.2" y="4.4" width="1.8" height="5.2" rx=".9" fill="currentColor" fill-opacity=".55"/><rect x="1.9" y="1.9" width="${w}" height="10.2" rx="2.4" fill="${col}"/>${bolt}<text x="${b.charging ? 16.5 : 13}" y="10.4" text-anchor="middle">${lv}</text></svg>`;
+  el.title = 'Заряд ' + lv + '%' + (b.charging ? ', заряжается' : '');
   el.style.display = '';
 }
 if (navigator.getBattery) navigator.getBattery().then(b => {
@@ -1194,7 +1200,7 @@ function initMini(lat, lon) {
     const pack = packFor(lat, lon), st = buildStyle(pack);
     miniStyleKey = st.key;
     miniMap = new maplibregl.Map({ container:'mini', style:st.style, center:[lon, lat], zoom:miniZ, interactive:true, dragRotate:false, pitchWithRotate:false, touchPitch:false,
-      keyboard:false, boxZoom:false, minZoom:5, maxZoom:18, attributionControl:false, fadeDuration:0, renderWorldCopies:false, pixelRatio:Math.min(2, devicePixelRatio || 1), maxPitch:60 });
+      keyboard:false, boxZoom:false, minZoom:5, maxZoom:18, attributionControl:false, fadeDuration:0, renderWorldCopies:false, pixelRatio:Math.min(2, devicePixelRatio || 1), maxPitch:72 });
     try { miniMap.touchZoomRotate.disableRotation(); } catch(e) {}
     // двигаешь или зумируешь карту пальцем — она перестаёт следовать за тобой, в центре прицел с расстоянием; ⌖ возвращает
     miniMap.on('dragstart', e => { if (e.originalEvent) exploreOn(); });
@@ -1273,7 +1279,7 @@ function camFrame(ts) {
   if (ovw && ovwPending && !exploring && Date.now() >= fuelViewUntil) routeOverview();
   if (p && !exploring && !ovw && Date.now() >= fuelViewUntil) {
     const nav = navOn(), h = m.getContainer().clientHeight || 300;
-    const tb = nav ? meB : 0, tp = nav ? 45 : 0, tpad = nav ? Math.round(h * 0.42) : 0, tz = navZoom();
+    const tb = nav ? meB : 0, tp = nav ? 62 : 0, tpad = nav ? Math.round(h * 0.5) : 0, tz = Math.min(18, navZoom() + (nav ? 0.5 : 0));   // как в Google Maps: сильный наклон, стрелка в нижней четверти, чуть ближе
     const db = ((tb - camB) % 360 + 540) % 360 - 180;
     if (Math.abs(db) < 0.4) camB = tb; else { camB = (camB + db * 0.18 + 360) % 360; busy = true; }
     if (Math.abs(tp - camP) < 0.3) camP = tp; else { camP += (tp - camP) * 0.12; busy = true; }
@@ -1588,7 +1594,7 @@ function openRoute(addVia_) {
   const vn = S.route && S.route.via ? S.route.via.length : 0;
   const vl = vn ? `<div class="vialist"><p style="margin:6px 0 2px">Едем по порядку: точки 1–${vn}, потом 🏁. Порядок меняют стрелки.</p>${S.route.via.map((v, i) => `<div class="logitem plrow"><div><b>${i + 1}.</b> ${esc(v.name)}</div><div class="plb"><button onclick="moveVia(${i},-1)"${i ? '' : ' disabled'}>↑</button><button onclick="moveVia(${i},1)"${i < vn - 1 ? '' : ' disabled'}>↓</button><button onclick="removeVia(${i})">✕</button></div></div>`).join('')}<div class="logitem"><div>🏁 ${esc(S.route.name)}</div></div></div>` : '';
   showModal(`
-    <h3>🧭 ${viaMode ? 'Добавить точку по пути' : 'Маршрут'}</h3>
+    <h3>🔍 ${viaMode ? 'Добавить точку по пути' : 'Поиск и маршрут'}</h3>
     ${S.route && !viaMode ? `<div class="logitem"><div><b style="color:var(--strong)">${esc(S.route.name)}</b><br>${RT[S.route.type] ? RT[S.route.type].i + ' ' + RT[S.route.type].n.toLowerCase() : ''} · ${Math.round(S.route.km)} км · ~${Math.round(S.route.min)} мин${S.route.toll ? ' · 💰 есть платная дорога' : ''}</div><button class="btn-acc" onclick="clearRoute();closeModal();toast('Маршрут отменён',1300)">✕ Отменить</button></div>${vl}
     <div class="btns" style="margin:6px 0 10px"><button onclick="openRoute(true)">＋ Точка по пути</button><button onclick="findFuel()">⛽ АЗС по пути</button></div>
     <p>Точку можно поставить и на карте: сдвинь карту пальцем, наведи прицел и нажми «＋ Точка». Убрать точку: «✕ Убрать» здесь, кнопка с её названием под строкой маршрута или нажатие на белую точку на карте.</p>` : ''}${viaMode ? vl : ''}
@@ -3208,7 +3214,7 @@ function openMenu() {
       ${mItem(S.ride ? '■' : '▶', S.ride ? 'Завершить поездку' : 'Начать поездку', 'toggleRide()', !!S.ride)}
       ${mItem('⛽', 'Заправился', 'openFuel()')}
       ${mItem('📍', 'АЗС рядом', 'findFuel()')}
-      ${mItem('🧭', 'Маршрут', 'openRoute()')}
+      ${mItem('🔍', 'Поиск и маршрут', 'openRoute()')}
       ${mItem('🗺', 'Планер поездки', 'openPlanner()')}
       ${mItem('↗', 'Google Maps', 'openGMaps()')}
       ${mItem('📒', 'Журнал', 'openLog()')}
