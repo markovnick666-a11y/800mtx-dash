@@ -100,4 +100,61 @@ public class SysPlugin extends Plugin {
         r.put("text", t);
         call.resolve(r);
     }
+
+    // Claude по подписке, без ключа API: приложение Claude на устройстве
+    private static final String CLAUDE = "com.anthropic.claude";
+
+    @PluginMethod
+    public void claudeInfo(PluginCall call) {
+        JSObject r = new JSObject();
+        boolean inst = false, assist = false;
+        try { getContext().getPackageManager().getPackageInfo(CLAUDE, 0); inst = true; } catch (Exception e) { }
+        try {
+            String a = Settings.Secure.getString(getContext().getContentResolver(), "assistant");
+            String v = Settings.Secure.getString(getContext().getContentResolver(), "voice_interaction_service");
+            assist = (a != null && a.startsWith(CLAUDE)) || (v != null && v.startsWith(CLAUDE));
+        } catch (Exception e) { }
+        r.put("installed", inst);
+        r.put("assistant", assist);
+        call.resolve(r);
+    }
+
+    // Голосовой ассистент по умолчанию (если это Claude — сразу слушает и отвечает голосом)
+    @PluginMethod
+    public void assist(PluginCall call) {
+        String[] acts = { Intent.ACTION_VOICE_COMMAND, Intent.ACTION_ASSIST };
+        for (String a : acts) {
+            try {
+                Intent i = new Intent(a);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+                call.resolve();
+                return;
+            } catch (Exception e) { }
+        }
+        call.reject("нет голосового ассистента");
+    }
+
+    // Передать текст в приложение Claude (новый чат с этим текстом)
+    @PluginMethod
+    public void toClaude(PluginCall call) {
+        String t = call.getString("text", "");
+        try {
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("text/plain");
+            i.putExtra(Intent.EXTRA_TEXT, t);
+            i.setPackage(CLAUDE);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            try {
+                Intent l = getContext().getPackageManager().getLaunchIntentForPackage(CLAUDE);
+                if (l == null) { call.reject("Приложение Claude не установлено"); return; }
+                l.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(l);
+                call.resolve();
+            } catch (Exception e2) { call.reject(e2.getMessage()); }
+        }
+    }
 }

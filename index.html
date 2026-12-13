@@ -883,7 +883,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v57' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v58' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -3628,8 +3628,23 @@ async function aiListen() {
   return new Promise((ok, no) => { const r = new SR(); r.lang = 'ru-RU'; r.interimResults = false; r.maxAlternatives = 1;
     r.onresult = e => ok((e.results[0][0].transcript || '').trim()); r.onerror = e => no(new Error(e.error || 'ошибка')); r.onend = () => ok(''); r.start(); });
 }
+// Без ключа API — через подписку: приложение Claude (ассистент по умолчанию → сразу голос; иначе передаём сказанное в новый чат)
+async function aiViaApp() {
+  const P = window.Capacitor && nativePlugin('Sys');
+  if (P && P.claudeInfo) {
+    let inf = {}; try { inf = await P.claudeInfo(); } catch(e) {}
+    if (inf.assistant) { try { await P.assist(); return; } catch(e) {} }
+    if (!inf.installed) { toast('Установи приложение Claude из Google Play — 🎤 будет работать через твою подписку', 5000); return; }
+  }
+  let t = '';
+  try { t = await aiListen(); } catch(e) { toast('🎤 ' + (e && e.message || e), 3000); return; }
+  if (!t) return;
+  const c = aiContext(), ctx = `[Я на мотоцикле CFMOTO 800MT-X, Бали. Скорость ${c.скорость_кмч ?? '?'} км/ч${c.место ? ', координаты ' + c.место.lat + ',' + c.место.lon : ''}${c.топливо && c.топливо.запас_км_с_доп_баками ? ', запас хода ' + c.топливо.запас_км_с_доп_баками + ' км' : ''}. Ответь коротко.] `;
+  if (P && P.toClaude) { try { await P.toClaude({ text: ctx + t }); return; } catch(e) { toast(e && e.message || String(e), 4000); return; } }
+  location.href = 'https://claude.ai/new?q=' + encodeURIComponent(ctx + t);
+}
 async function aiMic() {
-  if (!S.set.aiKey) { openAi(); return; }
+  if (!S.set.aiKey) { aiViaApp(); return; }
   if (aiBusy) return;
   const b = document.querySelector('.aiopen');
   try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch(e) {}

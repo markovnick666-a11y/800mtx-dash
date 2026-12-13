@@ -54,7 +54,7 @@ jobs:
                 '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n'
                 '    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n'
                 '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n'
-                '    <queries><package android:name="com.whatsapp" /><package android:name="com.whatsapp.w4b" /><package android:name="com.cfmoto.cfmotointernational" /></queries>\n    ')
+                '    <queries><package android:name="com.whatsapp" /><package android:name="com.whatsapp.w4b" /><package android:name="com.cfmoto.cfmotointernational" /><package android:name="com.anthropic.claude" /><intent><action android:name="android.intent.action.SEND" /><data android:mimeType="text/plain" /></intent></queries>\n    ')
           if 'ACCESS_BACKGROUND_LOCATION' not in s: s=s.replace('<application', perm+'<application', 1)
           svc=('    <service android:name=".SosA11y" android:label="800MT-X Dash: SOS" android:exported="true" '
                'android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"><intent-filter>'
