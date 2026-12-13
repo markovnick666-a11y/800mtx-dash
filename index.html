@@ -492,6 +492,13 @@
   .meMk.mv svg { display:block; }
   .meMk .dotc { position:absolute; left:50%; top:50%; width:20px; height:20px; margin:-10px 0 0 -10px; border-radius:50%; background:#00e5cc; border:3px solid #fff; box-shadow:0 0 0 2px rgba(0,26,23,.45); }
   .meMk.mv .dotc { display:none; }
+  /* Мини-плеер музыки внизу блока Trip A: занимает место нижней строки, высота блока и карта не меняются */
+  #musBar { position:absolute; left:6px; right:6px; bottom:6px; z-index:4; height:40px; display:flex; align-items:center; gap:4px; padding:0 8px 0 4px; border-radius:10px; background:var(--sheet); border:1px solid var(--border); }
+  #musBar button { flex:none; width:36px; height:32px; min-height:0; padding:0; border:none; background:transparent; color:var(--text); font-size:16px; }
+  #musBar .mt { flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.15; text-transform:none; overflow:hidden; }
+  #musBar .mt b { font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--strong); }
+  #musBar .mt span { font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ride.mus .row2 { visibility:hidden; }
   /* YouTube на месте блока Trip A */
   .ytopen { position:absolute; right:6px; top:6px; z-index:3; width:30px; height:26px; min-height:0; padding:0; border-radius:8px; font-size:12px; color:#fff; background:#d61f1f; border:none; opacity:.85; }
   #ytPanel { position:absolute; inset:0; z-index:5; background:var(--panel); display:flex; flex-direction:column; border-radius:inherit; overflow:hidden; }
@@ -550,6 +557,7 @@
     <div class="panel ride">
       <canvas id="motoCv" class="motobg" width="400" height="246"></canvas>
       <button class="ytopen" onclick="openYT()" title="YouTube" aria-label="YouTube">▶</button>
+      <div id="musBar" style="display:none"><button onclick="musKey('prev')" aria-label="Предыдущий">⏮</button><button id="musPP" onclick="musKey('toggle')" aria-label="Пауза или play">⏯</button><button onclick="musKey('next')" aria-label="Следующий">⏭</button><div class="mt" onclick="musInfo()"><b id="musT">Музыка</b><span id="musA"></span></div></div>
       <div id="ytPanel" style="display:none">
         <div class="ythead"><b>▶ YouTube</b><span id="ytTitle"></span><button onclick="ytAsk()" title="Вставить ссылку">🔗</button><button onclick="closeYT()" title="Закрыть">✕</button></div>
         <div class="ytbody"><div id="ytFrame"></div>
@@ -679,7 +687,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v26' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v27' + (NATIVE ? ' · Android' : '');
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
@@ -765,6 +773,7 @@ function ytCmd(f) { const i = $('ytIf'); if (i && i.contentWindow) i.contentWind
 function ytToggle() { ytPaused = !ytPaused; ytCmd(ytPaused ? 'pauseVideo' : 'playVideo'); $('ytPP').textContent = ytPaused ? '▶ Звук' : '⏸ Пауза'; }
 function renderYT() {
   const p = $('ytPanel'), on = !!(S.yt && S.yt.open);
+  setTimeout(renderMus, 0);
   p.style.display = on ? 'flex' : 'none';
   if (!on) return;
   const c = S.yt.cur;
@@ -784,13 +793,39 @@ function ytMotion() {
   else if (v < 3) { ytFastT = 0; if (!ytSlowT) ytSlowT = now; if (ytMv && now - ytSlowT > 5000) { ytMv = false; renderYT(); } }
 }
 
+/* ====== Мини-плеер музыки (только в Android-приложении) ======
+   Кнопки работают сразу. Название трека Android даёт, только если разрешить приложению доступ к уведомлениям. */
+const MC = NATIVE ? nativePlugin('MediaCtl') : null;
+let musSt = null, musSeenT = 0, musPollN = 0;
+function musPoll() {
+  if (!MC || S.set.music === false) return;
+  if (++musPollN % 2) return;                                 // раз в 2 с
+  MC.state().then(st => { musSt = st; if (st.active || st.playing) musSeenT = Date.now(); renderMus(); }).catch(() => {});
+}
+function renderMus() {
+  const bar = $('musBar'), ride = document.querySelector('.panel.ride'); if (!bar) return;
+  const st = musSt || {}, show = !!MC && S.set.music !== false && !(S.yt && S.yt.open) && musSeenT && Date.now() - musSeenT < 90000;   // после паузы держим ещё 1,5 мин
+  bar.style.display = show ? 'flex' : 'none'; if (ride) ride.classList.toggle('mus', !!show);
+  if (!show) return;
+  $('musPP').textContent = (st.playing || st.active) ? '⏸' : '▶';
+  $('musT').textContent = st.title || (st.access ? 'Музыка' : 'Музыка играет');
+  $('musA').textContent = st.title ? [st.artist, st.app].filter(Boolean).join(' · ') : (st.access ? (st.app || '') : 'нажми, чтобы видеть название');
+}
+function musKey(c) { if (!MC) return; MC.key({ cmd:c }).then(() => setTimeout(() => { musPollN = 1; musPoll(); }, 400)).catch(() => {}); }
+function musInfo() {
+  if (musSt && musSt.access) return;
+  showModal(`<h3>🎵 Название трека</h3><p>Кнопки ⏮ ⏯ ⏭ уже работают. Чтобы видеть название и исполнителя, Android просит дать приложению доступ к уведомлениям: в списке включи «800MT-X Dash».</p>
+    <p class="muted">Если переключатель серый, открой Настройки телефона → Приложения → 800MT-X Dash → ⋮ → «Разрешить ограниченные настройки», потом снова сюда.</p>
+    <div class="btns"><button class="btn-acc" onclick="closeModal();MC&&MC.openAccess()">Открыть доступ</button><button onclick="closeModal()">Не нужно</button></div>`);
+}
+
 /* ====== Часы ====== */
 function tick() {
   $('clock').innerText = new Date().toTimeString().slice(0,5);
   if (S.dayDate !== today()) { S.dayDate = today(); S.dayKm = 0; save(); }
   // закрываем поездку по стоянке, только если GPS работает сейчас: после сворачивания сначала ждём первую точку и проверяем, не ехал ли
   if (S.ride && Date.now() - S.ride.lastMove > RIDE_IDLE && ((lastFixT && Date.now() - lastFixT < 60000) || Date.now() - S.ride.lastMove > 3 * 3600000)) endRide();
-  checkIdle(); renderRest(); ytMotion();
+  checkIdle(); renderRest(); ytMotion(); musPoll();
   renderRide(); renderSun();
 }
 

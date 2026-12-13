@@ -31,6 +31,14 @@ jobs:
           npm install --no-audit --no-fund
           npx cap add android
           npx cap sync android
+      - name: Native plugins (music mini-player)
+        working-directory: app/android
+        run: |
+          J=app/src/main/java/com/markov/mtxdash
+          cp ../native/*.java $J/
+          sed -i 's#</application>#    <service android:name=".MediaListener" android:label="800MT-X Dash: музыка" android:exported="true" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"><intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter></service>\n</application>#' app/src/main/AndroidManifest.xml
+          grep -n "MediaListener" app/src/main/AndroidManifest.xml
+          ls $J
       - name: Icon, name, version
         working-directory: app/android
         run: |
