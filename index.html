@@ -19,7 +19,8 @@
   #splash { position:fixed; inset:-60px; z-index:5000; background:#000; overflow:hidden; transition:opacity .35s ease; }
   #splash.out { opacity:0; }
   #splash video { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:calc((100% - 120px) * .5); height:calc((100% - 120px) * .5); object-fit:contain; background:#000; }
-  #app.port #splash video { width:calc((100% - 120px) * .72); height:calc((100% - 120px) * .4); }
+  #app.port #splash video { width:100%; height:100%; object-fit:cover; }
+  #app:not(.port) #splash video { width:calc(100% - 120px); height:calc(100% - 120px); }
   #splash video::-webkit-media-controls, #splash video::-webkit-media-controls-start-playback-button { display:none !important; -webkit-appearance:none; }
   @media (prefers-reduced-motion:reduce) { #splash { display:none; } }
   :root {
@@ -690,7 +691,7 @@
   </div>
   <div class="obot"><button onclick="openMenu()">☰ Меню</button><button onclick="openSettings()">⚙</button></div>
 </div>
-<div id="splash"><video id="introVid" src="intro2.mp4" poster="intro2.jpg" muted playsinline webkit-playsinline preload="auto"></video></div>
+<div id="splash"><video id="introVid" src="intro3.mp4" poster="intro3.jpg" muted playsinline webkit-playsinline preload="auto"></video></div>
 
 <div class="top">
   <div id="clock">00:00</div>
@@ -879,7 +880,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v51' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v52' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
