@@ -14,6 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Native revision
+        # Отпечаток нативной части (Java, разрешения, плагины). Пока он не меняется, обновления экрана ставятся «по воздуху» без новой APK
+        run: echo "NATIVE_REV=$(git ls-files -s app .github/workflows/android.yml | grep -v README | sha1sum | cut -c1-12)" >> $GITHUB_ENV
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -63,9 +66,20 @@ jobs:
           share=('            <intent-filter><action android:name="android.intent.action.SEND" />'
                  '<category android:name="android.intent.category.DEFAULT" /><data android:mimeType="text/plain" /></intent-filter>\n        </activity>')
           if 'android.intent.action.SEND"' not in s: s=s.replace('</activity>', share, 1)
+          # Обновление из приложения и автокопии в «Документы» на старых Android
+          upd=('<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n'
+               '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />\n'
+               '    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="28" />\n    ')
+          if 'REQUEST_INSTALL_PACKAGES' not in s: s=s.replace('<application', upd+'<application', 1)
+          # Резервная копия Android (Google) для данных приложения, без офлайн-карт и кэшей
+          import re
+          s=re.sub(r'\s+android:(fullBackupContent|dataExtractionRules)="[^"]*"', '', s)
+          s=s.replace('android:allowBackup="false"', 'android:allowBackup="true"')
+          if 'android:allowBackup' not in s: s=s.replace('<application', '<application\n        android:allowBackup="true"', 1)
+          s=s.replace('android:allowBackup="true"', 'android:allowBackup="true"\n        android:fullBackupContent="@xml/backup_rules"\n        android:dataExtractionRules="@xml/data_extraction_rules"', 1)
           open(p,'w').write(s)
           PY
-          grep -n "GpsService\|FOREGROUND_SERVICE_LOCATION\|MediaListener\|SEND_SMS\|SosA11y\|action.SEND\|BACKGROUND_LOCATION\|BATTERY" app/src/main/AndroidManifest.xml
+          grep -n "allowBackup\|BackupContent\|dataExtraction\|INSTALL_PACKAGES\|EXTERNAL_STORAGE\|GpsService\|FOREGROUND_SERVICE_LOCATION\|MediaListener\|SEND_SMS\|SosA11y\|action.SEND\|BACKGROUND_LOCATION\|BATTERY" app/src/main/AndroidManifest.xml
           ls $J app/src/main/res/xml
       - name: Icon, name, version
         working-directory: app/android
@@ -76,6 +90,7 @@ jobs:
             cp ../icons/ic_launcher-$n.png $R/mipmap-$n/ic_launcher.png
             cp $R/mipmap-$n/ic_launcher.png $R/mipmap-$n/ic_launcher_round.png
           done
+          sed -i "s#</resources>#    <string name=\"native_rev\" translatable=\"false\">$NATIVE_REV</string>\n</resources>#" $R/values/strings.xml
           sed -i 's#</resources>#    <string name="capacitor_background_geolocation_notification_channel_name">Запись трека</string>\n    <string name="capacitor_background_geolocation_notification_color">\#00e5cc</string>\n</resources>#' $R/values/strings.xml
           sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" app/build.gradle
           grep -n "versionCode\|versionName" app/build.gradle
@@ -93,4 +108,11 @@ jobs:
         run: |
           gh release view android >/dev/null 2>&1 || gh release create android --title "800MT-X Dash для Android" --notes "Установочный файл приложения." --latest=false
           gh release upload android 800mtx-dash.apk --clobber
+          # Экран приложения для обновления «по воздуху»: тот же набор файлов, что внутри APK
+          (cd app/android/app/src/main/assets/public && zip -qr "$GITHUB_WORKSPACE/web.zip" .)
+          VER=$(grep -o "const APP_VER = '[^']*'" index.html | sed "s/.*= '//; s/'$//")
+          python3 -c "import json,hashlib,os,sys; z=open('web.zip','rb').read(); json.dump({'build':int(sys.argv[1]),'native':sys.argv[2],'ver':sys.argv[3],'zip':'web.zip','size':len(z),'sha256':hashlib.sha256(z).hexdigest()}, open('web.json','w'), ensure_ascii=False)" "${{ github.run_number }}" "$NATIVE_REV" "$VER"
+          cat web.json
+          gh release upload android web.zip --clobber
+          gh release upload android web.json --clobber
           gh release edit android --notes "Сборка ${{ github.run_number }} от $(date -u +'%d.%m.%Y %H:%M') UTC. Скачать: 800mtx-dash.apk ниже."

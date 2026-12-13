@@ -743,7 +743,9 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v35' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v36' + (NATIVE ? ' · Android' : '');
+// Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
+if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
@@ -758,6 +760,7 @@ if (S.set.tank === 18.5) S.set.tank = 22.5;
 let saveT = null;
 var save = function(now) {
   clearTimeout(saveT);
+  try { bkMark(now); } catch(e) {}
   const w = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); }
     catch(e) { // память переполнена: переносим треки в IndexedDB и пробуем ещё раз, журнал важнее
       try { Object.keys(localStorage).filter(k => k.startsWith('trk_') && (!S.ride || k !== 'trk_' + S.ride.id)).forEach(k => { const id = +k.slice(4); try { const v = JSON.parse(localStorage.getItem(k)); trkCache[id] = v; idbPut('trk', id, v).then(() => localStorage.removeItem(k)); } catch(e3) {} });
@@ -3299,6 +3302,7 @@ function openSettings() {
     <div class="field">Номер WhatsApp для SOS <input type="tel" id="cPhone" placeholder="+62…" value="${S.set.sosPhone}"></div>
     ${NATIVE ? `<div class="field">GPS в фоне <span id="bgSt" class="muted">проверяю…</span></div>` : ''}
     ${NATIVE ? `<div class="field">Автоотправка SOS в WhatsApp <span id="sosAutoSt" class="muted">проверяю…</span></div>` : ''}
+    ${NATIVE ? `<div class="field">Обновление <span id="updSt" class="muted">проверяю…</span></div><div class="btns"><button id="updBtn" class="btn-acc" onclick="updOpen()">🔄 Обновить приложение</button></div>` : ''}
     <div class="btns">
       <button class="btn-acc" onclick="saveSettings()">Сохранить</button>
       <button onclick="closeModal();calibrate()">Калибровка наклона</button>
@@ -3310,7 +3314,7 @@ function openSettings() {
       <button onclick="closeModal()">Закрыть</button>
     </div>
     <p style="margin-top:10px">Калибровка: мотоцикл стоит ровно (на подножке-«центре» или его держат), телефон в креплении. ${S.cal ? '✅ откалибровано' : '⚠️ ещё не откалибровано'}</p>`);
-  sosAutoRender(); bgRender();
+  sosAutoRender(); bgRender(); if (NATIVE) { if (updInfo) updRender(); updOpen(); }
 }
 function saveSettings() {
   const g = id => document.getElementById(id);
@@ -3864,16 +3868,20 @@ function idbAll(store) { return idb().then(d => new Promise((res, rej) => { cons
   q.onsuccess = () => { const c = q.result; if (c) { out[c.key] = c.value; c.continue(); } else res(out); }; q.onerror = () => rej(q.error); })); }
 function openTransfer() {
   showModal(`<h3>💾 Перенос данных</h3>
+    ${NATIVE ? bkBlock() : ''}
     <p>Сохрани файл в одном месте и загрузи в другом, например из браузера в приложение для Android. В файле журнал поездок с треками, заправки, ТО, метки, ачивки и настройки.</p>
     <div class="btns"><button class="btn-acc" onclick="exportAll()">📤 Сохранить файл</button><button onclick="$('impF').click()">📥 Загрузить файл</button></div>
     <input type="file" id="impF" accept=".json,application/json" style="display:none" onchange="importAll(this.files[0])">
     <p class="muted" style="font-size:12px">Загрузка заменит данные на этом телефоне данными из файла.</p>`);
 }
-async function exportAll() {
-  saveTrack(true); save(true);
+async function bkData() {
   let trk = {}; try { trk = await idbAll('trk'); } catch(e) {}
   Object.keys(localStorage).filter(k => k.startsWith('trk_')).forEach(k => { try { trk[k.slice(4)] = JSON.parse(localStorage.getItem(k)); } catch(e) {} });
-  shareFile(`800MTX_данные_${today()}.json`, JSON.stringify({ app:'800mtx-dash', v:1, t:Date.now(), S, trk }), 'application/json');
+  return { app:'800mtx-dash', v:1, t:Date.now(), S, trk };
+}
+async function exportAll() {
+  saveTrack(true); save(true);
+  shareFile(`800MTX_данные_${today()}.json`, JSON.stringify(await bkData()), 'application/json');
 }
 function importAll(f) {
   if (!f) return;
@@ -3889,6 +3897,185 @@ async function doImport() {
   const d = window._imp; if (!d) return;
   try { for (const [k, v] of Object.entries(d.trk || {})) await idbPut('trk', +k, v); } catch(e) { toast('Не удалось записать треки', 2000); return; }
   S = d.S; save(true); toast('Данные загружены, перезапускаю…', 1500); setTimeout(() => location.reload(), 1200);
+}
+
+/* ====== Автокопии данных (Android) ======
+   Приложение само кладёт файл с пробегом, заправками, ТО, поездками, треками и настройками в «Документы/800MTX-Dash».
+   Эта папка остаётся, даже если приложение удалить. После новой установки приложение предлагает вернуть данные из неё. */
+var BK = NATIVE ? nativePlugin('Backup') : null;
+let bkBusy = false, bkDirty = false, bkTimer = null;
+function bkInfoGet() { try { return JSON.parse(localStorage.getItem('bkInfo') || 'null'); } catch(e) { return null; } }
+function bkEmpty() { return !(S.rides || []).length && !(S.fuel || []).length && S.svcAt === null && odo() < 1 && !(S.marks || []).length && !S.ride; }
+// save(true) — заправка, ТО, настройки, конец поездки и т. п.: копия через несколько секунд
+function bkMark(urgent) {
+  if (!BK) return;
+  bkDirty = true;
+  if (urgent && !bkTimer) bkTimer = setTimeout(() => { bkTimer = null; autoBackup(); }, 5000);
+}
+async function autoBackup(force) {
+  if (!BK || bkBusy || DEMO) return false;
+  if (localStorage.getItem('bkHold')) {
+    if ((S.rides || []).length >= 2) localStorage.removeItem('bkHold');   // уже ездит с новыми данными — копируем их
+    else return false;
+  }
+  const last = bkInfoGet(), lastT = last ? last.t : 0;
+  const newDay = !last || new Date(lastT).toLocaleDateString('sv') !== today();
+  if (!force && !bkDirty && !newDay) return false;
+  if (!force && S.ride && Date.now() - lastT < 10 * 60000) return false;   // во время поездки не чаще раза в 10 минут
+  if (bkEmpty()) return false;                                             // пустое не пишем, чтобы не закрыть им старую копию
+  bkBusy = true; bkDirty = false;
+  try {
+    try { saveTrack(true); } catch(e) {}
+    const d = await bkData();
+    const r = await BK.write({ name:'800MTX_backup_' + today() + '.json', data:JSON.stringify(d) });
+    localStorage.setItem('bkInfo', JSON.stringify({ t:Date.now(), path:r.path, via:r.via, size:r.size, rides:(S.rides || []).length }));
+    localStorage.removeItem('bkErr');
+    return true;
+  } catch(e) {
+    bkDirty = true;
+    localStorage.setItem('bkErr', JSON.stringify({ t:Date.now(), m:String((e && e.message) || e) }));
+    return false;
+  } finally { bkBusy = false; }
+}
+function bkWhen(t) { const d = new Date(t); return (d.toLocaleDateString('sv') === today() ? 'сегодня' : d.toLocaleDateString('ru-RU', { day:'numeric', month:'long' })) + ' в ' + d.toTimeString().slice(0, 5); }
+function bkBlock() {
+  const i = bkInfoGet(); let err = null; try { err = JSON.parse(localStorage.getItem('bkErr') || 'null'); } catch(e) {}
+  const st = localStorage.getItem('bkHold') ? 'Автокопии начнутся, когда решишь, возвращать ли старые данные.'
+    : i ? `Последняя автокопия: <b>${bkWhen(i.t)}</b>, ${(i.size / 1048576).toFixed(1)} МБ.<br>Лежит в папке телефона <b>${i.path.replace(/\/[^/]*$/, '')}</b> и остаётся, даже если удалить приложение.`
+    : 'Автокопий ещё не было. Первая появится после поездки, заправки или изменения настроек.';
+  return `<p>🛟 ${st}${err ? `<br><span style="color:var(--warn,#e0a020)">Последняя попытка не удалась: ${err.m}</span>` : ''}</p>
+    <div class="btns"><button class="btn-acc" onclick="bkNow()">Сохранить копию сейчас</button><button onclick="bkRestoreAsk()">Вернуть из автокопии</button></div>
+    <p class="muted" style="font-size:12px">Копия сохраняется сама после каждой поездки, заправки, ТО, изменения настроек и раз в день. Хранятся 10 последних.</p><hr style="border:0;border-top:1px solid var(--border);margin:10px 0">`;
+}
+async function bkNow() {
+  if (localStorage.getItem('bkHold')) localStorage.removeItem('bkHold');
+  toast('Сохраняю копию…', 1200);
+  const ok = await autoBackup(true);
+  if (ok) { toast('🛟 Копия сохранена', 1600); openTransfer(); }
+  else toast(bkEmpty() ? 'Пока нечего сохранять' : 'Не получилось сохранить копию', 2200);
+}
+// Найти автокопии: сначала то, что приложение видит само; если ничего — один раз просим выбрать папку
+async function bkFiles() { try { return (await BK.list()).files || []; } catch(e) { return []; } }
+async function bkRestoreAsk() {
+  const files = await bkFiles();
+  if (files.length) { bkOfferFound(files); return; }
+  bkOfferPick(false);
+}
+function bkOfferFound(files) {
+  window._bkFiles = files;
+  showModal(`<h3>🛟 Вернуть данные?</h3><p>Нашёл автокопию от <b>${bkWhen(files[0].t)}</b>. В ней пробег, заправки, ТО, поездки с треками и настройки.</p>
+    <p>${bkEmpty() ? '' : 'Данные, которые сейчас в приложении, заменятся данными из копии.'}</p>
+    <div class="btns"><button class="btn-acc" onclick="bkRestore(window._bkFiles)">Вернуть данные</button><button onclick="bkFresh()">${localStorage.getItem('bkHold') ? 'Начать с нуля' : 'Отмена'}</button></div>`);
+}
+async function bkOfferPick(first) {
+  let info = {}; try { info = await BK.info(); } catch(e) {}
+  showModal(`<h3>🛟 ${first ? 'Вернуть прежние данные?' : 'Вернуть из автокопии'}</h3>
+    <p>${first ? 'Если приложение уже стояло на этом телефоне, верну пробег, заправки, ТО и поездки из автокопии.' : 'Покажи приложению папку с автокопиями.'}</p>
+    <p>Нажми «Найти копию». Откроется окно Android с папкой <b>«800MTX-Dash»</b> в «Документах». Внизу нажми <b>«Использовать эту папку»</b>, потом <b>«Разрешить»</b>. Это нужно один раз.</p>
+    ${info.dirExists ? '<p>✅ Папка с автокопиями на телефоне есть.</p>' : ''}
+    <div class="btns"><button class="btn-acc" onclick="bkPick()">Найти копию</button><button onclick="bkFresh()">${first ? 'Начать с нуля' : 'Отмена'}</button></div>`);
+}
+async function bkPick() {
+  let r = null; try { r = await BK.pickFolder(); } catch(e) {}
+  if (!r || !r.ok) { toast('Папку не выбрали', 1800); return; }
+  const files = await bkFiles();
+  if (!files.length) { toast('В этой папке нет автокопий. Нужна папка «800MTX-Dash» в «Документах»', 3500); return; }
+  bkOfferFound(files);
+}
+async function bkRestore(files) {
+  toast('Возвращаю данные…', 1500);
+  for (const f of files || []) {
+    try {
+      const d = JSON.parse((await BK.read({ name:f.name })).data);
+      if (d && d.app === '800mtx-dash' && d.S) { localStorage.removeItem('bkHold'); window._imp = d; await doImport(); return; }
+    } catch(e) {}
+  }
+  toast('Не получилось прочитать копию', 2500);
+}
+function bkFresh() {
+  if (localStorage.getItem('bkHold')) { localStorage.removeItem('bkHold'); toast('Начинаем с нуля. Автокопии включены', 2000); }
+  closeModal();
+}
+async function bkStartup() {
+  if (!BK) return;
+  if (localStorage.getItem('bkHold')) {
+    if (!bkEmpty() && (S.rides || []).length >= 2) { localStorage.removeItem('bkHold'); }
+    else {
+      const files = await bkFiles();
+      setTimeout(() => { if ($('modal').style.display === 'flex') return; files.length ? bkOfferFound(files) : bkOfferPick(true); }, 2500);
+      return;
+    }
+  }
+  setTimeout(() => autoBackup(), 20000);
+}
+if (BK) {
+  setInterval(() => autoBackup(), 5 * 60000);   // раз в 5 минут: если что-то поменялось или наступил новый день
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && bkDirty) autoBackup(); });
+}
+
+/* ====== Обновления приложения (Android) ======
+   Экран приложения обновляется сам «по воздуху», без новой APK: скачивается в фоне и включается при следующем запуске.
+   APK нужна только когда меняется нативная часть (GPS-служба, SOS, разрешения) — тогда кнопка скачивает её и открывает установку поверх. */
+var WU = NATIVE ? nativePlugin('WebUpd') : null, UPD = NATIVE ? nativePlugin('Updater') : null;
+let updInfo = null, updBusy = false;
+async function updCheck() { if (!WU) return null; try { updInfo = await WU.check(); localStorage.setItem('updT', Date.now()); } catch(e) { updInfo = null; } return updInfo; }
+function updState(i) {
+  if (!i) return { t:'не удалось проверить, нет интернета?', b:'Проверить ещё раз', f:'updOpen()' };
+  if (i.needApk && i.latest > i.apk) return { t:`есть новая версия ${i.latestVer.replace(/^.*·\s*(v\d+).*$/, '$1')}, нужна установка поверх (данные останутся)`, b:'⬇ Скачать и установить', f:'updApk()' };
+  if (i.pending) return { t:'обновление скачано, включится при следующем запуске', b:'↻ Перезапустить сейчас', f:'updRestart()' };
+  if (!i.needApk && i.latest > i.web && !i.bad) return { t:`есть обновление ${i.latestVer.replace(/^.*·\s*(v\d+).*$/, '$1')}`, b:'⬇ Обновить', f:'updWeb(true)' };
+  return { t:'у тебя последняя версия', b:'Проверить ещё раз', f:'updOpen()' };
+}
+function updRender() {
+  const el = $('updSt'), bt = $('updBtn'); if (!el) return;
+  const s = updState(updInfo); el.textContent = s.t; if (bt) { bt.textContent = s.b; bt.setAttribute('onclick', s.f); }
+}
+async function updOpen() { const el = $('updSt'); if (el) el.textContent = 'проверяю…'; await updCheck(); updRender(); }
+async function updWeb(manual) {
+  if (!WU || updBusy) return; updBusy = true;
+  if (manual) { const el = $('updSt'); if (el) el.textContent = 'скачиваю…'; }
+  try {
+    const r = await WU.download();
+    if (updInfo) updInfo.pending = r.build;
+    if (manual) updRender();
+    else if (!S.ride) toast(`⬇ Обновление ${(r.ver || '').replace(/^.*·\s*(v\d+).*$/, '$1')} скачано. Включится при следующем запуске`, 3500);
+  } catch(e) { if (manual) { toast('Не получилось скачать обновление', 2500); updOpen(); } }
+  updBusy = false;
+}
+async function updRestart() {
+  if (S.ride && !confirm('Идёт поездка. Перезапуск займёт пару секунд, трек сохранится. Перезапустить?')) return;
+  flushAll(); try { await autoBackup(true); } catch(e) {}
+  WU.restart();
+}
+async function updApk() {
+  if (!UPD || updBusy) return;
+  let c = { ok:true }; try { c = await UPD.canInstall(); } catch(e) {}
+  if (!c.ok) {
+    showModal(`<h3>Разреши установку обновлений</h3><p>Android один раз спросит, можно ли этому приложению ставить свои обновления. Открой настройку, включи <b>«Разрешить из этого источника»</b>, вернись сюда и нажми «Скачать и установить» ещё раз.</p>
+      <div class="btns"><button class="btn-acc" onclick="UPD.allowInstall(); closeModal()">Открыть настройку</button><button onclick="closeModal()">Отмена</button></div>`);
+    return;
+  }
+  updBusy = true; flushAll(); try { await autoBackup(true); } catch(e) {}
+  showModal(`<h3>⬇ Скачиваю обновление</h3><p id="updP">0%</p><p class="muted" style="font-size:12px">Потом Android покажет окно установки. Нажми «Обновить». Данные останутся.</p>`);
+  let h = null; try { h = await UPD.addListener('progress', e => { const p = $('updP'); if (p) p.textContent = e.p >= 0 ? e.p + '%' : (e.got / 1048576).toFixed(1) + ' МБ'; }); } catch(e) {}
+  try { await UPD.download(); closeModal(); await UPD.install(); }
+  catch(e) { closeModal(); toast('Не получилось скачать обновление. Проверь интернет', 3000); }
+  try { if (h) h.remove(); } catch(e) {}
+  updBusy = false;
+}
+// Сама проверка: через 30 с после запуска и потом раз в 3 часа, когда приложение открыто. Экран скачивается сам, APK — только по кнопке
+async function updAuto() {
+  if (!WU || DEMO) return;
+  const i = await updCheck(); if (!i) return;
+  if (!i.needApk && i.latest > i.web && !i.pending && !i.bad) updWeb(false);
+  else if (i.needApk && i.latest > i.apk && localStorage.getItem('updApkTold') != i.latest && !S.ride) {
+    localStorage.setItem('updApkTold', i.latest);
+    toast('⬇ Вышла новая версия приложения. ⚙ Настройки → «Обновить приложение»', 4500);
+  }
+}
+if (WU) {
+  setTimeout(updAuto, 30000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - (+localStorage.getItem('updT') || 0) > 3 * 3600000) updAuto(); });
 }
 function askResetTrip() {
   showModal(`<h3>↺ Сбросить Trip A?</h3><p>Сейчас на счётчике ${(S.tripA || 0).toFixed(1)} км. Общий пробег (ODO) и журнал поездок не изменятся.</p>
@@ -4030,7 +4217,7 @@ function startDash() {
   startGps(); startMotion(); keepAwake();
 }
 if (S.ride) { track = loadTrack(S.ride.id); trackCoords = track.map(p => [p[1], p[0]]); }
-migrateTracks().then(() => { refreshOverlays(true); checkDayReport(); });   // перезагрузка посреди поездки — трек не теряем
+migrateTracks().then(() => { refreshOverlays(true); checkDayReport(); bkStartup(); });   // перезагрузка посреди поездки — трек не теряем
 // блоки привязываются в buildTileSlots()
 placeTiles(); applyScreen(); if (S.route) drawRoute();
 try { const to = new URLSearchParams(location.search).get('to'); if (to) setTimeout(() => { openRoute(); $('rq').value = to; searchPlace(); }, 2500); } catch(e) {}
@@ -4049,6 +4236,8 @@ if (!NATIVE && 'serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtl && !reloaded && !S.ride) { reloaded = true; location.reload(); } });
   navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).then(r => { r.update(); document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update(); }); }).catch(()=>{});
 }
+// Дошли до конца без ошибок — новая версия экрана рабочая, откат не нужен
+if (WU) WU.ok().catch(() => {});
 </script>
 </body>
 </html>

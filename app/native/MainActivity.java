@@ -13,6 +13,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SharePlugin.class);
         registerPlugin(SysPlugin.class);
         registerPlugin(GpsPlugin.class);
+        registerPlugin(BackupPlugin.class);
+        registerPlugin(UpdatePlugin.class);
         GpsService.appGone = false;
         super.onCreate(savedInstanceState);
         SharePlugin.got(getIntent());

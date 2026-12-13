@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Резервная копия Android (Google): всё приложение, кроме офлайн-карт и кэшей WebView — они большие, а лимит копии 25 МБ -->
+<full-backup-content>
+    <exclude domain="root" path="app_webview/Default/Service Worker/" />
+    <exclude domain="root" path="app_webview/Default/Cache/" />
+    <exclude domain="root" path="app_webview/Default/Code Cache/" />
+    <exclude domain="root" path="app_webview/Default/GPUCache/" />
+    <exclude domain="root" path="app_webview/Default/blob_storage/" />
+</full-backup-content>
