@@ -850,7 +850,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v41' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v42' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -920,13 +920,34 @@ async function openYT() {
 }
 function closeYT() { if (S.yt) { S.yt.open = false; S.yt.cur = null; save(true); } $('ytFrame').innerHTML = ''; renderYT(); }
 function ytAsk(why) {
-  const recent = (S.yt && S.yt.recent || []).slice(0, 6);
-  showModal(`<h3>▶ YouTube</h3>${ytWhyHtml(why)}<p>${NATIVE ? 'Проще всего: в приложении YouTube нажми «Поделиться» → <b>800MT-X Dash</b>, видео сразу откроется здесь. Или скопируй ссылку — подхвачу сам, когда вернёшься.' : 'Вставь ссылку на видео или плейлист. В приложении YouTube: Поделиться → Копировать ссылку.'}</p>
-    <div class="field"><input type="text" id="ytUrl" placeholder="https://youtu.be/…" style="width:100%"></div>
-    ${recent.length ? '<p class="muted" style="margin-top:6px">Недавние</p><div class="list">' + recent.map((r, i) => `<div class="logitem" onclick="ytPlay(S.yt.recent[${i}]);closeModal()" style="cursor:pointer">▶ ${esc(r.t || r.id || r.list)}</div>`).join('') + '</div>' : ''}
-    <div class="btns"><button class="btn-acc" onclick="ytFromInput()">Смотреть</button>${NATIVE ? '<button onclick="ytResume(false)">⏯ Продолжить из YouTube</button>' : ''}<button onclick="closeModal()">Отмена</button></div>`);
-  setTimeout(() => { const i = $('ytUrl'); if (i) { i.focus(); if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(t => { if (ytParse(t) && !i.value) i.value = t; }).catch(() => {}); } }, 100);
+  const recent = (S.yt && S.yt.recent || []).slice(0, 8);
+  const chips = ['Музыка для поездки', 'Lo-fi', 'Подкаст', 'Новости', 'Мотоциклы обзор'];
+  showModal(`<h3>▶ YouTube</h3>${ytWhyHtml(why)}
+    <div style="display:flex;gap:6px;align-items:center"><input type="search" id="ytQ" placeholder="Найти видео на YouTube" enterkeyhint="search" style="flex:1;min-width:0;background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:16px;-webkit-appearance:none;appearance:none" onkeydown="if(event.key==='Enter'){event.preventDefault();ytSearch(this.value)}"><button class="btn-acc" onclick="ytSearch($('ytQ').value)">🔍</button></div>
+    <div id="ytChips" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${chips.map(c => `<button style="padding:6px 10px;font-size:13px" onclick="$('ytQ').value='${c}';ytSearch('${c}')">${c}</button>`).join('')}</div>
+    <div id="ytRes" class="list"></div>
+    ${recent.length ? '<p class="muted" style="margin-top:6px">Недавние</p><div class="list">' + recent.map((r, i) => ytRow(r, `ytPlay(S.yt.recent[${i}]);closeModal()`)).join('') + '</div>' : ''}
+    <details style="margin-top:8px"><summary class="muted">Есть ссылка?</summary><div class="field"><input type="text" id="ytUrl" placeholder="https://youtu.be/…" style="width:100%"></div><div class="btns"><button onclick="ytFromInput()">Смотреть по ссылке</button></div></details>
+    <div class="btns">${NATIVE ? '<button onclick="ytResume(false)">⏯ Продолжить из YouTube</button>' : ''}<button onclick="closeModal()">Закрыть</button></div>`);
+  setTimeout(() => { const i = $('ytUrl'); if (i && navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(t => { if (ytParse(t) && !i.value) { i.value = t; i.closest('details').open = true; } }).catch(() => {}); }, 150);
 }
+function ytRow(r, onclick) {
+  const th = r.id ? `<img src="https://i.ytimg.com/vi/${r.id}/mqdefault.jpg" style="width:96px;height:54px;object-fit:cover;border-radius:6px;flex:none" loading="lazy" alt="">` : '<span style="width:96px;flex:none;text-align:center">▶</span>';
+  return `<div class="logitem" onclick="${onclick}" style="cursor:pointer;display:flex;gap:10px;align-items:center;text-transform:none">${th}<span style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${esc(ytUnesc(r.t || r.title || r.id || 'Плейлист'))}</b><small class="muted">${esc(ytUnesc(r.ch || ''))}${r.len ? ' · ' + esc(r.len) : ''}</small></span></div>`;
+}
+let ytSearchRes = [];
+async function ytSearch(q) {
+  q = (q || '').trim(); const box = $('ytRes'); if (!q || !box) return;
+  const v = ytParse(q); if (v) { closeModal(); ytPlay(v); return; }
+  try { document.activeElement && document.activeElement.blur(); } catch(e) {}
+  box.innerHTML = '<p class="muted">Ищу…</p>';
+  let items = [];
+  if (MC && MC.ytFind) { const r = await MC.ytFind({ q }).catch(() => null); items = (r && r.items || []).filter(x => x.id); }
+  if (!items.length) { box.innerHTML = `<p class="muted">${MC && MC.ytFind ? 'Ничего не нашлось или нет интернета.' : 'Поиск работает в приложении на Android. Здесь — по ссылке.'}</p>`; return; }
+  ytSearchRes = items.slice(0, 12);
+  box.innerHTML = ytSearchRes.map((it, i) => ytRow({ id:it.id, t:it.title, ch:it.ch, len:it.len }, `ytFromSearch(${i})`)).join('');
+}
+function ytFromSearch(i) { const it = ytSearchRes[i]; if (!it) return; closeModal(); ytPlay({ id:it.id, t:ytUnesc(it.title || '') }); }
 function ytFromInput() { const v = ytParse($('ytUrl').value); if (!v) { toast('Это не ссылка YouTube'); return; } closeModal(); ytPlay(v); }
 function ytPlay(v) {
   S.yt = S.yt || { recent:[] }; S.yt.open = true; S.yt.cur = { id:v.id || null, list:v.list || null, t:v.t || '' };
