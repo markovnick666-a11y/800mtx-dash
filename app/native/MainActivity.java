@@ -15,6 +15,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(GpsPlugin.class);
         registerPlugin(BackupPlugin.class);
         registerPlugin(UpdatePlugin.class);
+        registerPlugin(WebUpdPlugin.class);
         GpsService.appGone = false;
         super.onCreate(savedInstanceState);
         SharePlugin.got(getIntent());
