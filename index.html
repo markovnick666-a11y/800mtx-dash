@@ -880,7 +880,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v52' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v53' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -3542,6 +3542,7 @@ function openSettings() {
     <div class="field">Спросить о завершении поездки после стоянки, мин <input type="number" id="cIdle" inputmode="numeric" value="${S.set.idleMin || 15}"></div>
     <div class="field">Кнопка SOS <input type="checkbox" id="cSos" ${S.set.sos ? 'checked' : ''}></div>
     <div class="field">Номер WhatsApp для SOS <input type="tel" id="cPhone" placeholder="+62…" value="${S.set.sosPhone}"></div>
+    <div class="field">Ключ Claude API (для «Спросить Claude») <input type="password" id="cAiKey" placeholder="sk-ant-…" value="${esc(S.set.aiKey || '')}" autocomplete="off"></div>
     ${NATIVE ? `<div class="field">GPS в фоне <span id="bgSt" class="muted">проверяю…</span></div>` : ''}
     ${NATIVE ? `<div class="field">Автоотправка SOS в WhatsApp <span id="sosAutoSt" class="muted">проверяю…</span></div>` : ''}
     ${NATIVE ? `<div class="field">Обновление <span id="updSt" class="muted">проверяю…</span></div><div class="btns"><button id="updBtn" class="btn-acc" onclick="updOpen()">🔄 Обновить приложение</button></div>` : ''}
@@ -3576,6 +3577,7 @@ function saveSettings() {
   { const im = parseInt(g('cIdle').value, 10); if (im >= 3 && im <= 29) S.set.idleMin = im; }
   S.set.sos = g('cSos').checked;
   S.set.sosPhone = g('cPhone').value.trim();
+  if (g('cAiKey')) S.set.aiKey = g('cAiKey').value.trim();
   save(true); closeModal(); renderRide(); renderSos(); applyScreen(); toast('Сохранено');
 }
 function resetMax() { S.maxL = 0; S.maxR = 0; save(true); renderLeanMax(); toast('MAX сброшен'); }
@@ -3583,6 +3585,54 @@ function resetMax() { S.maxL = 0; S.maxR = 0; save(true); renderLeanMax(); toast
 
 /* ====== Симуляция ====== */
 let DEMO = false;
+// ===== Чат с Claude прямо в приборке: знает скорость, место, маршрут, топливо, погоду. Ключ API — в ⚙ =====
+let AI = [], aiBusy = false;
+function aiContext() {
+  const fs = fuelStats(), r = S.route, txt = id => { const e = $(id); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; };
+  return {
+    время: new Date().toLocaleString('ru-RU'), скорость_кмч: Math.round((speedMs || 0) * 3.6),
+    место: cur ? { lat:+cur.lat.toFixed(5), lon:+cur.lon.toFixed(5) } : null,
+    маршрут: r ? { куда:r.name, осталось_км:r.left != null ? +r.left.toFixed(1) : Math.round(r.km), мин_в_пути:Math.round(r.min || 0) } : null,
+    топливо: { запас_км:cfRange() ?? (fs.range != null ? Math.round(fs.range) : null), литров:fs.rem != null ? +fs.rem.toFixed(1) : null },
+    поездка: { tripA_км:+(S.tripA || 0).toFixed(1), сегодня_км:+(S.dayKm || 0).toFixed(1), одометр:Math.round(odo()) },
+    погода: [txt('wxTemp'), txt('wxWind'), txt('wxRain'), txt('wxSun')].filter(Boolean).join(' · '),
+    до_ТО_км: S.svcAt ? Math.round(S.svcAt - odo()) : null, cfmoto: S.cf ? S.cf.data : null, мотоцикл:'CFMOTO 800MT-X', регион:'Бали'
+  };
+}
+function aiRender() {
+  const box = $('aiLog'); if (!box) return;
+  box.innerHTML = AI.length ? AI.map(m => `<div style="margin:6px 0;display:flex;${m.role === 'user' ? 'justify-content:flex-end' : ''}"><div style="max-width:85%;padding:8px 11px;border-radius:12px;text-transform:none;white-space:pre-wrap;line-height:1.35;${m.role === 'user' ? 'background:var(--accent);color:#001;' : 'background:var(--input);color:var(--text);'}">${esc(m.content)}</div></div>`).join('')
+    + (aiBusy ? '<p class="muted" style="text-transform:none">Claude думает…</p>' : '')
+    : '<p class="muted" style="text-transform:none">Спроси что угодно: «сколько ехать до заправки», «что с погодой по пути», «где поесть рядом», «как проверить цепь». Для голоса нажми 🎤 на клавиатуре.</p>';
+  box.scrollTop = box.scrollHeight;
+}
+function openAi() {
+  if (!S.set.aiKey) { showModal(`<h3>🤖 Claude</h3><p style="text-transform:none">Нужен ключ Claude API: зайди на console.anthropic.com → API Keys → Create Key, скопируй его и вставь в ⚙ → «Ключ Claude API». Ключ хранится только на этом устройстве.</p><div class="btns"><button onclick="closeModal();openSettings()">⚙ Открыть настройки</button><button onclick="closeModal()">Закрыть</button></div>`); return; }
+  showModal(`<h3>🤖 Спросить Claude</h3>
+    <div id="aiLog" style="max-height:50vh;min-height:120px;overflow:auto;margin-bottom:8px"></div>
+    <div style="display:flex;gap:6px"><input type="text" id="aiQ" placeholder="Сообщение…" enterkeyhint="send" style="flex:1;min-width:0;background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:16px" onkeydown="if(event.key==='Enter'){event.preventDefault();aiSend()}"><button class="btn-acc" style="flex:none;width:56px;min-height:0" onclick="aiSend()">➤</button></div>
+    <div class="btns"><label class="muted" style="display:flex;gap:6px;align-items:center;text-transform:none"><input type="checkbox" ${S.set.aiVoice !== false ? 'checked' : ''} onchange="S.set.aiVoice=this.checked;save(true)"> озвучивать ответы</label><button onclick="AI=[];aiRender()">Очистить</button><button onclick="closeModal()">Закрыть</button></div>`);
+  aiRender(); setTimeout(() => { const q = $('aiQ'); if (q) q.focus(); }, 150);
+}
+async function aiSend() {
+  const q = $('aiQ'), t = q && q.value.trim(); if (!t || aiBusy) return;
+  q.value = ''; AI.push({ role:'user', content:t }); AI = AI.slice(-20); aiBusy = true; aiRender();
+  const sys = 'Ты — Claude, помощник мотоциклиста в его приложении-приборке 800MT-X Dash. Отвечай по-русски, коротко и по делу (2–5 предложений): человек может быть за рулём. Без markdown. Если вопрос про место/маршрут/погоду — опирайся на данные приборки. Если данных не хватает — так и скажи. Данные приборки сейчас: ' + JSON.stringify(aiContext());
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', { method:'POST',
+      headers:{ 'content-type':'application/json', 'x-api-key':S.set.aiKey, 'anthropic-version':'2023-06-01', 'anthropic-dangerous-direct-browser-access':'true' },
+      body:JSON.stringify({ model:S.set.aiModel || 'claude-sonnet-5-5', max_tokens:500, system:sys, messages:AI }) });
+    const j = await res.json();
+    if (!res.ok) throw new Error(j && j.error && j.error.message || ('HTTP ' + res.status));
+    const a = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim() || '…';
+    AI.push({ role:'assistant', content:a });
+    if (S.set.aiVoice !== false && 'speechSynthesis' in window) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(a); u.lang = 'ru-RU'; speechSynthesis.speak(u); } catch(e) {} }
+  } catch(e) {
+    AI.pop(); toast('Claude: ' + (navigator.onLine === false ? 'нет интернета' : (e && e.message || e)), 4000);
+    const q2 = $('aiQ'); if (q2 && !q2.value) q2.value = t;
+  }
+  aiBusy = false; aiRender();
+}
 // ===== CFMOTO Ride: данные мотоцикла читаем с экрана их приложения (служба спецвозможностей) =====
 const CF_NAMES = { oil_box_percent:'Запас хода', vehicleName:'Мотоцикл', oil_box_type:'Топливо' };
 async function cfPoll() {
@@ -4142,6 +4192,7 @@ function openMenu() {
       ${mItem('📒', 'Журнал', 'openLog()')}
       ${mItem('📅', 'Отчёт за день', 'openDay(today())')}
       ${mItem('▶', 'YouTube', 'openYT()')}
+      ${mItem('🤖', 'Спросить Claude', 'openAi()')}
       ${mItem('🚀', 'Тур по функциям', 'featureTour()')}
       ${MC ? mItem('🏍', 'CFMOTO', 'openCf()') : ''}
       ${mItem('↺', 'Сброс Trip A', 'askResetTrip()')}
