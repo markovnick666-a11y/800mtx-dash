@@ -862,7 +862,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v44' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v45' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -876,6 +876,7 @@ let S;
 try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); S.set = Object.assign({}, DEF.set, S.set || {}); S.stat = Object.assign({}, DEF.stat, S.stat || {}); S.ach = S.ach || {}; }
 catch(e) { S = JSON.parse(JSON.stringify(DEF)); }
 if (S.set.tank === 18.5) S.set.tank = 22.5;
+if (!S.set.motoOff45) { S.set.moto = false; S.set.motoOff45 = true; }   // мотоцикл в Trip A пока скрыт (мешал плееру); вернуть — ⚙ «Мотоцикл в блоке Trip»
 let saveT = null;
 var save = function(now) {
   clearTimeout(saveT);
