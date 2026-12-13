@@ -586,10 +586,83 @@
   .phw { display:inline; }
   #setBtn .ph { width:1.45em; height:1.45em; }
   .bottom .bb i .ph, .mgrid button i .ph { width:1.25em; height:1.25em; vertical-align:middle; }
+
+  /* ===== Вид «800MT-X»: карта в круге, наши данные блоками по краям (скорости и ODO нет — они на приборке) ===== */
+  #oemView { --o-txt:#f2f4f5; --o-dim:#8c959b; --o-green:#3dff6e; --o-amber:#ff9f1a; --o-red:#ff3b30; --o-ring:#c9ced2; --o-blue:#4fc3ff;
+    position:absolute; inset:0; z-index:30; display:none; background:radial-gradient(ellipse at 50% 42%, #10161a 0%, #000 70%); color:var(--o-txt);
+    grid-template-columns:1fr 1fr; grid-template-rows:auto minmax(0,1fr) auto auto; grid-template-areas:"top top" "ring ring" "left right" "bot bot";
+    gap:6px 10px; padding:4px 6px 0; text-transform:uppercase; overflow:hidden; }
+  html.oem #oemView { display:grid; }
+  html.oem #oemView.paused { display:none; }
+  html.night #oemView { --o-txt:#ff3b30; --o-dim:#9e2a22; --o-green:#ff453a; --o-amber:#ff6a3d; --o-red:#ff2d20; --o-ring:#c22d22; --o-blue:#ff453a; background:#000; }
+  .otop { grid-area:top; display:flex; justify-content:space-between; align-items:center; min-height:30px; }
+  .olamps { display:flex; gap:8px; align-items:center; }
+  .olamp { font-size:13px; font-weight:600; letter-spacing:.5px; color:#2b3236; border:1.5px solid #2b3236; border-radius:7px; padding:1px 6px; line-height:1.4; display:inline-flex; align-items:center; gap:3px; }
+  .olamp svg { width:16px; height:16px; }
+  .olamp.g { color:var(--o-green); border-color:var(--o-green); }
+  .olamp.a { color:var(--o-amber); border-color:var(--o-amber); }
+  .olamp.rd { color:var(--o-red); border-color:var(--o-red); }
+  .olamp.b { color:var(--o-blue); border-color:var(--o-blue); }
+  .oring { grid-area:ring; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; }
+  .oringbox { position:relative; flex:none; width:200px; height:200px; }
+  #oRingSvg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:2; }
+  #oMapBox { position:absolute; left:9.5%; top:9.5%; width:81%; height:81%; border-radius:50%; overflow:hidden; -webkit-mask-image:-webkit-radial-gradient(white, black); isolation:isolate; box-shadow:0 0 0 2px #2b3236; background:#05080a; }
+  #oMapBox #mini { position:absolute; inset:0; border-radius:50%; }
+  .onomap { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:var(--o-dim); font-size:12px; }
+  html.oem.mapoff .onomap { display:flex; } html.oem.mapoff #oMapBox { visibility:hidden; }
+  .obadge { font-size:13px; font-weight:700; letter-spacing:1px; color:#111; background:#ffe500; border-radius:6px; padding:2px 10px; visibility:hidden; white-space:nowrap; display:inline-flex; align-items:center; gap:4px; }
+  .obadge.on { visibility:visible; } .obadge.rd { background:var(--o-red); color:#fff; }
+  html.night .obadge { background:#ff2d20; color:#000; }
+  .oleft, .oright { display:flex; flex-direction:column; gap:6px; min-width:0; }
+  .oleft { grid-area:left; } .oright { grid-area:right; }
+  .oblk { background:linear-gradient(180deg,#0c1114,#070a0c); border:1px solid #1d2428; border-radius:12px; padding:6px 10px; min-width:0; box-sizing:border-box; }
+  .oblk.r { text-align:right; }
+  .olbl { font-size:11px; color:var(--o-dim); letter-spacing:1px; }
+  .obig { font-size:clamp(26px,calc(10 * var(--vh, 7.6px)),44px); line-height:1.05; font-variant-numeric:tabular-nums; }
+  .oval { font-size:clamp(16px,calc(5.6 * var(--vh, 7.6px)),24px); line-height:1.15; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .obig small, .oval small { font-size:.5em; color:var(--o-dim); margin-left:3px; text-transform:none; }
+  .osub { font-size:12px; color:var(--o-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .osub svg { width:13px; height:13px; vertical-align:-2px; }
+  .orow { display:flex; gap:5px; align-items:baseline; font-size:12px; color:var(--o-dim); white-space:nowrap; overflow:hidden; }
+  .orow.r { justify-content:flex-end; }
+  .orow b { font-size:clamp(14px,calc(4.8 * var(--vh, 7.6px)),20px); font-weight:400; color:var(--o-txt); margin-right:6px; font-variant-numeric:tabular-nums; }
+  .orow small { text-transform:none; }
+  .obot { grid-area:bot; display:grid; grid-template-columns:1fr auto; gap:8px; padding-bottom:6px; }
+  .obot button { height:clamp(34px,calc(11 * var(--vh, 7.6px)),44px); font-family:inherit; text-transform:uppercase; letter-spacing:2px; font-size:15px; border-radius:12px; background:#0d1215; border:1px solid #2b3236; color:var(--o-txt); padding:0 16px; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  #app:not(.port) #oemView { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto; grid-template-areas:"top top top" "left ring right" "bot bot bot"; }
+  #app:not(.port) .oleft, #app:not(.port) .oright { justify-content:center; }
+  #app:not(.port) .obot { grid-template-columns:1fr auto 1fr; }
+  #app:not(.port) .obot button:last-child { grid-column:3; justify-self:end; width:120px; }
+  html.night .olamp, html.night .osub svg, html.night .obot button svg { filter:none; }
 </style>
 </head>
 <body>
 <div id="app">
+<div id="oemView">
+  <div class="otop">
+    <div class="olamps"><span id="oLGps" class="olamp">GPS</span><span id="oLFuel" class="olamp">⛽</span><span id="oLSvc" class="olamp">🔧</span></div>
+    <div class="olamps"><span id="oLRain" class="olamp">🌧</span><span id="oLSos" class="olamp" onclick="sos()">SOS</span></div>
+  </div>
+  <div class="oleft">
+    <div class="oblk"><div class="olbl">Trip A</div><div class="obig" id="oTrip">0.0<small>km</small></div>
+      <div class="orow"><span>Макс</span><b id="oMax">0</b><span>Сред</span><b id="oAvg">0</b><small>km/h</small></div></div>
+    <div class="oblk"><div class="olbl">Сегодня</div><div class="oval" id="oDay">0.0<small>km</small></div>
+      <div class="orow"><span>В движении</span><b id="oMov">0:00</b></div><div class="osub" id="oRange">—</div></div>
+  </div>
+  <div class="oring">
+    <div class="oringbox">
+      <div id="oMapBox"></div>
+      <svg viewBox="0 0 400 400" id="oRingSvg"></svg>
+      <div class="onomap"><b style="font-size:30px">🗺</b><span>Карта выключена</span></div>
+    </div>
+    <div class="obadge" id="oBadge"></div>
+  </div>
+  <div class="oright">
+    <div class="oblk r"><div class="olbl">Погода</div><div class="oval" id="oWx">--°</div><div class="osub" id="oRain">—</div><div class="osub" id="oSun">—</div></div>
+    <div class="oblk r"><div class="olbl">Наклон</div><div class="oval" id="oLean">0°</div><div class="orow r"><span>Макс L</span><b id="oML">0°</b><span>R</span><b id="oMR">0°</b></div></div>
+  </div>
+  <div class="obot"><button onclick="openMenu()">☰ Меню</button><button onclick="openSettings()">⚙</button></div>
+</div>
 <div id="splash"><video id="introVid" src="intro2.mp4" poster="intro2.jpg" muted playsinline webkit-playsinline preload="auto"></video></div>
 
 <div class="top">
@@ -777,7 +850,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v40' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v41' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -1827,6 +1900,7 @@ function updateMini(lat, lon, good) {
 }
 function toggleMap(on) {
   S.set.mapOff = !on; save(true);
+  document.documentElement.classList.toggle('mapoff', !on); if (S.set.layout === 'oem') oemMove(true);
   $('mapOff').style.display = on ? 'none' : 'flex';
   if (on) { miniLastT = 0; if (cur) { if (!miniInit) initMini(cur.lat, cur.lon); else { updateMini(cur.lat, cur.lon, true); setTimeout(() => miniMap && miniMap.resize(), 200); } } }
   toast(on ? '🗺 Карта включена' : '🗺 Карта выключена', 1000);
@@ -3314,6 +3388,11 @@ function openSettings() {
         <option value="night" ${S.set.theme==='night'?'selected':''}>Ночная (красная)</option>
       </select></div>
     <p style="margin:2px 0 6px">При каждом запуске включается классическая. Светлая и ночная — только вручную.</p>
+    <div class="field">Вид приборов
+      <select id="cLayout" ${sel}>
+        <option value="classic" ${S.set.layout!=='oem'?'selected':''}>Классический</option>
+        <option value="oem" ${S.set.layout==='oem'?'selected':''}>800MT-X (карта в круге)</option>
+      </select></div>
     <div class="field">Нижние блоки <button onclick="openTileCfg()">${tileN()} · изменить</button></div>
     <div class="field">Заставка при запуске <input type="checkbox" id="cSplash" ${S.set.splash!==false?'checked':''}></div>
     <div class="field">Мотоцикл в блоке Trip <input type="checkbox" id="cMoto" ${S.set.moto!==false?'checked':''}></div>
@@ -3358,6 +3437,7 @@ function saveSettings() {
   const wk = parseFloat(g('cWarn').value); if (wk >= 0) S.set.fuelWarnKm = wk;
   S.set.fx = g('cFx').value === '1';
   S.set.splash = g('cSplash').checked; S.set.moto = g('cMoto').checked; motoApplySetting(); applyFont();
+  if (g('cLayout')) { S.set.layout = g('cLayout').value; applyLayout(); }
   if (g('cMusic')) { S.set.music = g('cMusic').checked; renderMus(); }
   S.set.ytMove = g('cYtMove').checked; ytMotion();
   const o = parseFloat(g('cOdo').value); if (o > 0) setOdo(o);
@@ -3383,7 +3463,7 @@ function startDemo() {
   // отдельные демо-данные: реальные пробег/заправки/метки не трогаем
   S = JSON.parse(JSON.stringify(DEF));
   Object.assign(S, { started:true, odoKm:12480, dayDate:today(), dayKm:31.2, svcAt:7950,
-    fuel:[{t:1,l:17.8,full:true,odo:12010},{t:2,l:14.9,full:true,odo:12290}], set:Object.assign({}, DEF.set, { sos:true }) });
+    fuel:[{t:1,l:17.8,full:true,odo:12010},{t:2,l:14.9,full:true,odo:12290}], set:Object.assign({}, DEF.set, { sos:true, layout:JSON.parse(backup).set.layout || 'classic', theme:JSON.parse(backup).set.theme || DEF.set.theme }) });
   const realSave = save; save = () => {};             // в демо ничего не пишем в память
   // маршрут: Убуд → Тегаллаланг → Кинтамани
   // реальная дорога Убуд → Кинтамани (OSRM, упрощённая)
@@ -3885,6 +3965,7 @@ function openMenu() {
       ${mItem(S.set.orFix && S.set.orient === 'port' ? '▯' : '▭', 'Поворот', 'cycleOrient()')}
       ${mItem('📌', S.set.orFix ? 'Фикс. вкл' : 'Фикс. выкл', 'toggleFix()', S.set.orFix)}
       ${mItem('🗺', S.set.mapOff ? 'Карта выкл' : 'Карта вкл', 'toggleMap(!!S.set.mapOff)', !S.set.mapOff)}
+      ${mItem('🏍', S.set.layout === 'oem' ? 'Вид: 800MT-X' : 'Вид: классика', 'toggleLayout()', S.set.layout === 'oem')}
       ${mItem('⬇', 'Офлайн-карты', 'openOffline()')}
       ${mItem('💡', S.set.awake === false ? 'Экран гаснет' : 'Экран не гаснет', 'toggleAwake()', S.set.awake !== false)}
     </div>
@@ -4255,7 +4336,68 @@ migrateTracks().then(() => { refreshOverlays(true); checkDayReport(); bkStartup(
 // блоки привязываются в buildTileSlots()
 placeTiles(); applyScreen(); if (S.route) drawRoute();
 try { const to = new URLSearchParams(location.search).get('to'); if (to) setTimeout(() => { openRoute(); $('rq').value = to; searchPlace(); }, 2500); } catch(e) {}
+/* ===== Вид «800MT-X» (альтернативная тема, выбирается в меню и настройках) ===== */
+let oemT = 0;
+function oemRingSvg() {
+  const P = (a, r) => [200 + r * Math.sin(a * Math.PI / 180), 200 - r * Math.cos(a * Math.PI / 180)];
+  let h = `<circle cx="200" cy="200" r="192" fill="none" stroke="#1a2024" stroke-width="2"/><circle cx="200" cy="200" r="178" fill="none" stroke="var(--o-ring)" stroke-width="3" opacity=".8"/>`;
+  for (let a = 0; a < 360; a += 10) { const mid = a % 30 === 0, [x0, y0] = P(a, 186), [x1, y1] = P(a, mid ? 170 : 176);
+    h += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="var(--o-ring)" stroke-width="${mid ? 2.5 : 1.2}"/>`; }
+  $('oRingSvg').innerHTML = h;
+}
+function oemMove(intoOem) {
+  const mini = $('mini'); if (!mini) return;
+  if (intoOem) { if (mini.parentNode !== $('oMapBox')) $('oMapBox').appendChild(mini); }
+  else if (mini.parentNode !== $('miniWrap')) $('miniWrap').insertBefore(mini, $('miniWrap').firstChild);
+  [30, 300].forEach(d => setTimeout(() => { if (miniMap) { try { miniMap.resize(); } catch(e) {} try { camKick(); } catch(e) {} } }, d));
+}
+function oemSize() {
+  const r = document.querySelector('.oring'), bx = document.querySelector('.oringbox'), bd = $('oBadge'); if (!r || !r.clientHeight) return;
+  const sz = Math.max(90, Math.floor(Math.min(r.clientWidth, r.clientHeight - bd.offsetHeight - 6)));
+  if (bx.offsetWidth !== sz) { bx.style.width = bx.style.height = sz + 'px'; if (miniMap && $('mini').parentNode === $('oMapBox')) setTimeout(() => { try { miniMap.resize(); } catch(e) {} }, 0); }
+}
+try { new ResizeObserver(() => { if (document.documentElement.classList.contains('oem')) oemSize(); }).observe(document.querySelector('.oring')); } catch (e) {}
+const oTxt = id => { const e = $(id); return e ? (e.innerText || '').trim() : ''; };
+function oSet(id, html) { const e = $(id); if (e && e._h !== html) { e._h = html; e.innerHTML = html; } }
+function oCls(id, c) { const e = $(id); if (e && e.className !== c) e.className = c; }
+function renderOem() {
+  if (!document.documentElement.classList.contains('oem')) return;
+  const fresh = DEMO || (Date.now() - lastFixT < 8000);
+  const fs = fuelStats(), warn = S.set.fuelWarnKm || 60, low = fs.range != null && fs.range < Math.max(warn, 100);
+  const svcLeft = S.svcAt ? S.svcAt - odo() : null;
+  oCls('oLGps', 'olamp ' + (fresh && cur ? 'g' : 'a'));
+  oCls('oLFuel', 'olamp' + (low ? ' a' : ''));
+  oCls('oLSvc', 'olamp' + (svcLeft !== null && svcLeft <= 500 ? ' a' : ''));
+  const rainTxt = oTxt('wxRain'), rain = /дожд|ливень|rain/i.test(rainTxt) && !/без|нет/i.test(rainTxt);
+  oCls('oLRain', 'olamp' + (rain ? ' b' : ''));
+  oCls('oLSos', 'olamp' + (S.set.sos ? ' rd' : '')); $('oLSos').style.display = S.set.sos ? '' : 'none';
+  oSet('oTrip', `${(S.tripA || 0).toFixed(1)}<small>km</small>`);
+  oSet('oMax', oTxt('tripMax').replace(/[^\d.,]/g, '') || '0'); oSet('oAvg', oTxt('tripAvg').replace(/[^\d.,]/g, '') || '0');
+  oSet('oDay', `${(S.dayKm || 0).toFixed(1)}<small>km</small>`); oSet('oMov', oTxt('moving') || '0:00');
+  oSet('oRange', fs.range != null ? `⛽ запас ${fmtInt(fs.range)} км` : '⛽ отметь заправку');
+  const w = oTxt('wxWind'); oSet('oWx', `${oTxt('wxTemp') || '--°'}${w ? '<small>' + w + '</small>' : ''}`);
+  oSet('oRain', rainTxt ? '🌧 ' + rainTxt : '—');
+  const sun = (oTxt('wxSun').match(/\d{1,2}:\d{2}/) || [''])[0]; oSet('oSun', sun ? '🌅 закат ' + sun : '—');
+  const lv = oTxt('leanVal').replace(/\s+/g, ''); oSet('oLean', /\d/.test(lv) ? lv : '0°');
+  oSet('oML', oTxt('maxL') || '0°'); oSet('oMR', oTxt('maxR') || '0°');
+  let txt = '', red = false;
+  if (low) { txt = `⛽ Заправься · ${fmtInt(fs.range)} км`; red = fs.range < 40; }
+  else if (svcLeft !== null && svcLeft <= 500) txt = svcLeft < 0 ? '🔧 ТО просрочено' : `🔧 ТО через ${fmtInt(svcLeft)} км`;
+  else if (DEMO) txt = 'Симуляция';
+  oSet('oBadge', txt); oCls('oBadge', 'obadge' + (txt ? ' on' : '') + (red ? ' rd' : ''));
+  document.documentElement.classList.toggle('mapoff', !!S.set.mapOff);
+  oemSize();
+}
+function applyLayout() {
+  const on = S.set.layout === 'oem';
+  document.documentElement.classList.toggle('oem', on);
+  clearInterval(oemT);
+  if (on) { if (!$('oRingSvg').innerHTML) oemRingSvg(); renderOem(); oemT = setInterval(renderOem, 700); }
+  oemMove(on);
+}
+function toggleLayout() { S.set.layout = S.set.layout === 'oem' ? 'classic' : 'oem'; save(true); applyLayout(); }
 tick(); setInterval(tick, 1000);
+applyLayout();
 renderMarks(); renderWeather(); renderSos(); renderLean(); renderCam();
 if (S.set.mapOff) $('mapOff').style.display = 'flex';
 setTimeout(checkServiceAlert, 1500);
