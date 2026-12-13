@@ -575,6 +575,8 @@
   #ytMove { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:10px; background:var(--panel); color:var(--text); font-size:15px; text-align:center; }
   #ytMove small { color:var(--muted); font-size:12px; }
   #ytPanel.mv #ytMove { display:flex; }
+  #app.ytbig #ytPanel { position:fixed; left:6px; right:6px; top:calc(var(--topH, 48px) + 4px); bottom:auto; height:58%; z-index:45; border:1px solid var(--border); border-radius:14px; box-shadow:0 8px 30px rgba(0,0,0,.5); }
+  #app.ytbig:not(.port) #ytPanel { height:auto; bottom:6px; right:34%; }
   #ytPanel.mv #ytFrame { opacity:0; pointer-events:none; }
   html.mtx .panel, html.mtx .tile { background:linear-gradient(180deg, #0b0c0c 0%, #000 70%); border-color:#2a2d2f; box-shadow:inset 0 1px 0 rgba(255,255,255,.10); }
   html.mtx .panel.ride { border-color:#4a4e50; box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), inset 0 -14px 22px -18px rgba(255,43,43,.55); }
@@ -713,7 +715,7 @@
       <button class="ytopen" onclick="openYT()" title="YouTube" aria-label="YouTube">▶</button><button class="musopen" id="musOpen" style="display:none" onclick="musToggle()" title="Музыка" aria-label="Музыка">🎵</button>
       <div id="musBar" style="display:none"><div class="mrow"><div id="musArt">🎵</div><div class="mt"><b id="musT">Музыка</b><span id="musA"></span></div><button class="mq" onclick="musKey('toggle')" id="musPP2" aria-label="Пауза или play">⏯</button><button class="mq" onclick="musKey('next')" aria-label="Следующий">⏭</button><button class="mx mmin" onclick="musCompact()" id="musMin" aria-label="Свернуть">▾</button><button class="mx" onclick="musToggle(false)" aria-label="Скрыть">✕</button></div><div class="mbtns"><button onclick="musKey('prev')" aria-label="Предыдущий">⏮</button><button id="musPP" onclick="musKey('toggle')" aria-label="Пауза или play">⏯</button><button onclick="musKey('next')" aria-label="Следующий">⏭</button></div></div>
       <div id="ytPanel" style="display:none">
-        <div class="ythead"><b>▶ YouTube</b><span id="ytTitle"></span><button onclick="ytAsk()" title="Вставить ссылку">🔗</button><button onclick="closeYT()" title="Закрыть">✕</button></div>
+        <div class="ythead"><b>▶ YouTube</b><span id="ytTitle"></span><button onclick="ytAsk()" title="Вставить ссылку">🔗</button><button id="ytBigBtn" onclick="ytBig()" title="Крупнее">◱</button><button onclick="closeYT()" title="Закрыть">✕</button></div>
         <div class="ytbody"><div id="ytFrame"></div>
           <div id="ytEmpty"><p>Вставь ссылку на видео YouTube<br><small>В YouTube: Поделиться → Копировать ссылку</small></p><button class="btn-acc" onclick="ytAsk()">🔗 Вставить ссылку</button><div id="ytRecent"></div></div>
           <div id="ytMove"><div>🎧 Видео покажу на стоянке<br><small>звук идёт</small></div><button id="ytPP" onclick="ytToggle()">⏸ Пауза</button></div>
@@ -877,7 +879,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v48' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v49' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -947,6 +949,8 @@ async function openYT() {
   S.yt = S.yt || { recent:[] }; S.yt.open = true; S.set.musPin = false; save(true); renderYT(); if (S.yt.cur) return;
   if (NATIVE && MC && MC.yt) { toast('Смотрю, что открыто в YouTube…', 1200); const r = await ytResume(false, true); if (r === true) return; ytAsk(r); } else ytAsk();
 }
+function ytBig(on) { S.set.ytBig = on === undefined ? !S.set.ytBig : !!on; save(true); ytBigApply(); }
+function ytBigApply() { const on = !!(S.set.ytBig && S.yt && S.yt.open && S.yt.cur); $('app').classList.toggle('ytbig', on); const b = $('ytBigBtn'); if (b) { b.textContent = S.set.ytBig ? '▾' : '◱'; b.title = S.set.ytBig ? 'Обычный размер' : 'Крупнее'; } }
 function closeYT() { if (S.yt) { S.yt.open = false; S.yt.cur = null; save(true); } $('ytFrame').innerHTML = ''; renderYT(); }
 function ytAsk(why) {
   const recent = (S.yt && S.yt.recent || []).slice(0, 8);
@@ -1181,6 +1185,7 @@ if (NATIVE) {
 function ytCmd(f) { const i = $('ytIf'); if (i && i.contentWindow) i.contentWindow.postMessage(JSON.stringify({ event:'command', func:f, args:'' }), '*'); }
 function ytToggle() { ytPaused = !ytPaused; ytCmd(ytPaused ? 'pauseVideo' : 'playVideo'); $('ytPP').textContent = ytPaused ? '▶ Звук' : '⏸ Пауза'; }
 function renderYT() {
+  try { ytBigApply(); } catch(e) {}
   const p = $('ytPanel'), on = !!(S.yt && S.yt.open);
   setTimeout(renderMus, 0);
   p.style.display = on ? 'flex' : 'none';
