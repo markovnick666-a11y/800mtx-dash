@@ -138,4 +138,27 @@ public class SosPlugin extends Plugin {
         Intent it = new Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + call.getString("phone", "")));
         it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); getContext().startActivity(it); call.resolve();
     }
+
+    // CFMOTO Ride: что прочитали с его экрана
+    @PluginMethod
+    public void cf(PluginCall call) {
+        JSObject r = new JSObject(); r.put("at", SosA11y.cfAt); r.put("a11y", SosA11y.isOn(getContext())); r.put("data", SosA11y.cfJson());
+        r.put("installed", getContext().getPackageManager().getLaunchIntentForPackage("com.cfmoto.cfmotointernational") != null);
+        call.resolve(r);
+    }
+    // Авто-сбор: на ~8 с открываем CFMOTO Ride, служба читает и листает экран, потом возвращаемся в приборку
+    @PluginMethod
+    public void cfScan(PluginCall call) {
+        android.content.Context c = getContext();
+        Intent i = c.getPackageManager().getLaunchIntentForPackage("com.cfmoto.cfmotointernational");
+        if (i == null) { call.reject("CFMOTO Ride не установлен"); return; }
+        SosA11y.cfScanUntil = System.currentTimeMillis() + 9000; SosA11y.cfScrolls = 0;
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); c.startActivity(i);
+        int ms = call.getInt("ms", 8000);
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            Intent b = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+            if (b != null) { b.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT); c.startActivity(b); }
+        }, ms);
+        call.resolve();
+    }
 }

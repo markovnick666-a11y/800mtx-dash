@@ -10,11 +10,42 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import java.util.List;
+import java.util.LinkedHashMap;
+import org.json.JSONObject;
 
 // Служба для SOS: нажимает «Отправить» в WhatsApp только сразу после SOS (20 с) и только если в поле сообщения текст SOS.
 // В остальное время ничего не делает.
 public class SosA11y extends AccessibilityService {
     static volatile long armUntil = 0, sentAt = 0;
+    // CFMOTO Ride: пока его экран открыт, запоминаем все подписи и цифры (топливо, пробег и т.д.) — только чтение
+    static volatile long cfAt = 0, cfScanUntil = 0, cfLastRead = 0;
+    static volatile int cfScrolls = 0;
+    static final LinkedHashMap<String, String> cf = new LinkedHashMap<>();
+    static synchronized String cfJson() { try { JSONObject o = new JSONObject(); for (java.util.Map.Entry<String, String> x : cf.entrySet()) o.put(x.getKey(), x.getValue()); return o.toString(); } catch (Exception ex) { return "{}"; } }
+    private void cfWalk(AccessibilityNodeInfo n, int depth, String lastLbl[]) {
+        if (n == null || depth > 40) return;
+        CharSequence t = n.getText();
+        String id = n.getViewIdResourceName();
+        if (t != null && t.length() > 0 && t.length() < 60) {
+            String key = id != null ? id.substring(id.lastIndexOf('/') + 1) : "";
+            String val = t.toString().trim();
+            synchronized (SosA11y.class) {
+                if (!key.isEmpty()) cf.put(key, val);
+                if (lastLbl[0] != null && val.matches(".*\\d.*") && !lastLbl[0].matches(".*\\d.*")) cf.put("lbl:" + lastLbl[0], val);
+            }
+            lastLbl[0] = val;
+        }
+        for (int i = 0; i < n.getChildCount(); i++) cfWalk(n.getChild(i), depth + 1, lastLbl);
+    }
+    private void cfRead(AccessibilityNodeInfo root) {
+        long now = System.currentTimeMillis();
+        if (now - cfLastRead < 700) return; cfLastRead = now;
+        cfWalk(root, 0, new String[1]); cfAt = now;
+        if (now < cfScanUntil && cfScrolls < 3) {   // авто-сбор: листаем экран вниз, чтобы прочитать всё
+            List<AccessibilityNodeInfo> sc = root.findAccessibilityNodeInfosByViewId(root.getPackageName() + ":id/pageScroll");
+            if (!sc.isEmpty() && sc.get(0).performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) cfScrolls++;
+        }
+    }
 
     static boolean isOn(Context c) {
         String s = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
@@ -23,6 +54,8 @@ public class SosA11y extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
+        CharSequence ep = e.getPackageName();
+        if (ep != null && ep.toString().startsWith("com.cfmoto")) { AccessibilityNodeInfo r = getRootInActiveWindow(); if (r != null && String.valueOf(r.getPackageName()).startsWith("com.cfmoto")) cfRead(r); return; }
         if (System.currentTimeMillis() > armUntil) return;
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return;

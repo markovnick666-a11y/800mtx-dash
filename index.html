@@ -879,7 +879,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v49' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v50' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -2564,6 +2564,14 @@ function routeProgress(lat, lon) {
   if (!routeCum) { routeCum = [0]; for (let i = 1; i < r.geom.length; i++) routeCum.push(routeCum[i-1] + hav(r.geom[i-1][0], r.geom[i-1][1], r.geom[i][0], r.geom[i][1])); }
   let best = 1e9, bi = 0;
   for (let i = 0; i < r.geom.length; i++) { const d = hav(lat, lon, r.geom[i][0], r.geom[i][1]); if (d < best) { best = d; bi = i; } }
+  // Прогресс только вперёд: если дорога проходит рядом сама с собой (петля, туда-обратно), не «перепрыгиваем» в конец маршрута
+  const pi = r.pi || 0;
+  if (bi > pi + 3 && routeCum[bi] - routeCum[pi] > 1.5) {
+    let fb = 1e9, fi = pi;
+    for (let i = Math.max(0, pi - 3); i < r.geom.length && routeCum[i] - routeCum[pi] < 1.5; i++) { const d = hav(lat, lon, r.geom[i][0], r.geom[i][1]); if (d < fb) { fb = d; fi = i; } }
+    if (fb < 0.12) { best = fb; bi = fi; }
+  }
+  r.pi = Math.max(pi, bi);
   const left = routeCum[routeCum.length - 1] - routeCum[bi] + best;
   const mins = r.km > 0 ? left / r.km * r.min : 0;
   r.gkm = routeCum[routeCum.length - 1]; r.left = left;
@@ -2577,7 +2585,7 @@ function routeProgress(lat, lon) {
   } else { nextManKm = null; }
   if (!ns) el.innerHTML = `<span class="mn">${RT[r.type] ? RT[r.type].i + ' ' : ''}${esc(r.name)}</span><span class="lt">${left < 10 ? left.toFixed(1) : Math.round(left)} км · ${Math.round(mins)} мин</span>`;
   if (r.via && r.via.length && hav(lat, lon, r.via[0].lat, r.via[0].lon) < 0.2) { const v = r.via.shift(); save(true); refreshOverlays(true); renderViaChips(); toast('📍 ' + v.name + ' — пройдена', 2000); }
-  if (hav(lat, lon, r.lat, r.lon) < 0.15) { toast('🏁 Приехали', 2500); clearRoute(); return; }
+  if (hav(lat, lon, r.lat, r.lon) < 0.15 && routeCum[routeCum.length - 1] - routeCum[bi] < 0.4) { toast('🏁 Приехали', 2500); clearRoute(); return; }
   if (best > 0.3 && Date.now() - lastReroute > 60000) { lastReroute = Date.now(); fetchRoute(r, lat, lon); }   // ушёл с маршрута — перестраиваем
 }
 // Линия прогресса: старт слева, финиш справа, ползунок — доля пройденного пути, чёрточки — точки по пути
@@ -3338,8 +3346,18 @@ function fuelStats() {
   const range = rem !== null ? rem / avg * 100 : null;
   return { avg, own, since, rem, cap:capMax, range, frac: rem !== null ? rem / capMax : null, count:f.length, add: last ? last.l : null, left };
 }
+function cfRange() {   // запас хода из CFMOTO Ride, если читали не позже 3 ч назад
+  const d = S.cf && S.cf.data; if (!d || Date.now() - S.cf.t > 3 * 3600000) return null;
+  const v = parseFloat(String(d.oil_box_percent || '').replace(/[^\d.]/g, ''));
+  return v > 0 && v < 2000 ? v : null;
+}
 function renderFuel() {
-  const s = fuelStats(), c = $('fuelChip');
+  const s = fuelStats(), c = $('fuelChip'), cr = cfRange();
+  if (cr !== null) {
+    const full = s.avg ? s.cap / s.avg * 100 : 400, frac = Math.max(0, Math.min(1, cr / full)), col = frac > 0.5 ? '#2ecc71' : frac > 0.25 ? '#ffb300' : '#ff3b30';
+    c.innerHTML = `<div class="fbar" style="width:${Math.round(frac * 100)}%;background:${col}"></div><span>⛽ ${fmtInt(cr)} км · CFMOTO</span>`;
+    c.style.borderColor = col; c.className = 'chip fuel' + (cr <= (S.set.fuelWarnKm || 60) ? ' fuelblink' : ''); return;
+  }
   if (!s.count || s.rem === null) { c.className = 'chip fuel warn'; c.style.borderColor = ''; c.innerHTML = '<span>⛽ Отметь заправку</span>'; return; }
   const col = s.frac > 0.5 ? '#2ecc71' : s.frac > 0.25 ? '#ffb300' : '#ff3b30';
   c.innerHTML = `<div class="fbar" style="width:${Math.round(s.frac * 100)}%;background:${col}"></div><span>⛽ ${fmtInt(s.range)} км · ${s.rem.toFixed(1)} л</span>`;
@@ -3562,6 +3580,39 @@ function resetMax() { S.maxL = 0; S.maxR = 0; save(true); renderLeanMax(); toast
 
 /* ====== Симуляция ====== */
 let DEMO = false;
+// ===== CFMOTO Ride: данные мотоцикла читаем с экрана их приложения (служба спецвозможностей) =====
+const CF_NAMES = { oil_box_percent:'Запас хода', vehicleName:'Мотоцикл', oil_box_type:'Топливо' };
+async function cfPoll() {
+  if (!SOSP || DEMO) return;
+  try {
+    const r = await SOSP.cf(); if (!r) return;
+    S.cfInfo = { a11y:r.a11y, installed:r.installed };
+    if (r.at && (!S.cf || r.at > S.cf.t)) { let d = {}; try { d = JSON.parse(r.data || '{}'); } catch(e) {}
+      if (Object.keys(d).length) { S.cf = { t:r.at, data:d }; save(); renderFuel(); } }
+  } catch(e) {}
+}
+let cfScanT = 0;
+async function cfScan(manual) {
+  if (!SOSP || DEMO) return;
+  if (!manual) { if (S.set.cfAuto === false || !(S.cfInfo && S.cfInfo.a11y && S.cfInfo.installed)) return;
+    if (speedMs > 1 || (S.yt && S.yt.open && S.yt.cur) || document.hidden) return;
+    if (Date.now() - cfScanT < 30 * 60000) return; }
+  cfScanT = Date.now();
+  try { await SOSP.cfScan({ ms:8000 }); toast('CFMOTO Ride: собираю данные мотоцикла…', 2500); setTimeout(cfPoll, 9500); setTimeout(cfPoll, 14000); }
+  catch(e) { if (manual) toast(String(e && e.message || e), 3000); }
+}
+function openCf() {
+  const d = (S.cf && S.cf.data) || {}, ks = Object.keys(d).filter(k => !/^(tv|line|iv)/.test(k));
+  const rows = ks.map(k => `<div class="logitem" style="display:flex;justify-content:space-between;gap:10px;text-transform:none"><span class="muted">${esc(CF_NAMES[k] || k.replace(/^lbl:/, '').replace(/_/g, ' '))}</span><b>${esc(d[k])}</b></div>`).join('');
+  const inf = S.cfInfo || {};
+  showModal(`<h3>🏍 CFMOTO Ride</h3>
+    <p class="muted" style="text-transform:none">${S.cf ? 'Обновлено ' + new Date(S.cf.t).toLocaleString('ru-RU') : 'Данных ещё нет.'} ${inf.installed === false ? '· CFMOTO Ride не установлен' : ''}${inf.a11y === false ? '· нужна служба спецвозможностей 800MT-X Dash' : ''}</p>
+    <div class="list">${rows || '<p class="muted">Открой CFMOTO Ride с подключённым мотоциклом или нажми «Обновить сейчас».</p>'}</div>
+    <div class="field" style="display:flex;justify-content:space-between;align-items:center">Обновлять автоматически (на стоянке, раз в 30 мин) <input type="checkbox" id="cfAuto" ${S.set.cfAuto !== false ? 'checked' : ''} onchange="S.set.cfAuto=this.checked;save(true)"></div>
+    <div class="btns"><button class="btn-acc" onclick="closeModal();cfScan(true)">⟳ Обновить сейчас</button><button onclick="closeModal()">Закрыть</button></div>`);
+}
+setInterval(cfPoll, 20000); setTimeout(cfPoll, 4000);
+setTimeout(() => cfScan(false), 25000); setInterval(() => cfScan(false), 5 * 60000);
 // Тур по функциям за минуту: поверх симуляции поездки по очереди показывает всё приложение. Настоящие сообщения не отправляет.
 function featureTour() {
   if (!DEMO) startDemo();
@@ -4089,6 +4140,7 @@ function openMenu() {
       ${mItem('📅', 'Отчёт за день', 'openDay(today())')}
       ${mItem('▶', 'YouTube', 'openYT()')}
       ${mItem('🚀', 'Тур по функциям', 'featureTour()')}
+      ${MC ? mItem('🏍', 'CFMOTO', 'openCf()') : ''}
       ${mItem('↺', 'Сброс Trip A', 'askResetTrip()')}
     </div>
     <h4>Экран</h4><div class="mgrid">
