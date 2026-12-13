@@ -1340,6 +1340,14 @@ function gpsFilter(p) {
     }
   }
   GF.rej = 0; GF.cand = null;
+  // Стоим на месте: GPS «гуляет» на десятки метров (особенно в помещении). Пока скорость < 7 км/ч и точка рядом — держим позицию, путь не копим
+  if (L && sp != null && sp < 2 && t - L.t < 60000) {
+    const d = hav(L.lat, L.lon, c.latitude, c.longitude) * 1000;
+    if (d < Math.max(45, acc * 2.5, (L.acc || 0) * 2.5)) {
+      GF.last = Object.assign({}, L, { t, acc:Math.min(L.acc, acc) }); GF.ok = (GF.ok || 0) + 1;
+      return { coords:{ latitude:L.lat, longitude:L.lon, speed:0, accuracy:acc, altitude:c.altitude, altitudeAccuracy:c.altitudeAccuracy, heading:c.heading }, timestamp:t };
+    }
+  }
   let lat = c.latitude, lon = c.longitude;
   if (L && (sp == null || sp < 1.5) && t - L.t < 10000) {
     const d = hav(L.lat, L.lon, lat, lon) * 1000;
@@ -1404,7 +1412,7 @@ function applyFix(p) {
 
   // Запись прерывалась (приложение было свёрнуто или перезапущено): продолжаем ту же поездку и добавляем пропуск по прямой
   const lt = S.ride && track.length ? track[track.length - 1] : null;
-  if (lt && good && now - lt[3] > 30000) {
+  if (lt && good && now - lt[3] > 30000 && (speed || 0) > 3) {
     const gk = hav(lt[0], lt[1], lat, lon), gs = (now - lt[3]) / 1000;
     if (gk > 0.05 && gk / (gs / 3600) < 220) {
       S.odoKm += gk; S.tripA += gk;
@@ -1420,7 +1428,8 @@ function applyFix(p) {
   if (good) {
     if (lastPt) {
       const d = hav(lastPt.lat, lastPt.lon, lat, lon);
-      if (d > 0.005) {
+      const still = speed != null && speed >= 0 && speed < 1.5;   // стоим: дрожание GPS в пробег не идёт
+      if (d > 0.005 && !still) {
         if (d < 0.5) {
           S.odoKm += d; S.tripA += d; dKm = d;
           if (speedMs * 3.6 > (S.tripMax || 0) && speedMs * 3.6 < 300) S.tripMax = speedMs * 3.6;
