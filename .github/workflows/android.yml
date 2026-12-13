@@ -45,6 +45,12 @@ jobs:
           p='app/src/main/AndroidManifest.xml'; s=open(p).read()
           perm=('<uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />\n'
                 '    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />\n'
+                '    <uses-permission android:name="android.permission.WAKE_LOCK" />\n'
+                '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n'
+                '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />\n'
+                '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n'
+                '    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n'
+                '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n'
                 '    <queries><package android:name="com.whatsapp" /><package android:name="com.whatsapp.w4b" /></queries>\n    ')
           if 'ACCESS_BACKGROUND_LOCATION' not in s: s=s.replace('<application', perm+'<application', 1)
           svc=('    <service android:name=".SosA11y" android:label="800MT-X Dash: SOS" android:exported="true" '
@@ -52,12 +58,14 @@ jobs:
                '<action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>'
                '<meta-data android:name="android.accessibilityservice" android:resource="@xml/sos_a11y" /></service>\n')
           if '.SosA11y' not in s: s=s.replace('</application>', svc+'</application>', 1)
+          gsvc='    <service android:name=".GpsService" android:exported="false" android:foregroundServiceType="location" />\n'
+          if '.GpsService' not in s: s=s.replace('</application>', gsvc+'</application>', 1)
           share=('            <intent-filter><action android:name="android.intent.action.SEND" />'
                  '<category android:name="android.intent.category.DEFAULT" /><data android:mimeType="text/plain" /></intent-filter>\n        </activity>')
           if 'android.intent.action.SEND"' not in s: s=s.replace('</activity>', share, 1)
           open(p,'w').write(s)
           PY
-          grep -n "MediaListener\|SEND_SMS\|SosA11y\|action.SEND\|BACKGROUND_LOCATION\|BATTERY" app/src/main/AndroidManifest.xml
+          grep -n "GpsService\|FOREGROUND_SERVICE_LOCATION\|MediaListener\|SEND_SMS\|SosA11y\|action.SEND\|BACKGROUND_LOCATION\|BATTERY" app/src/main/AndroidManifest.xml
           ls $J app/src/main/res/xml
       - name: Icon, name, version
         working-directory: app/android

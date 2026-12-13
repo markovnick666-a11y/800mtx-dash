@@ -19,6 +19,17 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import android.media.AudioPlaybackConfiguration;
+import android.media.AudioAttributes;
+import android.os.Build;
+import com.getcapacitor.JSArray;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.List;
 
 // Мини-плеер: управление музыкой из любого приложения (Spotify, YouTube Music и т.д.).
@@ -75,7 +86,7 @@ public class MediaCtlPlugin extends Plugin {
     @PluginMethod
     public void state(PluginCall call) {
         JSObject r = new JSObject();
-        r.put("active", am().isMusicActive());
+        r.put("active", playingNow());
         MediaController c = top();
         r.put("access", access);
         if (c != null) {
@@ -102,5 +113,110 @@ public class MediaCtlPlugin extends Plugin {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         getContext().startActivity(i);
         call.resolve();
+    }
+
+    // Играет ли что-то сейчас: isMusicActive на части прошивок молчит для Apple Music, поэтому смотрим и активные аудиопотоки
+    private boolean playingNow() {
+        try { if (am().isMusicActive()) return true; } catch (Exception e) { }
+        if (Build.VERSION.SDK_INT >= 26) {
+            try {
+                for (AudioPlaybackConfiguration c : am().getActivePlaybackConfigurations()) {
+                    int u = c.getAudioAttributes().getUsage();
+                    if (u == AudioAttributes.USAGE_MEDIA || u == AudioAttributes.USAGE_GAME || u == AudioAttributes.USAGE_UNKNOWN) return true;
+                }
+            } catch (Exception e) { }
+        }
+        return false;
+    }
+
+    private List<MediaController> all() {
+        try {
+            MediaSessionManager m = (MediaSessionManager) getContext().getSystemService(Context.MEDIA_SESSION_SERVICE);
+            List<MediaController> l = m.getActiveSessions(new ComponentName(getContext(), MediaListener.class));
+            access = true; return l;
+        } catch (SecurityException e) { access = false; return null; } catch (Exception e) { return null; }
+    }
+
+    @PluginMethod
+    public void sessions(PluginCall call) {
+        JSObject r = new JSObject(); JSArray a = new JSArray();
+        List<MediaController> l = all();
+        if (l != null) for (MediaController c : l) {
+            JSObject o = new JSObject(); o.put("pkg", c.getPackageName());
+            PlaybackState s = c.getPlaybackState(); o.put("state", s == null ? -1 : s.getState());
+            MediaMetadata md = c.getMetadata(); if (md != null) o.put("title", md.getString(MediaMetadata.METADATA_KEY_TITLE));
+            a.put(o);
+        }
+        r.put("access", access); r.put("active", playingNow()); r.put("list", a);
+        call.resolve(r);
+    }
+
+    private MediaController ytc() {
+        List<MediaController> l = all(); if (l == null) return null;
+        for (MediaController c : l) if ("com.google.android.youtube".equals(c.getPackageName()) || "app.revanced.android.youtube".equals(c.getPackageName())) return c;
+        return null;
+    }
+
+    // Что сейчас в приложении YouTube: название, канал, длительность и секунда воспроизведения
+    @PluginMethod
+    public void yt(PluginCall call) {
+        JSObject r = new JSObject();
+        MediaController c = ytc();
+        r.put("access", access);
+        if (c == null) { r.put("found", false); call.resolve(r); return; }
+        r.put("found", true);
+        MediaMetadata md = c.getMetadata();
+        if (md != null) {
+            r.put("title", md.getString(MediaMetadata.METADATA_KEY_TITLE));
+            r.put("artist", md.getString(MediaMetadata.METADATA_KEY_ARTIST));
+            r.put("dur", md.getLong(MediaMetadata.METADATA_KEY_DURATION));
+            r.put("mid", md.getString(MediaMetadata.METADATA_KEY_MEDIA_ID));
+        }
+        PlaybackState s = c.getPlaybackState();
+        if (s != null) {
+            long pos = s.getPosition();
+            boolean pl = s.getState() == PlaybackState.STATE_PLAYING;
+            if (pl && s.getLastPositionUpdateTime() > 0) pos += (long) ((SystemClock.elapsedRealtime() - s.getLastPositionUpdateTime()) * s.getPlaybackSpeed());
+            r.put("pos", pos); r.put("playing", pl); r.put("state", s.getState());
+        }
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void ytPause(PluginCall call) {
+        MediaController c = ytc(); if (c != null) try { c.getTransportControls().pause(); } catch (Exception e) { }
+        call.resolve();
+    }
+
+    // Поиск видео по названию: первые результаты со страницы поиска YouTube (id, название, длительность)
+    @PluginMethod
+    public void ytFind(PluginCall call) {
+        final String q = call.getString("q", "");
+        new Thread(() -> {
+            try {
+                HttpURLConnection h = (HttpURLConnection) new URL("https://www.youtube.com/results?hl=en&search_query=" + URLEncoder.encode(q, "UTF-8")).openConnection();
+                h.setConnectTimeout(8000); h.setReadTimeout(10000);
+                h.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Mobile Safari/537.36");
+                h.setRequestProperty("Accept-Language", "en");
+                StringBuilder sb = new StringBuilder();
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(h.getInputStream(), "UTF-8"))) { String line; while ((line = br.readLine()) != null && sb.length() < 3000000) sb.append(line); }
+                String html = sb.toString();
+                JSArray a = new JSArray();
+                Matcher m = Pattern.compile("\\x22videoRenderer\\x22:\\{\\x22videoId\\x22:\\x22([\\w-]{11})\\x22").matcher(html);
+                int n = 0;
+                while (m.find() && n < 6) {
+                    String chunk = html.substring(m.end(), Math.min(html.length(), m.end() + 6000));
+                    JSObject o = new JSObject(); o.put("id", m.group(1));
+                    Matcher t = Pattern.compile("\\x22title\\x22:\\{\\x22runs\\x22:\\[\\{\\x22text\\x22:\\x22((?:[^\\x22\\\\]|\\\\.)*)\\x22").matcher(chunk);
+                    if (t.find()) o.put("title", t.group(1));
+                    Matcher d = Pattern.compile("\\x22lengthText\\x22:.{0,300}?\\x22simpleText\\x22:\\x22([\\d:]+)\\x22").matcher(chunk);
+                    if (d.find()) o.put("len", d.group(1));
+                    Matcher ch = Pattern.compile("\\x22ownerText\\x22:\\{\\x22runs\\x22:\\[\\{\\x22text\\x22:\\x22((?:[^\\x22\\\\]|\\\\.)*)\\x22").matcher(chunk);
+                    if (ch.find()) o.put("ch", ch.group(1));
+                    a.put(o); n++;
+                }
+                JSObject r = new JSObject(); r.put("items", a); call.resolve(r);
+            } catch (Exception e) { call.reject("search_failed"); }
+        }).start();
     }
 }

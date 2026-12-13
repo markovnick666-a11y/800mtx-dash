@@ -116,6 +116,8 @@
   .hold::after { content:''; position:absolute; left:0; top:0; bottom:0; width:calc(var(--p,0) * 100%); background:rgba(0,229,204,.28); pointer-events:none; }
   .hold small { display:block; font-size:10px; color:var(--muted); font-weight:600; margin-top:2px; }
   #clock { font-size:17px; min-width:52px; }
+  .verTag { font-size:10px; color:var(--muted); letter-spacing:.02em; white-space:nowrap; }
+  .chip.permWarn { color:#fff; background:var(--danger); border-color:var(--danger); }
   .chip { padding:4px 9px; border-radius:10px; background:var(--panel); border:1px solid var(--border); font-size:12px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; flex-shrink:1; }
   .chip.warn { color:var(--onAcc); background:var(--warn); border-color:var(--warn); }
   .chip.bad { color:var(--onDanger); background:var(--danger); border-color:var(--danger); }
@@ -538,14 +540,14 @@
   .meMk .dotc { position:absolute; left:50%; top:50%; width:20px; height:20px; margin:-10px 0 0 -10px; border-radius:50%; background:#00e5cc; border:3px solid #fff; box-shadow:0 0 0 2px rgba(0,26,23,.45); }
   .meMk.mv .dotc { display:none; }
   /* Мини-плеер музыки внизу блока Trip A: занимает место нижней строки, высота блока и карта не меняются */
-  #musBar { position:absolute; left:6px; right:6px; bottom:6px; z-index:4; height:40px; display:flex; align-items:center; gap:4px; padding:0 8px 0 4px; border-radius:10px; background:var(--sheet); border:1px solid var(--border); }
+  #musBar { position:absolute; left:6px; right:6px; bottom:6px; z-index:6; height:40px; display:flex; align-items:center; gap:4px; padding:0 8px 0 4px; border-radius:10px; background:var(--sheet); border:1px solid var(--border); }
   #musBar button { flex:none; width:36px; height:32px; min-height:0; padding:0; border:none; background:transparent; color:var(--text); font-size:16px; }
   #musBar .mt { flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.15; text-transform:none; overflow:hidden; }
   #musBar .mt b { font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--strong); }
   #musBar .mt span { font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .ride.mus .row2 { visibility:hidden; }
   /* YouTube на месте блока Trip A */
-  .musopen { position:absolute; right:42px; top:6px; z-index:3; width:30px; height:26px; min-height:0; padding:0; border-radius:8px; font-size:13px; background:var(--sheet); border:1px solid var(--border); }
+  .musopen { position:absolute; right:42px; top:6px; z-index:6; width:30px; height:26px; min-height:0; padding:0; border-radius:8px; font-size:13px; background:var(--sheet); border:1px solid var(--border); }
   .musopen.on { border-color:var(--accent); }
   .ytopen { position:absolute; right:6px; top:6px; z-index:3; width:30px; height:26px; min-height:0; padding:0; border-radius:8px; font-size:12px; color:#fff; background:#d61f1f; border:none; opacity:.85; }
   #ytPanel { position:absolute; inset:0; z-index:5; background:var(--panel); display:flex; flex-direction:column; border-radius:inherit; overflow:hidden; }
@@ -588,6 +590,8 @@
 <div class="top">
   <div id="clock">00:00</div>
   <div id="batt" style="display:none"></div>
+  <div class="verTag" id="verTag" onclick="openDiag()"></div>
+  <div class="chip permWarn" id="permChip" style="display:none" onclick="openPerms()">⚠ Доступы</div>
   <div class="chip" id="demoChip" style="display:none">DEMO</div>
   <div class="chip fuel" id="fuelChip" onclick="openFuel()">⛽ —</div>
   <div class="chip sunwarn" id="sunChip" style="display:none"></div>
@@ -739,7 +743,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v32' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v33' + (NATIVE ? ' · Android' : '');
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
@@ -807,7 +811,7 @@ function ytAsk() {
   showModal(`<h3>▶ YouTube</h3><p>${NATIVE ? 'Проще всего: в приложении YouTube нажми «Поделиться» → <b>800MT-X Dash</b>, видео сразу откроется здесь. Или скопируй ссылку — подхвачу сам, когда вернёшься.' : 'Вставь ссылку на видео или плейлист. В приложении YouTube: Поделиться → Копировать ссылку.'}</p>
     <div class="field"><input type="text" id="ytUrl" placeholder="https://youtu.be/…" style="width:100%"></div>
     ${recent.length ? '<p class="muted" style="margin-top:6px">Недавние</p><div class="list">' + recent.map((r, i) => `<div class="logitem" onclick="ytPlay(S.yt.recent[${i}]);closeModal()" style="cursor:pointer">▶ ${esc(r.t || r.id || r.list)}</div>`).join('') + '</div>' : ''}
-    <div class="btns"><button class="btn-acc" onclick="ytFromInput()">Смотреть</button><button onclick="closeModal()">Отмена</button></div>`);
+    <div class="btns"><button class="btn-acc" onclick="ytFromInput()">Смотреть</button>${NATIVE ? '<button onclick="ytResume(false)">⏯ Продолжить из YouTube</button>' : ''}<button onclick="closeModal()">Отмена</button></div>`);
   setTimeout(() => { const i = $('ytUrl'); if (i) { i.focus(); if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(t => { if (ytParse(t) && !i.value) i.value = t; }).catch(() => {}); } }, 100);
 }
 function ytFromInput() { const v = ytParse($('ytUrl').value); if (!v) { toast('Это не ссылка YouTube'); return; } closeModal(); ytPlay(v); }
@@ -815,7 +819,7 @@ function ytPlay(v) {
   S.yt = S.yt || { recent:[] }; S.yt.open = true; S.yt.cur = { id:v.id || null, list:v.list || null, t:v.t || '' };
   S.yt.recent = [S.yt.cur].concat((S.yt.recent || []).filter(r => r.id !== v.id || r.list !== v.list)).slice(0, 12);
   save(true); ytPaused = false;
-  const q = 'playsinline=1&enablejsapi=1&rel=0&modestbranding=1&autoplay=1&origin=' + encodeURIComponent(location.origin) + (v.list ? '&list=' + v.list : '');
+  const q = 'playsinline=1&enablejsapi=1&rel=0&modestbranding=1&autoplay=1&origin=' + encodeURIComponent(location.origin) + (v.list ? '&list=' + v.list : '') + (v.s > 0 ? '&start=' + Math.floor(v.s) : '');
   const src = 'https://www.youtube.com/embed/' + (v.id || 'videoseries') + '?' + q;
   $('ytFrame').innerHTML = `<iframe id="ytIf" src="${src}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
   renderYT();
@@ -829,18 +833,78 @@ async function bgRender() {
   const ok = i.always && i.battery;
   el.innerHTML = ok ? '<b style="color:var(--accent)">настроено ✅</b> <button onclick="bgHelp()">Подробнее</button>' : '<button onclick="bgHelp()">Настроить</button>';
 }
+function bgBrandTip(maker) {
+  const m = (maker || '').toLowerCase();
+  if (/samsung/.test(m)) return 'Samsung: Настройки → Приложения → 800MT-X Dash → Батарея → «Без ограничений». И в Батарея → Ограничения фоновой работы убери приложение из «спящих».';
+  if (/xiaomi|redmi|poco/.test(m)) return 'Xiaomi: Настройки → Приложения → 800MT-X Dash → «Автозапуск» включить, «Контроль активности» → «Нет ограничений». В недавних закрепи приложение замочком.';
+  if (/huawei|honor/.test(m)) return 'Huawei/Honor: Настройки → Батарея → Запуск приложений → 800MT-X Dash → вручную, включи все три переключателя. Закрепи в недавних.';
+  if (/oppo|realme|oneplus/.test(m)) return 'Oppo/realme/OnePlus: Настройки → Приложения → 800MT-X Dash → Использование батареи → «Разрешить фоновую активность» и «Автозапуск». Закрепи в недавних замочком.';
+  if (/vivo|iqoo/.test(m)) return 'vivo: Настройки → Батарея → Фоновое энергопотребление → 800MT-X Dash → разрешить. И «Автозапуск» в настройках приложения.';
+  return 'Если телефон или планшет всё равно выгружает приложение: Настройки → Приложения → 800MT-X Dash → Батарея → «Без ограничений», и выключи режим энергосбережения во время езды.';
+}
 async function bgHelp() {
   const i = await bgInfo() || {};
-  const oppo = /oppo|oneplus|realme/i.test(i.maker || '');
   const row = (ok, txt, btn) => `<div class="field">${ok ? '✅' : '⚠️'} ${txt} ${ok ? '' : btn}</div>`;
-  showModal(`<h3>📍 GPS в фоне</h3><p>Чтобы трек и позиция не терялись, когда приложение свёрнуто или экран погас:</p>
+  showModal(`<h3>📍 GPS в фоне</h3><p>Служба GPS работает на любом Android: пишет трек и держит позицию, когда приложение свёрнуто или экран погас (в шторке висит «GPS работает»). Чтобы система её не останавливала:</p>
     ${row(i.always, 'Геопозиция «Разрешить всегда»', '<button onclick="SYS.appSettings()">Открыть</button>')}
     ${row(i.battery, 'Без ограничений батареи', '<button onclick="SYS.askBattery()">Разрешить</button>')}
-    <p class="muted">${i.always ? '' : 'Для «всегда»: Разрешения → Местоположение → «Разрешить всегда». '}${oppo ? 'На Oppo ещё: Настройки → Приложения → 800MT-X Dash → Использование батареи → включи «Разрешить фоновую активность» и «Автозапуск». И закрепи приложение в недавних (замочек), чтобы система его не выгружала.' : 'Если телефон всё равно выгружает приложение, разреши ему фоновую активность в настройках батареи.'}</p>
-    <div class="btns"><button onclick="closeModal()">Готово</button></div>`);
+    <p class="muted">${i.always ? '' : 'Для «всегда»: Разрешения → Местоположение → «Разрешить всегда». '}${bgBrandTip(i.maker)}</p>
+    <div class="btns"><button onclick="closeModal();openDiag()">🩺 Диагностика</button><button onclick="closeModal()">Готово</button></div>`);
   S.set.bgAsked = true; save(true);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) bgRender(); });
+let diagTxt = '';
+async function openDiag() {
+  const g = GPSN ? await GPSN.state().catch(() => null) : null;
+  const ms = MC && MC.sessions ? await MC.sessions().catch(() => null) : null;
+  const yn = v => v ? 'да' : 'нет', ago = ms => ms < 0 ? 'ещё не было' : ms < 60000 ? Math.round(ms / 1000) + ' с назад' : Math.round(ms / 60000) + ' мин назад';
+  const L = [`800MT-X Dash ${APP_VER} · ${new Date().toLocaleString('ru-RU')}`];
+  if (g) L.push(`Устройство: ${g.device}`, `Служба GPS работает: ${yn(g.running)} (${Math.round(g.up / 60000)} мин)`, `GPS включён: ${yn(g.gpsOn)} · по сети: ${yn(g.netOn)}`,
+    `Спутники: видно ${g.sats}, в расчёте ${g.used}${g.cn0 ? ', сигнал ' + g.cn0 + ' дБ' : ''}`, `Последняя точка со спутников: ${ago(g.gpsAge)} · по сети: ${ago(g.netAge)}`,
+    `Геопозиция «всегда»: ${yn(g.always)} · батарея без ограничений: ${yn(g.battery)} · энергосбережение: ${yn(g.saver)}`);
+  else L.push('Своя служба GPS не запущена' + (BG ? ' (работает запасная)' : ''));
+  L.push(`Точек принято: ${GF.ok || 0}, отброшено: ${GF.drop}` + (cur ? `, сейчас ±${Math.round(cur.acc)} м, ${Math.round((Date.now() - lastFixT) / 1000)} с назад` : ''));
+  if (ms) L.push(`Музыка: доступ к уведомлениям ${yn(ms.access)}, звук играет ${yn(ms.active)}`, ...(ms.list || []).map(x => `  · ${x.pkg} состояние ${x.state}${x.title ? ' «' + x.title + '»' : ''}`));
+  const log = ((g && g.log) || []).map(x => 'служба ' + x).concat(GLOG.map(x => 'экран ' + x)).sort((a, b) => a.slice(a.indexOf(' ') + 1, a.indexOf(' ') + 9) < b.slice(b.indexOf(' ') + 1, b.indexOf(' ') + 9) ? -1 : 1).slice(-80);
+  diagTxt = L.join('\n') + '\n\nЖурнал:\n' + log.join('\n');
+  showModal(`<h3>🩺 Диагностика</h3><pre style="white-space:pre-wrap;font-size:11px;line-height:1.35;max-height:55vh;overflow:auto;background:var(--input);padding:8px;border-radius:8px;text-transform:none">${esc(diagTxt)}</pre>
+    <div class="btns"><button class="btn-acc" onclick="diagShare()">📤 Отправить</button><button onclick="navigator.clipboard&&navigator.clipboard.writeText(diagTxt).then(()=>toast('Скопировано'))">Скопировать</button>${GPSN ? '<button onclick="bgHelp()">Настроить фон</button>' : ''}</div>`);
+}
+function diagShare() {
+  const SH = NATIVE ? nativePlugin('Share') : null;
+  if (SH) SH.share({ title:'Диагностика 800MT-X Dash', text:diagTxt }).catch(() => {});
+  else if (navigator.share) navigator.share({ text:diagTxt }).catch(() => {});
+  else navigator.clipboard && navigator.clipboard.writeText(diagTxt).then(() => toast('Скопировано'));
+}
+// Чего не хватает приложению: показываем само, с кнопками в нужные настройки
+async function permState() {
+  const r = { loc:true, always:true, battery:true, notif:true };
+  const i = await bgInfo(); if (i) { r.loc = i.fine; r.always = i.always; r.battery = i.battery; r.maker = i.maker; }
+  if (MC && MC.sessions) { const m = await MC.sessions().catch(() => null); if (m) r.notif = !!m.access; }
+  return r;
+}
+async function permRender(autoOpen) {
+  if (!NATIVE) return;
+  const r = await permState(), miss = !r.loc || !r.always || !r.battery || !r.notif;
+  $('permChip').style.display = miss ? '' : 'none';
+  if (miss && autoOpen && !permShown && $('modal').style.display !== 'flex') { permShown = true; openPerms(r); }
+}
+let permShown = false;
+async function openPerms(r) {
+  r = r && r.maker !== undefined ? r : await permState();
+  const row = (ok, t, why, btn) => `<div class="field" style="align-items:flex-start"><span>${ok ? '✅' : '⚠️'} <b>${t}</b><br><small class="muted">${why}</small></span>${ok ? '' : btn}</div>`;
+  showModal(`<h3>⚠ Приложению не хватает доступов</h3>
+    ${row(r.loc && r.always, 'Геопозиция «Разрешить всегда»', 'чтобы GPS не терялся в фоне и при погасшем экране', '<button onclick="appSettings()">Открыть</button>')}
+    ${row(r.battery, 'Батарея без ограничений', 'чтобы система не останавливала GPS', '<button onclick="SYS.askBattery()">Разрешить</button>')}
+    ${row(r.notif, 'Доступ к уведомлениям', 'чтобы видеть Apple Music и другую музыку, и продолжать видео из YouTube', '<button onclick="MC.openAccess()">Открыть</button>')}
+    <p class="muted">Включи «800MT-X Dash» в списке. Если переключатель серый: Настройки → Приложения → 800MT-X Dash → ⋮ → «Разрешить ограниченные настройки». ${bgBrandTip(r.maker)}</p>
+    <div class="btns"><button onclick="closeModal()">Позже</button></div>`);
+}
+setTimeout(() => { const v = $('verTag'); if (v) v.textContent = 'v' + (APP_VER.match(/v(\d+)/) || ['', '?'])[1]; }, 0);
+if (NATIVE) {
+  setTimeout(() => permRender(true), 3500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => permRender(false), 600); });
+}
 const SHIN = NATIVE ? nativePlugin('ShareIn') : null;
 let shLast = '', shLastT = 0;
 function ytFromText(t, src) {
@@ -866,6 +930,50 @@ if (SHIN) {
   setTimeout(() => { SHIN.take().then(r => onShared(r && r.text)).catch(() => {}); ytClipCheck(); }, 1500);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => { SHIN.take().then(r => onShared(r && r.text)).catch(() => {}); ytClipCheck(); }, 700); });
 }
+// Продолжить то, что уже играет в приложении YouTube: название и секунду берём из его плеера, видео ищем по названию
+let ytResBusy = false;
+function ytUnesc(x) { try { return JSON.parse('"' + (x || '') + '"'); } catch(e) { return x || ''; } }
+function ytNorm(x) { return (x || '').toLowerCase().replace(/&amp;/g, '&').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
+function ytPick(items, y) {
+  const T = ytNorm(y.title), durS = y.dur > 0 ? Math.round(y.dur / 1000) : 0; let best = null, bs = 0;
+  for (const it of items) {
+    let sc = 0; const t = ytNorm(ytUnesc(it.title));
+    if (t && t === T) sc += 3; else if (t && T && (t.includes(T) || T.includes(t))) sc += 2;
+    if (durS && it.len) { const d = it.len.split(':').reduce((a, x) => a * 60 + (+x), 0); if (Math.abs(d - durS) <= 2) sc += 2; else if (Math.abs(d - durS) > 10) sc -= 2; }
+    if (y.artist && ytNorm(ytUnesc(it.ch)) === ytNorm(y.artist)) sc += 1;
+    if (sc > bs) { bs = sc; best = it; }
+  }
+  return bs >= 3 ? best.id : null;
+}
+async function ytResume(auto) {
+  if (!MC || !MC.yt || ytResBusy) return false; ytResBusy = true;
+  try {
+    const y = await MC.yt().catch(() => null);
+    if (!y || !y.found) {
+      if (y && y.access === false) { if (!auto) musInfo(); else if (!S.set.ytAccHint) { S.set.ytAccHint = true; save(true); toast('Чтобы продолжать видео из YouTube, дай доступ к уведомлениям: ⚙ → кнопка 🎵', 5000); } }
+      else if (!auto) toast('В YouTube сейчас ничего не играет', 2500);
+      return false;
+    }
+    if (auto && !y.playing) return false;
+    const key = (y.title || '') + '|' + (y.artist || '');
+    S.yt = S.yt || { recent:[] };
+    if (auto && S.yt.resKey === key) return false;
+    let id = /^[\w-]{11}$/.test(y.mid || '') ? y.mid : null;
+    if (!id && y.title) { const r = await MC.ytFind({ q:(y.title + ' ' + (y.artist || '')).trim() }).catch(() => null); id = r ? ytPick(r.items || [], y) : null; }
+    S.yt.resKey = key; save(true);
+    if (!id) { if (!auto || y.playing) toast('Не нашёл это видео точно. В YouTube нажми «Поделиться» → 800MT-X Dash', 5000); return false; }
+    const sec = Math.max(0, Math.floor((y.pos || 0) / 1000) - 1);
+    MC.ytPause().catch(() => {});
+    if ($('modal').style.display === 'flex') closeModal();
+    ytPlay({ id, t:y.title || '', s:sec });
+    toast(`▶ Продолжаю «${y.title}» с ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`, 3000);
+    return true;
+  } finally { ytResBusy = false; }
+}
+if (NATIVE) {
+  setTimeout(() => ytResume(true), 2500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => ytResume(true), 900); });
+}
 function ytCmd(f) { const i = $('ytIf'); if (i && i.contentWindow) i.contentWindow.postMessage(JSON.stringify({ event:'command', func:f, args:'' }), '*'); }
 function ytToggle() { ytPaused = !ytPaused; ytCmd(ytPaused ? 'pauseVideo' : 'playVideo'); $('ytPP').textContent = ytPaused ? '▶ Звук' : '⏸ Пауза'; }
 function renderYT() {
@@ -885,6 +993,7 @@ function renderYT() {
 // в движении (быстрее 10 км/ч 3 с) видео прячем, на стоянке (медленнее 3 км/ч 5 с) показываем снова
 function ytMotion() {
   if (!S.yt || !S.yt.open) return;
+  if (S.set.ytMove !== false) { if (ytMv) { ytMv = false; renderYT(); } return; }   // видео показываем и в движении (по умолчанию)
   const v = speedMs * 3.6, now = Date.now();
   if (v > 10) { ytSlowT = 0; if (!ytFastT) ytFastT = now; if (!ytMv && now - ytFastT > 3000) { ytMv = true; renderYT(); } }
   else if (v < 3) { ytFastT = 0; if (!ytSlowT) ytSlowT = now; if (ytMv && now - ytSlowT > 5000) { ytMv = false; renderYT(); } }
@@ -902,8 +1011,8 @@ function musPoll() {
 }
 function renderMus() {
   const bar = $('musBar'), ride = document.querySelector('.panel.ride'); if (!bar) return;
-  const st = musSt || {}, show = !!MC && S.set.music !== false && !(S.yt && S.yt.open) && !tileOn('mus') && (S.set.musPin || (musSeenT && Date.now() - musSeenT < 600000));   // играет или играло последние 10 мин, либо закреплён кнопкой 🎵
-  const mo = $('musOpen'); if (mo) { mo.style.display = MC && S.set.music !== false && !(S.yt && S.yt.open) ? '' : 'none'; mo.classList.toggle('on', !!show); }
+  const st = musSt || {}, show = !!MC && S.set.music !== false && !(S.yt && S.yt.open && S.yt.cur) && !tileOn('mus') && (S.set.musPin || (musSeenT && Date.now() - musSeenT < 600000));   // играет или играло последние 10 мин, либо закреплён кнопкой 🎵
+  const mo = $('musOpen'); if (mo) { mo.style.display = MC && S.set.music !== false && !(S.yt && S.yt.open && S.yt.cur) ? '' : 'none'; mo.classList.toggle('on', !!show); }
   bar.style.display = show ? 'flex' : 'none'; if (ride) ride.classList.toggle('mus', !!show);
   if (!show) return;
   $('musPP').textContent = (st.playing || st.active) ? '⏸' : '▶';
@@ -956,7 +1065,49 @@ let cur = null, lastPt = null, lastFixT = 0, speedMs = 0, prevSpeed = null, prev
 let watchId = null, BG = null;
 function nativePlugin(n) { try { return window.Capacitor.registerPlugin(n); } catch(e) { return null; } }
 // В приложении для Android: GPS через фоновую службу, трек пишется и в свёрнутом виде, и при погашенном экране
+function gpsNoAccess() {
+  showModal(`<h3>Нужен доступ к геопозиции</h3><p>Без него приложение не видит скорость и не пишет трек. В настройках приложения открой «Разрешения» → «Местоположение» → «Разрешить всегда» и включи «Точное местоположение».</p><div class="btns"><button class="btn-acc" onclick="appSettings()">Открыть настройки</button></div>`);
+}
+function appSettings() { if (typeof SYS !== 'undefined' && SYS) SYS.appSettings().catch(() => {}); else if (BG) BG.openSettings(); }
+// Своя служба GPS в Android: берёт точки прямо со спутников, держит процессор, копит точки, пока экран приложения спит
+let GPSN = null, gSeq = 0, gCatching = false;
+const GLOG = [];
+function glog(m) { const t = new Date().toTimeString().slice(0,8); GLOG.push(t + ' ' + m); if (GLOG.length > 300) GLOG.shift(); }
+function gpsIn(o, replay) {
+  if (!o || o.seq <= gSeq) return; gSeq = o.seq;
+  const p = { coords:{ latitude:o.lat, longitude:o.lon, speed:o.spd == null ? null : o.spd, accuracy:o.acc, altitude:o.alt == null ? null : o.alt, altitudeAccuracy:o.altAcc == null ? null : o.altAcc, heading:o.hdg == null ? null : o.hdg }, timestamp:o.t, src:o.src };
+  if (replay && Date.now() - o.t > 15000) p.replay = true;
+  onFix(p);
+}
+async function gpsCatchUp() {
+  if (!GPSN || gCatching) return; gCatching = true;
+  try {
+    const r = await GPSN.since({ seq:gSeq }); const f = (r && r.fixes) || [];
+    if (f.length > 3) glog(`Догнал ${f.length} точек, пока экран приложения спал`);
+    f.forEach(o => gpsIn(o, true));
+    if (f.length) { renderRide(); if (cur) updateMini(cur.lat, cur.lon, true); }
+  } catch(e) {}
+  gCatching = false;
+}
 async function startNativeGps() {
+  GPSN = nativePlugin('Gps');
+  if (GPSN) {
+    watchId = 'native';
+    try {
+      try { await GPSN.addListener('fix', o => { if (o.seq > gSeq + 1 && gSeq) gpsCatchUp().then(() => gpsIn(o, false)); else gpsIn(o, false); }); } catch(e) {}
+      const r = await GPSN.start(); gSeq = Math.max(0, ((r && r.seq) || 0) - 1);
+      glog('Служба GPS запущена');
+      setInterval(() => { if (!document.hidden && Date.now() - lastFixT > 4000) gpsCatchUp(); }, 5000);
+      document.addEventListener('visibilitychange', () => { try { GPSN.note({ text:document.hidden ? 'Приложение свёрнуто' : 'Приложение открыто' }); } catch(e) {} if (!document.hidden) gpsCatchUp(); });
+      return true;
+    } catch(e) {
+      if (e && (e.code === 'NOT_AUTHORIZED' || /доступ/i.test(e.message || ''))) { $('gpsDot').className = 'dot'; gpsTxt.innerText = 'НЕТ ДОСТУПА'; gpsNoAccess(); return true; }
+      GPSN = null; watchId = null; glog('Своя служба GPS недоступна, включаю запасную');
+    }
+  }
+  return startBgGps();
+}
+async function startBgGps() {
   BG = nativePlugin('BackgroundGeolocation'); if (!BG) return false;
   watchId = 'native';
   try { const LN = nativePlugin('LocalNotifications'); if (LN) await LN.requestPermissions(); } catch(e) {}
@@ -964,7 +1115,7 @@ async function startNativeGps() {
     await BG.addWatcher({ backgroundMessage:'Пишу трек поездки. Не закрывай, иначе запись остановится.', backgroundTitle:'800MT-X Dash', requestPermissions:true, stale:false, distanceFilter:0 }, (loc, err) => {
       if (err) {
         $('gpsDot').className = 'dot'; gpsTxt.innerText = err.code === 'NOT_AUTHORIZED' ? 'НЕТ ДОСТУПА' : 'ПОИСК…';
-        if (err.code === 'NOT_AUTHORIZED') showModal(`<h3>Нужен доступ к геопозиции</h3><p>Без него приложение не видит скорость и не пишет трек. В настройках приложения открой «Разрешения» → «Местоположение» → «Разрешить только во время использования» и включи «Точное местоположение». Трек будет писаться и в свёрнутом виде, пока в шторке висит уведомление «Пишу трек поездки».</p><div class="btns"><button class="btn-acc" onclick="BG.openSettings()">Открыть настройки</button></div>`);
+        if (err.code === 'NOT_AUTHORIZED') showModal(`<h3>Нужен доступ к геопозиции</h3><p>Без него приложение не видит скорость и не пишет трек. В настройках приложения открой «Разрешения» → «Местоположение» → «Разрешить только во время использования» и включи «Точное местоположение». Трек будет писаться и в свёрнутом виде, пока в шторке висит уведомление «Пишу трек поездки».</p><div class="btns"><button class="btn-acc" onclick="appSettings()">Открыть настройки</button></div>`);
         return;
       }
       if (!loc) return;
@@ -989,7 +1140,8 @@ const GF = { last:null, rej:0, cand:null, drop:0 };
 function gpsFilter(p) {
   const c = p.coords, acc = c.accuracy || 9999, t = p.timestamp || Date.now(), L = GF.last;
   const sp = c.speed == null || c.speed < 0 ? null : c.speed;
-  if (acc > 150 && L && t - L.t < 120000) { GF.drop++; return null; }      // была хорошая точка недавно, а эта по вышкам: не прыгаем
+  if (p.src === 'net' && L && L.src === 'gps' && t - L.t < 30000) { GF.drop++; return null; }
+  if (acc > 150 && L && t - L.t < 120000) { GF.drop++; glog(`Отброшена грубая точка ±${Math.round(acc)} м`); return null; }      // была хорошая точка недавно, а эта по вышкам: не прыгаем
   if (L) {
     const dt = Math.max(0.5, (t - L.t) / 1000), d = hav(L.lat, L.lon, c.latitude, c.longitude) * 1000, v = d / dt;
     const lim = Math.max(70, (sp || 0) * 1.6 + 25);                      // м/с, 70 м/с ≈ 250 км/ч
@@ -999,7 +1151,8 @@ function gpsFilter(p) {
       const K = GF.cand;
       GF.rej = K && hav(K.lat, K.lon, c.latitude, c.longitude) * 1000 < Math.max(60, acc * 2) + (t - K.t) / 1000 * 70 ? GF.rej + 1 : 1;
       GF.cand = { lat:c.latitude, lon:c.longitude, t };
-      if (GF.rej < 4) { GF.drop++; return null; }
+      if (GF.rej < 4) { GF.drop++; glog(`Отброшен скачок на ${Math.round(hav(L.lat, L.lon, c.latitude, c.longitude) * 1000)} м за ${Math.round((t - L.t) / 1000)} с`); return null; }
+      glog('Несколько точек подряд в новом месте: принял их');
     }
   }
   GF.rej = 0; GF.cand = null;
@@ -1008,7 +1161,8 @@ function gpsFilter(p) {
     const d = hav(L.lat, L.lon, lat, lon) * 1000;
     if (d < Math.max(15, acc * 1.5)) { const k = acc < 10 ? 0.5 : 0.25; lat = L.lat + (lat - L.lat) * k; lon = L.lon + (lon - L.lon) * k; }
   }
-  GF.last = { lat, lon, acc, t };
+  GF.last = { lat, lon, acc, t, src:p.src || 'gps' }; GF.ok = (GF.ok || 0) + 1;
+  if (GF.lostLogged) { glog(`Сигнал вернулся, ±${Math.round(acc)} м`); GF.lostLogged = false; }
   return { coords:{ latitude:lat, longitude:lon, speed:c.speed, accuracy:acc, altitude:c.altitude, altitudeAccuracy:c.altitudeAccuracy, heading:c.heading }, timestamp:t };
 }
 function onFix(p) {
@@ -1026,18 +1180,18 @@ function gpsLostCheck() {
   nb.style.display = lost ? '' : 'none';
   if (lost) {
     $('gpsDot').className = 'dot'; gpsTxt.innerText = 'НЕТ СИГНАЛА'; speedMs = 0;
+    if (!GF.lostLogged) { GF.lostLogged = true; glog('Нет точек 10 с'); }
     const m = Math.floor(age / 60000);
     nb.textContent = `Нет GPS · ${m ? m + ' мин' : Math.round(age / 1000) + ' с'} · показываю последнюю точку`;
   }
 }
 function applyFix(p) {
   const { latitude:lat, longitude:lon, speed, accuracy } = p.coords;
-  const now = Date.now();
+  const RP = !!p.replay, now = RP ? p.timestamp : Date.now();
   cur = { lat, lon, acc:accuracy, t:now };
-  tilesOnFix(p.coords, lat, lon);
+  if (!RP) tilesOnFix(p.coords, lat, lon);
   if (accuracy < 1500) S.lastPos = [+lat.toFixed(5), +lon.toFixed(5)];
-  updateMini(lat, lon, accuracy < 150 || !miniInit);
-  if (S.route && accuracy < 100) routeProgress(lat, lon);
+  if (!RP) { updateMini(lat, lon, accuracy < 150 || !miniInit); if (S.route && accuracy < 100) routeProgress(lat, lon); }
   const good = accuracy < 35;
   $('gpsDot').className = 'dot ' + (good ? 'ok' : 'weak');
   gpsTxt.innerText = `±${Math.round(accuracy)}M`;
@@ -1096,6 +1250,7 @@ function applyFix(p) {
   if (speedMs * 3.6 > 5) S.tripMoving = (S.tripMoving || 0) + dtFix;
   rideUpdate({ lat, lon, ele:p.coords.altitude, v:speedMs * 3.6, dKm, dt:dtFix, good, now });
   save();
+  if (RP) return;
   renderRide();
   maybeWeather();
 }
@@ -3101,6 +3256,7 @@ function openSettings() {
       </select></div>
     <div class="field">Заставка при запуске <input type="checkbox" id="cSplash" ${S.set.splash!==false?'checked':''}></div>
     <div class="field">Мотоцикл в блоке Trip <input type="checkbox" id="cMoto" ${S.set.moto!==false?'checked':''}></div>
+    <div class="field">Видео YouTube и в движении <input type="checkbox" id="cYtMove" ${S.set.ytMove !== false ? 'checked' : ''}></div>
     ${NATIVE ? `<div class="field">Мини-плеер музыки в Trip A <input type="checkbox" id="cMusic" ${S.set.music!==false?'checked':''}></div>` : ''}
     <div class="field">Дизайн
       <select id="cFx" ${sel}>
@@ -3124,6 +3280,7 @@ function openSettings() {
       <button onclick="closeModal();calibrate()">Калибровка наклона</button>
       <button onclick="resetMax()">Сброс MAX наклона</button>
       <button onclick="sos(true)">Тест SOS</button>
+      ${NATIVE ? '<button onclick="openDiag()">🩺 Диагностика</button>' : ''}
       <button onclick="openOffline()">🗺 Офлайн-карты</button>
       <button onclick="closeModal();startDemo()">▶ Симуляция 2 мин</button>
       <button onclick="closeModal()">Закрыть</button>
@@ -3140,6 +3297,7 @@ function saveSettings() {
   S.set.fx = g('cFx').value === '1';
   S.set.font = g('cFont').value; S.set.splash = g('cSplash').checked; S.set.moto = g('cMoto').checked; motoApplySetting(); applyFont();
   if (g('cMusic')) { S.set.music = g('cMusic').checked; renderMus(); }
+  S.set.ytMove = g('cYtMove').checked; ytMotion();
   const o = parseFloat(g('cOdo').value); if (o > 0) setOdo(o);
   S.set.theme = g('cTheme').value; renderSun();
   S.set.flip = g('cFlip').checked;
@@ -3670,7 +3828,8 @@ function openMenu() {
     </div>
     <h4>Ещё</h4><div class="mgrid">
       ${mItem('💾', 'Перенос данных', 'openTransfer()')}
-      ${NATIVE ? mItem('🔋', 'Настройки приложения', 'BG && BG.openSettings()') : ''}
+      ${NATIVE ? mItem('🔋', 'Настройки приложения', 'appSettings()') : ''}
+      ${NATIVE ? mItem('🩺', 'Диагностика', 'openDiag()') : ''}
       ${mItem('🔧', 'ТО', 'openService()')}
       ${mItem('🏆', 'Ачивки', 'openAch()')}
     </div>`);

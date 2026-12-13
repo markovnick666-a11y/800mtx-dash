@@ -12,6 +12,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SosPlugin.class);
         registerPlugin(SharePlugin.class);
         registerPlugin(SysPlugin.class);
+        registerPlugin(GpsPlugin.class);
+        GpsService.appGone = false;
         super.onCreate(savedInstanceState);
         SharePlugin.got(getIntent());
     }
@@ -21,5 +23,11 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         SharePlugin.got(intent);
+    }
+
+    @Override
+    public void onDestroy() {
+        if (isFinishing()) { GpsService.appGone = true; GpsService.note("Приложение закрыто"); }
+        super.onDestroy();
     }
 }
