@@ -545,7 +545,7 @@
   #musBar .mbtns button:active { background:var(--accBg); }
   .ride.mus:not(.musc) .row2, .ride.mus:not(.musc) .tripsub { visibility:hidden; }
   #musBar .mq { display:none; flex:none; width:40px; height:34px; min-height:0; padding:0; border-radius:9px; border:1px solid var(--border); background:var(--input); color:var(--text); font-size:17px; }
-  #musBar.compact { bottom:auto; top:6px; left:56px; right:6px; padding:4px 4px 4px 4px; gap:0; border-radius:12px; }
+  #musBar.compact { bottom:auto; top:6px; left:104px; right:6px; padding:4px 4px 4px 4px; gap:0; border-radius:12px; }
   #musBar.compact .mbtns { display:none; }
   #musBar.compact .mq { display:inline-flex; align-items:center; justify-content:center; }
   #musBar.compact #musArt { width:34px; height:34px; font-size:16px; }
@@ -553,13 +553,14 @@
   #app:not(.port) #musBar.compact .mrow { gap:3px; }
   #app:not(.port) #musBar.compact #musArt, #app:not(.port) #musBar.compact .mt, #app:not(.port) #musBar.compact .mx:not(.mmin) { display:none; }
   #app:not(.port) #musBar.compact .mq, #app:not(.port) #musBar.compact .mmin { width:32px; height:30px; font-size:15px; }
+  #app:not(.port) #musBar.compact .mq + .mq { display:none; }
   #musBar.compact .mt b { font-size:13px; } #musBar.compact .mt span { font-size:11px; }
   /* YouTube на месте блока Trip A */
-  .musopen { position:absolute; right:54px; top:6px; z-index:6; width:42px; height:34px; min-height:0; padding:0; border-radius:10px; font-size:17px; background:var(--sheet); border:1px solid var(--border); }
+  .musopen { position:absolute; left:56px; top:6px; z-index:6; width:42px; height:34px; min-height:0; padding:0; border-radius:10px; font-size:17px; background:var(--sheet); border:1px solid var(--border); }
   .musopen.on { border-color:var(--accent); }
   .ytopen { position:absolute; right:6px; top:6px; z-index:6; width:42px; height:34px; min-height:0; padding:0; border-radius:10px; font-size:16px; color:#fff; background:#d61f1f; border:none; opacity:.85; }
   .ride.yton .ytopen { display:none; }
-  .ride.yton .musopen { right:84px; top:3px; width:36px; height:30px; }   /* рядом с 🔗 ✕ в шапке видео */
+  .ride.yton .musopen { left:auto; right:84px; top:3px; width:36px; height:30px; }   /* рядом с 🔗 ✕ в шапке видео */
   #ytPanel { position:absolute; inset:0; z-index:5; background:var(--panel); display:flex; flex-direction:column; border-radius:inherit; overflow:hidden; }
   .ythead { display:flex; align-items:center; gap:6px; padding:5px 6px 5px 10px; font-size:12px; flex:none; }
   .ythead b { color:#ff3b30; letter-spacing:.5px; flex:none; }
@@ -862,7 +863,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v45' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v46' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -876,6 +877,7 @@ let S;
 try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); S.set = Object.assign({}, DEF.set, S.set || {}); S.stat = Object.assign({}, DEF.stat, S.stat || {}); S.ach = S.ach || {}; }
 catch(e) { S = JSON.parse(JSON.stringify(DEF)); }
 if (S.set.tank === 18.5) S.set.tank = 22.5;
+if (!S.set.musMini45) { S.set.musMini = true; S.set.musMini45 = true; }
 if (!S.set.motoOff45) { S.set.moto = false; S.set.motoOff45 = true; }   // мотоцикл в Trip A пока скрыт (мешал плееру); вернуть — ⚙ «Мотоцикл в блоке Trip»
 let saveT = null;
 var save = function(now) {
@@ -1202,6 +1204,14 @@ function renderMus() {
   const bar = $('musBar'), ride = document.querySelector('.panel.ride'); if (!bar) return;
   const st = musSt || {}, show = !!MC && !(S.yt && S.yt.open && S.yt.cur) && (S.set.musPin || (S.set.music !== false && !tileOn('mus') && musSeenT && Date.now() - musSeenT < 600000 && !musHidT));   // играет или играло последние 10 мин, либо закреплён кнопкой 🎵
   const mo = $('musOpen'); if (mo) { mo.style.display = MC ? '' : 'none'; mo.classList.toggle('on', !!show); }
+  const yb = document.querySelector('.ytopen');
+  if (mo && yb && yb.offsetWidth && mo.offsetParent && !(S.yt && S.yt.open && S.yt.cur)) {   // 🎵 рядом с ▶, свёрнутый плеер — сразу за ними
+    Object.assign(mo.style, { position:'absolute', left:'0px', top:'0px', right:'auto', transform:'none', margin:'0' });
+    const P = mo.offsetParent, k = P.getBoundingClientRect().width / (P.offsetWidth || 1), yr = yb.getBoundingClientRect(), mr = mo.getBoundingClientRect();
+    const x = (yr.left - mr.left) / k, y = (yr.top - mr.top) / k, w = yr.width / k, h = yr.height / k, L = x + w + 6;
+    Object.assign(mo.style, { left:L + 'px', top:y + 'px', width:w + 'px', height:h + 'px' });
+    if (S.set.musMini && bar.offsetParent === P) Object.assign(bar.style, { left:(L + w + 6) + 'px', top:y + 'px' }); else { bar.style.left = ''; bar.style.top = ''; }
+  }
   bar.style.display = show ? 'flex' : 'none'; if (ride) { ride.classList.toggle('mus', !!show); ride.classList.toggle('musc', !!S.set.musMini); }
   bar.classList.toggle('compact', !!S.set.musMini); $('musMin').textContent = S.set.musMini ? '▴' : '▾';
   if (!show) return;
@@ -1217,6 +1227,7 @@ function renderMus() {
 let musArtKey = '', musHidT = 0;
 function musToggle(on) {
   S.set.musPin = on === undefined ? !S.set.musPin : !!on; musHidT = S.set.musPin ? 0 : Date.now();
+  if (S.set.musPin && on === undefined) S.set.musMini = true;
   if (S.set.musPin && S.yt && S.yt.open && S.yt.cur) closeYT();   // музыка вместо видео
   save(true); renderMus(); musPollN = 1; musPoll();
 }
