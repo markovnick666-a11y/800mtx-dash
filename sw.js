@@ -1,16 +1,15 @@
 // Офлайн-режим. Свои файлы: сначала сеть, без сети — кэш.
 // Куски карты (OpenStreetMap) и библиотека карты: сначала кэш — меньше трафика и батареи, знакомые места видны без связи.
-const CACHE = 'dash-1797091867';
+const CACHE = 'dash-1797810000';   // меняется с каждой версией приложения
 const TILES = 'tiles-v1';
 const MAX_TILES = 1500;
 const FILES = ['./', './index.html', './intro2.mp4', './intro2.jpg', './moto.mp4', './bike_rear.webp', './bike_side.webp', './start_bg.webp', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png',
-  './fonts/oswald-latin-wght-normal.woff2', './fonts/oswald-latin-ext-wght-normal.woff2', './fonts/oswald-cyrillic-wght-normal.woff2',
-  './fonts/inter-latin-wght-normal.woff2', './fonts/inter-latin-ext-wght-normal.woff2', './fonts/inter-cyrillic-wght-normal.woff2', './fonts/plus-jakarta-sans-latin-wght-normal.woff2', './fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2',
+  './fonts/plus-jakarta-sans-latin-wght-normal.woff2', './fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2',
   './lib/maplibre-gl.js', './lib/maplibre-gl.css', './lib/pmtiles.js', './lib/basemaps.js',
   './assets/sprites/v4/dark.json', './assets/sprites/v4/dark.png', './assets/sprites/v4/dark@2x.json', './assets/sprites/v4/dark@2x.png',
   './assets/sprites/v4/light.json', './assets/sprites/v4/light.png', './assets/sprites/v4/light@2x.json', './assets/sprites/v4/light@2x.png',
   ...['Noto Sans Regular','Noto Sans Medium','Noto Sans Italic'].flatMap(f => ['0-255','256-511','768-1023','8192-8447'].map(r => `./assets/fonts/${encodeURIComponent(f)}/${r}.pbf`))];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache:'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('dash-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
@@ -37,7 +36,8 @@ self.addEventListener('fetch', e => {
   if (u.origin === location.origin && /\/(intro2|moto)\.mp4$/.test(u.pathname)) { e.respondWith(introVideo(e.request, './' + u.pathname.split('/').pop())); return; }
   if (u.origin !== location.origin) return;           // погода, поиск, маршруты — всегда из сети
   e.respondWith(
-    fetch(e.request).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; })
+    // no-cache: браузер всегда спрашивает сервер, есть ли новая версия, а не берёт старую копию из своего кэша
+    fetch(new Request(e.request.url, { cache:'no-cache', credentials:'same-origin' })).then(r => { if (!r.ok) return r; const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; })
       .catch(() => caches.match(e.request).then(r => r || caches.match('./index.html')))
   );
 });
