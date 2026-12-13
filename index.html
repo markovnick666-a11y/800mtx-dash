@@ -219,6 +219,19 @@
   #app.port.tmin .main > .col:nth-child(3) { height:34px; }
   #app.port .tmini { flex-direction:row; justify-content:space-around; padding:2px 6px; }
   #app.port .tmini div { flex-direction:row; gap:4px; align-items:baseline; }
+  /* Сетка нижних блоков: 0 / 2 / 4 / 6 / 8 */
+  #app.port .main > .col:nth-child(3) .tiles { grid-template-columns:repeat(var(--tcol,4),minmax(0,1fr)); grid-template-rows:repeat(var(--trow,1),minmax(0,1fr)); }
+  #app.port:not(.tmin) .main > .col:nth-child(3) { height:clamp(calc(90px * var(--trow,1) + 10px), calc(13% * var(--trow,1) + 2%), calc(126px * var(--trow,1) + 10px)); }
+  #app:not(.port) .tiles { grid-template-columns:repeat(var(--lcol,2),minmax(0,1fr)); grid-template-rows:repeat(var(--lrow,2),minmax(0,1fr)); }
+  #app.t0 .main > .col:nth-child(3), #app.t0 #mmTil { display:none; }
+  #app.t0:not(.port) .main { grid-template-columns:minmax(0,0.74fr) minmax(0,2.69fr); }
+  #tiles .tile .tmb { display:flex; gap:4px; }
+  #tiles .tile .tmb button { flex:1 1 0; min-width:0; min-height:0; height:clamp(20px,38cqh,40px); padding:0; font-size:clamp(12px,28cqh,20px); line-height:1; border-radius:8px; border-color:var(--tc); color:var(--strong); }
+  #tiles .tile #windA { display:inline-block; font-size:.8em; color:var(--tc); }
+  .tcnt { display:flex; gap:6px; } .tcnt button { flex:1 1 0; padding:10px 0; font-size:16px; font-weight:700; }
+  .tcnt button.sel, .tgrid button.sel { background:var(--accent); color:#001a17; border-color:var(--accent); }
+  .tgrid { display:flex; gap:8px; } .tgrid button { flex:1 1 0; display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 4px; font-size:12px; }
+  .tgrid svg { width:54px; height:30px; }
   /* Переключатель ON-ROAD / OFF-ROAD */
   #modeSw { display:flex; align-items:center; justify-content:center; gap:5px; padding:0 6px 0 4px; border-radius:12px; font-size:clamp(11px,calc(3.6 * var(--vh)),13px); font-weight:500; letter-spacing:.3px; color:var(--muted); white-space:nowrap; overflow:hidden; min-width:0; }
   #modeSw .trk { width:28px; height:16px; border-radius:8px; background:var(--track); position:relative; flex:none; transition:background .25s; }
@@ -601,7 +614,7 @@
   <!-- Сменные блоки: держи блок 1 с, чтобы выбрать, что в нём -->
   <div class="col">
     <div class="tmini" id="tmini" onclick="toggleTiles()" title="Развернуть блоки"></div>
-    <div class="tiles" id="tiles"><div class="tile hold"></div><div class="tile hold"></div><div class="tile hold"></div><div class="tile hold"></div></div>
+    <div class="tiles" id="tiles"></div>
   </div>
 </div>
 
@@ -626,6 +639,10 @@
   <div class="tc" data-t="spd"><div class="lbl">Скорость</div><div class="tv" id="spdV">0</div><div class="mini">по GPS</div></div>
   <div class="tc" data-t="ride"><div class="lbl">Поездка</div><div class="tv" id="rideV">—</div><div class="mini" id="rideS">начнётся, когда поедешь</div></div>
   <div class="tc" data-t="fuel"><div class="lbl">Запас хода</div><div class="tv" id="fuelV">—</div><div class="mini" id="fuelS">отметь заправку</div></div>
+  <div class="tc" data-t="wind"><div class="lbl">Ветер</div><div class="hrow"><span id="windA">⬆</span><div class="tv" id="windV">—</div></div><div class="mini" id="windS">нет прогноза</div></div>
+  <div class="tc" data-t="eta"><div class="lbl">Прибытие</div><div class="tv" id="etaV">—</div><div class="mini" id="etaS">нет маршрута</div></div>
+  <div class="tc" data-t="acc"><div class="lbl">Разгон 0–100</div><div class="tv" id="accV">—</div><div class="mini" id="accS">с места до 100 км/ч</div></div>
+  <div class="tc" data-t="mus"><div class="lbl">Музыка</div><div class="mini" id="tmusT">—</div><div class="tmb"><button data-c="prev" aria-label="Назад">⏮</button><button data-c="toggle" id="tmusPP" aria-label="Пауза">⏯</button><button data-c="next" aria-label="Дальше">⏭</button></div></div>
 </div>
 
 <div class="bottom">
@@ -687,7 +704,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v27' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v28' + (NATIVE ? ' · Android' : '');
 const DEF = {
   odoKm:0, odoOffset:0, tripA:0, tripB:0, dayKm:0, dayDate:'', movingSec:0,
   maxL:0, maxR:0, maxBrk:0, ride:null, rides:[], tripMax:0, tripMoving:0, packs:{}, packIndex:null, ach:{}, stat:{ maxV:0, maxLean:0, maxBrk:0, maxEle:0, night:0, early:0, nonstop:0 },
@@ -798,13 +815,13 @@ function ytMotion() {
 const MC = NATIVE ? nativePlugin('MediaCtl') : null;
 let musSt = null, musSeenT = 0, musPollN = 0;
 function musPoll() {
-  if (!MC || S.set.music === false) return;
+  if (!MC || (S.set.music === false && !tileOn('mus'))) return;
   if (++musPollN % 2) return;                                 // раз в 2 с
-  MC.state().then(st => { musSt = st; if (st.active || st.playing) musSeenT = Date.now(); renderMus(); }).catch(() => {});
+  MC.state().then(st => { musSt = st; if (st.active || st.playing) musSeenT = Date.now(); renderMus(); renderMusTile(); }).catch(() => {});
 }
 function renderMus() {
   const bar = $('musBar'), ride = document.querySelector('.panel.ride'); if (!bar) return;
-  const st = musSt || {}, show = !!MC && S.set.music !== false && !(S.yt && S.yt.open) && musSeenT && Date.now() - musSeenT < 90000;   // после паузы держим ещё 1,5 мин
+  const st = musSt || {}, show = !!MC && S.set.music !== false && !(S.yt && S.yt.open) && !tileOn('mus') && musSeenT && Date.now() - musSeenT < 90000;   // после паузы держим ещё 1,5 мин
   bar.style.display = show ? 'flex' : 'none'; if (ride) ride.classList.toggle('mus', !!show);
   if (!show) return;
   $('musPP').textContent = (st.playing || st.active) ? '⏸' : '▶';
@@ -2625,7 +2642,7 @@ async function refreshWeather(manual) {
   if (manual) toast('Обновляю погоду…', 1000);
   const { lat, lon } = cur;
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}`
-    + `&current=temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m&wind_speed_unit=kmh&minutely_15=precipitation&hourly=precipitation_probability`
+    + `&current=temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m,wind_direction_10m&wind_speed_unit=kmh&minutely_15=precipitation&hourly=precipitation_probability`
     + `&daily=sunrise,sunset&timezone=auto&forecast_days=2`;
   try {
     const r = await fetch(url); const d = await r.json();
@@ -3047,15 +3064,34 @@ function startDemo() {
 // Цвет закреплён за типом данных: высота всегда синяя, закат всегда оранжевый и т.д.
 const TILE_T = {
   lean:{ n:'Наклон', c:'#3fd6c4' }, rain:{ n:'Дождь', c:'#5ab4ff' }, sun:{ n:'Закат', c:'#ffa24d' }, alt:{ n:'Высота', c:'#8fa2ff' },
-  head:{ n:'Курс', c:'#c08cff' }, spd:{ n:'Скорость', c:'#d0d0d0' }, ride:{ n:'Поездка', c:'#7fdc8a' }, fuel:{ n:'Запас хода', c:'#ffd24d' }
+  head:{ n:'Курс', c:'#c08cff' }, spd:{ n:'Скорость', c:'#d0d0d0' }, ride:{ n:'Поездка', c:'#7fdc8a' }, fuel:{ n:'Запас хода', c:'#ffd24d' },
+  wind:{ n:'Ветер', c:'#9ad8ff' }, eta:{ n:'Прибытие', c:'#3fe0a0' }, acc:{ n:'Разгон 0–100', c:'#ff7a7a' }, mus:{ n:'Музыка', c:'#ff8fd0' }
 };
 const TILE_DEF = { on:['lean','rain','sun','alt'], off:['lean','rain','head','alt'] };
+const TILE_MORE = { on:['fuel','wind','eta','mus'], off:['fuel','wind','eta','mus'] };   // чем добиваем, если блоков больше 4
+// Сколько блоков (0, 2, 4, 6, 8) и какой сеткой их ставить на вертикальном экране
+const TILE_GRIDS = { 2:['2x1','1x2'], 4:['4x1','2x2'], 6:['3x2','2x3'], 8:['4x2','2x4'] };
+function tileN() { const n = S.set.tileN == null ? 4 : +S.set.tileN; return [0, 2, 4, 6, 8].includes(n) ? n : 4; }
+function tileGrid(n) { const g = (S.set.tileGrid || {})[n], l = TILE_GRIDS[n] || ['4x1']; return l.includes(g) ? g : l[0]; }
+let tilesBuilt = false;
+function buildTileSlots() {
+  const box = $('tiles'), park = $('park'), n = tileN(), app = $('app');
+  document.querySelectorAll('#tiles .tc').forEach(x => park.appendChild(x));
+  box.innerHTML = '';
+  for (let i = 0; i < n; i++) { const d = document.createElement('div'); d.className = 'tile hold'; box.appendChild(d); holdable(d, 800, () => pickTile(i), tg => tapTile(i, tg)); }
+  const [c, r] = n ? tileGrid(n).split('x').map(Number) : [1, 1], lc = n <= 2 ? 1 : 2;
+  app.style.setProperty('--tcol', c); app.style.setProperty('--trow', r);
+  app.style.setProperty('--lcol', lc); app.style.setProperty('--lrow', Math.max(1, Math.ceil(n / lc)));
+  app.classList.toggle('t0', !n); tilesBuilt = true;
+}
+function tileOn(t) { return !S.set.tilesMin && [...$('tiles').children].some(sl => sl.dataset.t === t); }
 function tilesOf(m) {
   if (!S.tiles) S.tiles = JSON.parse(JSON.stringify(TILE_DEF));
+  const n = tileN();
   let t = (S.tiles[m] || TILE_DEF[m]).filter(x => TILE_T[x]);
   t = t.filter((x, i) => t.indexOf(x) === i);
-  for (const x of TILE_DEF[m].concat(Object.keys(TILE_T))) if (t.length < 4 && !t.includes(x)) t.push(x);
-  return t.slice(0, 4);
+  for (const x of TILE_DEF[m].concat(TILE_MORE[m], Object.keys(TILE_T))) if (t.length < n && !t.includes(x)) t.push(x);
+  return t.slice(0, n);
 }
 function mixHex(a, b, f) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v * f + y[i] * (1 - f)).toString(16).padStart(2, '0')).join(''); }
 function placeTilesColors() {
@@ -3068,11 +3104,12 @@ function placeTilesColors() {
 }
 function placeTiles(keep) {
   const mode = S.mode === 'off' ? 'off' : 'on', park = $('park');
+  if (!tilesBuilt || $('tiles').children.length !== tileN()) buildTileSlots();
   let list = tilesOf(mode);
   if (keep) {   // смена режима: блоки, которые есть в обоих наборах, остаются на своих местах; меняются только остальные
     const was = [...$('tiles').children].map(x => x.dataset.t), want = list.slice(), out = was.map(t => want.includes(t) ? t : null);
-    const rest = want.filter(t => !out.includes(t)); for (let i = 0; i < 4; i++) if (!out[i]) out[i] = rest.shift();
-    if (out.every(Boolean)) { list = out; S.tiles[mode] = out.slice(); }
+    const rest = want.filter(t => !out.includes(t)); for (let i = 0; i < out.length; i++) if (!out[i]) out[i] = rest.shift();
+    if (out.every(Boolean)) { list = out; S.tiles[mode] = out.concat((S.tiles[mode] || []).filter(x => !out.includes(x))); }
   }
   document.querySelectorAll('#park > .tc, #tiles .tc').forEach(n => park.appendChild(n));
   list.forEach((t, i) => { const slot = $('tiles').children[i]; slot.dataset.t = t; slot.style.setProperty('--tc', TILE_T[t].c); slot.appendChild(document.querySelector(`#park > .tc[data-t="${t}"]`)); });
@@ -3093,18 +3130,62 @@ function pickTile(slot) {
   const mode = S.mode === 'off' ? 'off' : 'on', list = tilesOf(mode), curT = list[slot];
   showModal(`<h3>Блок ${slot + 1} · ${mode === 'off' ? 'OFF-ROAD' : 'ON-ROAD'}</h3><p>Что показывать в этом блоке? Если выбранное уже стоит в другом блоке, они поменяются местами.</p>
     <div class="tpick">${Object.keys(TILE_T).map(t => `<button style="--tc:${TILE_T[t].c}" class="${t === curT ? 'sel' : ''}" onclick="setTile(${slot},'${t}')">${TILE_T[t].n}</button>`).join('')}</div>
+    ${tileCfgHtml()}
     <div class="btns"><button onclick="resetTiles()">Как было</button><button onclick="closeModal()">Закрыть</button></div>`);
+}
+function gridPic(g) {
+  const [c, r] = g.split('x').map(Number), W = 54, H = 30, gap = 3, w = (W - gap * (c - 1)) / c, h = (H - gap * (r - 1)) / r;
+  let o = ''; for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) o += `<rect x="${(x * (w + gap)).toFixed(1)}" y="${(y * (h + gap)).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="currentColor" opacity=".75"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}">${o}</svg>`;
+}
+function tileCfgHtml() {
+  const n = tileN();
+  return `<h4 style="margin:14px 0 6px">Сколько блоков</h4><div class="tcnt">${[0, 2, 4, 6, 8].map(k => `<button class="${k === n ? 'sel' : ''}" onclick="setTileN(${k})">${k}</button>`).join('')}</div>
+    ${n ? `<h4 style="margin:12px 0 6px">Сетка на вертикальном экране</h4><div class="tgrid">${TILE_GRIDS[n].map(g => `<button class="${g === tileGrid(n) ? 'sel' : ''}" onclick="setTileGrid('${g}')">${gridPic(g)}<span>${g.split('x')[0]} в ряд</span></button>`).join('')}</div>` : '<p class="muted" style="margin-top:8px">Блоков нет: карта занимает всё место.</p>'}`;
+}
+function openTileCfg() {
+  showModal(`<h3>▦ Нижние блоки</h3><p>${tileN() ? 'Держи любой блок 1 с, чтобы выбрать, что в нём показывать.' : 'Выбери, сколько блоков показывать под картой.'}</p>${tileCfgHtml()}
+    <div class="btns"><button onclick="closeModal()">Готово</button></div>`);
+}
+function setTileN(k) {
+  S.set.tileN = k; if (k) S.set.tilesMin = false;
+  save(true); buildTileSlots(); placeTiles(); applyTiles(); openTileCfg();
+}
+function setTileGrid(g) {
+  const n = tileN(); S.set.tileGrid = Object.assign({}, S.set.tileGrid, { [n]:g });
+  save(true); buildTileSlots(); placeTiles(); applyTiles(); openTileCfg();
 }
 function setTile(slot, t) {
   const mode = S.mode === 'off' ? 'off' : 'on', list = tilesOf(mode), j = list.indexOf(t);
   if (j >= 0) list[j] = list[slot];
-  list[slot] = t; S.tiles[mode] = list; save(true); closeModal(); placeTiles();
+  list[slot] = t; S.tiles[mode] = list.concat((S.tiles[mode] || []).filter(x => !list.includes(x))); save(true); closeModal(); placeTiles();
 }
 function resetTiles() { const mode = S.mode === 'off' ? 'off' : 'on'; S.tiles[mode] = TILE_DEF[mode].slice(); save(true); closeModal(); placeTiles(); }
 let altM = null, altAcc = null, hdg = null, hdgPrev = null;
+// Разгон 0–100 по GPS: остановился → поехал → 100 км/ч. Точность около 0,3–0,5 с (GPS раз в секунду, время между точками считаем по прямой).
+let accArm = 0, accStart = 0, accPrev = null;
+function accOnFix(v) {
+  const now = Date.now();
+  if (v < 3) { accArm = now; accStart = 0; accPrev = { t:now, v }; return; }
+  if (accArm && accPrev) {
+    if (!accStart) accStart = accPrev.t + Math.max(0, 2 - accPrev.v) / Math.max(0.1, v - accPrev.v) * (now - accPrev.t);
+    if (now - accStart > 25000 || now - accPrev.t > 4000) accArm = 0;   // долго или пропал GPS — не считаем
+    else if (v >= 100) {
+      const tx = accPrev.v < 100 ? accPrev.t + (100 - accPrev.v) / (v - accPrev.v) * (now - accPrev.t) : now, sec = (tx - accStart) / 1000;
+      if (sec >= 2.5) {
+        S.acc = S.acc || {}; const rec = !S.acc.best || sec < S.acc.best;
+        S.acc.last = sec; if (rec) S.acc.best = sec; S.acc.at = now; save(true);
+        if (tileOn('acc')) toast(`🚀 0–100 за ${sec.toFixed(1)} с${rec ? ' · рекорд' : ''}`, 2500);
+      }
+      accArm = 0;
+    }
+  }
+  accPrev = { t:now, v };
+}
 function tilesOnFix(c, lat, lon) {
   if (c.altitude != null) { altM = c.altitude; altAcc = c.altitudeAccuracy; }
   const v = c.speed || 0;
+  accOnFix(v * 3.6);
   if (c.heading != null && !isNaN(c.heading) && v > 1.5) hdg = c.heading;
   else if (hdgPrev && v > 1.5) { const d = hav(hdgPrev[0], hdgPrev[1], lat, lon); if (d > 0.015) hdg = brgDeg(hdgPrev[0], hdgPrev[1], lat, lon); }
   if (!hdgPrev || hav(hdgPrev[0], hdgPrev[1], lat, lon) > 0.015) hdgPrev = [lat, lon];
@@ -3128,10 +3209,45 @@ function renderTiles() {
   set('fuelV', f.range == null ? '—' : `~${fmtInt(f.range)}<small> км</small>`);
   set('fuelS', f.range == null ? 'отметь заправку' : `заправка через ~${fmtInt(Math.max(0, f.range - (S.set.fuelWarnKm || 60)))} км`);
   const fv = document.getElementById('fuelV'); if (fv) fv.style.color = f.range != null && f.range < 40 ? 'var(--danger)' : f.range != null && f.range < 80 ? 'var(--warn)' : '';
+  // ветер: сила, порывы и откуда дует относительно курса
+  const wd = S.wx && S.wx.d && S.wx.d.current, wa = document.getElementById('windA');
+  if (!wd || wd.wind_speed_10m == null) { set('windV', '—'); set('windS', 'нет прогноза'); if (wa) wa.style.display = 'none'; }
+  else {
+    const ws = Math.round(wd.wind_speed_10m), wg = wd.wind_gusts_10m, from = wd.wind_direction_10m;
+    set('windV', `${ws}<small> км/ч</small>`);
+    const gs = wg != null && wg > ws + 5 ? `порывы ${Math.round(wg)}` : '';
+    let side = '', rot = null;
+    if (from != null) {
+      if (hdg != null) { const rel = ((from - hdg) % 360 + 360) % 360; side = windRel(rel); rot = rel + 180; }
+      else { side = 'с ' + RUMB[Math.round(from / 45) % 8]; rot = from + 180; }
+    }
+    set('windS', [side, gs].filter(Boolean).join(' · ') || 'сейчас');
+    if (wa) { wa.style.display = rot == null ? 'none' : ''; if (rot != null) wa.style.transform = `rotate(${Math.round(rot)}deg)`; }
+  }
+  // прибытие по маршруту
+  const r = S.route;
+  if (!r) { set('etaV', '—'); set('etaS', 'нет маршрута'); }
+  else {
+    const left = r.left != null ? r.left : (r.km || 0), mins = r.km > 0 ? left / r.km * (r.min || 0) : (r.min || 0), at = new Date(Date.now() + mins * 60000);
+    set('etaV', `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`);
+    set('etaS', `${left < 10 ? left.toFixed(1) : Math.round(left)} км · ${fmtDur(mins)}`);
+  }
+  // разгон
+  if (S.acc && S.acc.last) { set('accV', `${S.acc.last.toFixed(1)}<small> с</small>`); set('accS', `лучший ${S.acc.best.toFixed(1)} с`); }
+  else { set('accV', '—'); set('accS', accArm ? 'готов — можно разгоняться' : 'с места до 100 км/ч'); }
+  renderMusTile();
+}
+function windRel(rel) { return rel < 35 || rel > 325 ? 'встречный' : rel > 145 && rel < 215 ? 'попутный' : rel < 180 ? 'боковой справа' : 'боковой слева'; }
+function renderMusTile() {
+  const mt = document.getElementById('tmusT'); if (!mt) return;
+  const st = musSt || {};
+  if (!MC) mt.textContent = 'в Android-приложении';
+  else mt.textContent = st.title ? [st.title, st.artist].filter(Boolean).join(' — ') : (st.active || st.playing) ? (st.access ? 'Музыка' : 'играет · нажми на название') : 'ничего не играет';
+  const pp = document.getElementById('tmusPP'); if (pp) pp.textContent = st.playing || st.active ? '⏸' : '▶';
 }
 // Свернуть блоки (наклон, дождь, закат…) в узкую полоску: карта становится больше. Состояние запоминается.
-const TMINI_I = { lean:'∠', rain:'🌧', sun:'🌅', alt:'⛰', head:'🧭', spd:'⏱', ride:'🏍', fuel:'⛽' };
-const TMINI_ID = { lean:'leanVal', rain:'wxProb', sun:'sunT', alt:'altV', head:'hdgV', spd:'spdV', ride:'rideV', fuel:'fuelV' };
+const TMINI_I = { lean:'∠', rain:'🌧', sun:'🌅', alt:'⛰', head:'🧭', spd:'⏱', ride:'🏍', fuel:'⛽', wind:'💨', eta:'🏁', acc:'🚀', mus:'🎵' };
+const TMINI_ID = { lean:'leanVal', rain:'wxProb', sun:'sunT', alt:'altV', head:'hdgV', spd:'spdV', ride:'rideV', fuel:'fuelV', wind:'windV', eta:'etaV', acc:'accV', mus:'tmusT' };
 function renderTmini() {
   const box = $('tmini'); if (!box || !S.set.tilesMin) return;
   const items = [...$('tiles').children].map(sl => { const t = sl.dataset.t, e = document.getElementById(TMINI_ID[t]);
@@ -3150,9 +3266,17 @@ function applyTiles() {
 }
 function toggleTiles() { S.set.tilesMin = !S.set.tilesMin; save(true); applyTiles(); }
 setInterval(() => { if (S.set.tilesMin) renderTmini(); }, 2000);
-function tapTile(i) {
+function tapTile(i, tg) {
   const t = $('tiles').children[i].dataset.t;
-  if (t === 'rain') refreshWeather(true);
+  if (t === 'mus') {
+    if (!MC) return toast('Музыка работает в Android-приложении', 1800);
+    const b = tg && tg.closest && tg.closest('button[data-c]');
+    if (b) musKey(b.dataset.c); else if (!(musSt && musSt.access)) musInfo(); else musKey('toggle');
+    return;
+  }
+  if (t === 'wind' || t === 'rain') refreshWeather(true);
+  else if (t === 'eta') { if (S.route) routeOverview ? routeOverview() : openRoute(); else openRoute(); }
+  else if (t === 'acc') toast(S.acc && S.acc.best ? `Лучший 0–100: ${S.acc.best.toFixed(1)} с. Остановись и разгоняйся — время запишется само` : 'Остановись и разгоняйся до 100 — время запишется само', 2600);
   else if (t === 'ride') openLog();
   else if (t === 'fuel') openFuel();
   else if (t === 'lean' && !motionOn) { motionAsked = false; startMotion(); }
@@ -3200,18 +3324,18 @@ function applyScreen() {
 
 /* ====== Долгое нажатие ====== */
 function holdable(el, ms, fn, onTap, tapMax) {
-  let t0 = 0, raf = 0, done = false, active = false;
+  let t0 = 0, raf = 0, done = false, active = false, tg = null;
   const step = () => {
     const f = Math.min(1, (performance.now() - t0) / ms);
     el.style.setProperty('--p', f);
     if (f >= 1) { done = true; active = false; el.style.setProperty('--p', 0); fn(); return; }
     raf = requestAnimationFrame(step);
   };
-  const start = e => { e.preventDefault(); done = false; active = true; t0 = performance.now(); raf = requestAnimationFrame(step); };
+  const start = e => { e.preventDefault(); tg = e.target; done = false; active = true; t0 = performance.now(); raf = requestAnimationFrame(step); };
   const cancel = () => { active = false; cancelAnimationFrame(raf); el.style.setProperty('--p', 0); };
   const end = () => {
     const wasActive = active; cancel();
-    if (wasActive && !done && onTap && performance.now() - t0 < (tapMax || 450)) onTap();
+    if (wasActive && !done && onTap && performance.now() - t0 < (tapMax || 450)) onTap(tg);
   };
   el.addEventListener('touchstart', start, { passive:false });
   el.addEventListener('mousedown', start);
@@ -3339,6 +3463,7 @@ function openMenu() {
       ${mItem('↺', 'Сброс Trip A', 'askResetTrip()')}
     </div>
     <h4>Экран</h4><div class="mgrid">
+      ${mItem('▦', 'Нижние блоки: ' + tileN(), 'openTileCfg()')}
       ${mItem('🔒', 'Блокировка', 'setLock(true)')}
       ${mItem('☀', 'Яркость ' + (S.set.dim || 100) + '%', 'cycleDim()')}
       ${mItem(S.set.orFix && S.set.orient === 'port' ? '▯' : '▭', 'Поворот', 'cycleOrient()')}
@@ -3527,7 +3652,7 @@ function startDash() {
 }
 if (S.ride) { track = loadTrack(S.ride.id); trackCoords = track.map(p => [p[1], p[0]]); }
 migrateTracks().then(() => { refreshOverlays(true); checkDayReport(); });   // перезагрузка посреди поездки — трек не теряем
-[...$('tiles').children].forEach((sl, i) => holdable(sl, 800, () => pickTile(i), () => tapTile(i)));
+// блоки привязываются в buildTileSlots()
 placeTiles(); applyScreen(); if (S.route) drawRoute();
 try { const to = new URLSearchParams(location.search).get('to'); if (to) setTimeout(() => { openRoute(); $('rq').value = to; searchPlace(); }, 2500); } catch(e) {}
 tick(); setInterval(tick, 1000);
