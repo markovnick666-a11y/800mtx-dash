@@ -880,7 +880,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v55' + (NATIVE ? ' · Android' : '');
+const APP_VER = '13.12 · v56' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -3354,16 +3354,18 @@ function cfRange() {   // запас хода из CFMOTO Ride, если чит�
   const v = parseFloat(String(d.oil_box_percent || '').replace(/[^\d.]/g, ''));
   return v > 0 && v < 2000 ? v : null;
 }
-function renderFuel() {
-  const s = fuelStats(), c = $('fuelChip'), cr = cfRange();
-  if (cr !== null) {
-    const full = s.avg ? s.cap / s.avg * 100 : 400, frac = Math.max(0, Math.min(1, cr / full)), col = frac > 0.5 ? '#2ecc71' : frac > 0.25 ? '#ffb300' : '#ff3b30';
-    c.innerHTML = `<div class="fbar" style="width:${Math.round(frac * 100)}%;background:${col}"></div><span>⛽ ${fmtInt(cr)} км · CFMOTO</span>`;
-    c.style.borderColor = col; c.className = 'chip fuel' + (cr <= (S.set.fuelWarnKm || 60) ? ' fuelblink' : ''); return;
+function renderFuel() {   // главное — свой расчёт (знает про доп. баки); CFMOTO видит только штатный бак, показываем его отдельно с пометкой
+  const s = fuelStats(), c = $('fuelChip'), cr = cfRange(), cfTag = cr !== null ? `<small style="opacity:.7;margin-left:6px">CFMOTO ${fmtInt(cr)}</small>` : '';
+  if (!s.count || s.rem === null) {
+    if (cr !== null) {
+      const col = cr > 150 ? '#2ecc71' : cr > 70 ? '#ffb300' : '#ff3b30';
+      c.innerHTML = `<span>⛽ ${fmtInt(cr)} км · CFMOTO, без доп. баков</span>`;
+      c.style.borderColor = col; c.className = 'chip fuel' + (cr <= (S.set.fuelWarnKm || 60) ? ' fuelblink' : ''); return;
+    }
+    c.className = 'chip fuel warn'; c.style.borderColor = ''; c.innerHTML = '<span>⛽ Отметь заправку</span>'; return;
   }
-  if (!s.count || s.rem === null) { c.className = 'chip fuel warn'; c.style.borderColor = ''; c.innerHTML = '<span>⛽ Отметь заправку</span>'; return; }
   const col = s.frac > 0.5 ? '#2ecc71' : s.frac > 0.25 ? '#ffb300' : '#ff3b30';
-  c.innerHTML = `<div class="fbar" style="width:${Math.round(s.frac * 100)}%;background:${col}"></div><span>⛽ ${fmtInt(s.range)} км · ${s.rem.toFixed(1)} л</span>`;
+  c.innerHTML = `<div class="fbar" style="width:${Math.round(s.frac * 100)}%;background:${col}"></div><span>⛽ ${fmtInt(s.range)} км · ${s.rem.toFixed(1)} л${cfTag}</span>`;
   c.style.borderColor = col;
   c.className = 'chip fuel' + (s.range <= (S.set.fuelWarnKm || 60) ? ' fuelblink' : '');
 }
@@ -3372,7 +3374,7 @@ function openFuel() {
   const hist = S.fuel.slice(-8).reverse().map(f => `${new Date(f.t).toLocaleDateString('ru-RU')} · ${f.est ? 'старая отметка без литров' : f.l + ' л'}${f.ft ? ' · ' + esc(f.ft) : ''}${f.pr ? ' · ' + fmtInt(f.pr) + '/л = ' + fmtInt(f.pr * f.l) : ''} · ${fmtInt(f.odo)} км`).join('<br>') || 'Заправок пока нет';
   showModal(`
     <h3>⛽ Заправка</h3>
-    <p>${s.rem !== null ? `В баке ~<b style="color:var(--strong)">${s.rem.toFixed(1)} л</b> (последний раз залил ${s.add} л${s.left >= 0.5 ? ', до этого оставалось ~' + s.left.toFixed(1) + ' л' : ''}) · запас хода ~<b style="color:var(--strong)">${fmtInt(s.range)} км</b>, заправиться через ~<b style="color:var(--strong)">${fmtInt(Math.max(0, s.range - (S.set.fuelWarnKm || 60)))} км</b><br>` : 'Запас хода появится после первой заправки: запиши, сколько литров залил.<br>'}Расход: <b style="color:var(--strong)">${s.avg.toFixed(1)} л/100 км</b> ${s.own ? '(по твоим заправкам с пробегом с приборки)' : '(из настроек ⚙. Вводи пробег с приборки при каждой заправке: после двух таких заправок посчитаю твой настоящий расход)'}</p>
+    <p>${s.rem !== null ? `В баке ~<b style="color:var(--strong)">${s.rem.toFixed(1)} л</b> (последний раз залил ${s.add} л${s.left >= 0.5 ? ', до этого оставалось ~' + s.left.toFixed(1) + ' л' : ''}) · запас хода ~<b style="color:var(--strong)">${fmtInt(s.range)} км</b>, заправиться через ~<b style="color:var(--strong)">${fmtInt(Math.max(0, s.range - (S.set.fuelWarnKm || 60)))} км</b><br>` : 'Запас хода появится после первой заправки: запиши, сколько литров залил.<br>'}${cfRange() !== null ? `CFMOTO Ride: <b style="color:var(--strong)">${fmtInt(cfRange())} км</b> — это только штатный бак, доп. баки приложение мотоцикла не знает<br>` : ''}Расход: <b style="color:var(--strong)">${s.avg.toFixed(1)} л/100 км</b> ${s.own ? '(по твоим заправкам с пробегом с приборки)' : '(из настроек ⚙. Вводи пробег с приборки при каждой заправке: после двух таких заправок посчитаю твой настоящий расход)'}</p>
     <div class="field">Литров залил <input type="number" id="fL" inputmode="decimal" step="0.01" placeholder="0.00"></div>
     <div class="field">Топливо <select id="fType" style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px">${FUEL_TYPES.map(t => `<option${t === (S.set.fuelType || 'Pertamax') ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
     <div class="field">Цена за литр (необязательно) <input type="number" id="fPr" inputmode="decimal" step="1" placeholder="${S.set.fuelPrice || 'например 12500'}"></div>
@@ -3593,7 +3595,7 @@ function aiContext() {
     время: new Date().toLocaleString('ru-RU'), скорость_кмч: Math.round((speedMs || 0) * 3.6),
     место: cur ? { lat:+cur.lat.toFixed(5), lon:+cur.lon.toFixed(5) } : null,
     маршрут: r ? { куда:r.name, осталось_км:r.left != null ? +r.left.toFixed(1) : Math.round(r.km), мин_в_пути:Math.round(r.min || 0) } : null,
-    топливо: { запас_км:cfRange() ?? (fs.range != null ? Math.round(fs.range) : null), литров:fs.rem != null ? +fs.rem.toFixed(1) : null },
+    топливо: { запас_км_с_доп_баками:fs.range != null ? Math.round(fs.range) : null, запас_км_CFMOTO_только_штатный_бак:cfRange(), литров:fs.rem != null ? +fs.rem.toFixed(1) : null },
     поездка: { tripA_км:+(S.tripA || 0).toFixed(1), сегодня_км:+(S.dayKm || 0).toFixed(1), одометр:Math.round(odo()) },
     погода: [txt('wxTemp'), txt('wxWind'), txt('wxRain'), txt('wxSun')].filter(Boolean).join(' · '),
     до_ТО_км: S.svcAt ? Math.round(S.svcAt - odo()) : null, cfmoto: S.cf ? S.cf.data : null, мотоцикл:'CFMOTO 800MT-X', регион:'Бали'
