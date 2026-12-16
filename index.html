@@ -889,7 +889,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '16.12 · v66' + (NATIVE ? ' · Android' : '');
+const APP_VER = '16.12 · v67' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -3621,6 +3621,7 @@ function openSettings() {
     <div class="field">Спросить о завершении поездки после стоянки, мин <input type="number" id="cIdle" inputmode="numeric" value="${S.set.idleMin || 15}"></div>
     <div class="field">Кнопка SOS <input type="checkbox" id="cSos" ${S.set.sos ? 'checked' : ''}></div>
     <div class="field">Номер WhatsApp для SOS <input type="tel" id="cPhone" placeholder="+62…" value="${S.set.sosPhone}"></div>
+    <div class="field">Разблокировка экрана <select id="cUnlock">${[['swipe', 'Свайп снизу вверх'], ['hold', 'Долгое нажатие 1,5 с'], ['both', 'Оба способа']].map(([v, t]) => `<option value="${v}"${(S.set.unlockMode || 'swipe') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
     <div class="field">Ключ Claude API (для «Спросить Claude») <input type="password" id="cAiKey" placeholder="sk-ant-…" value="${esc(S.set.aiKey || '')}" autocomplete="off"></div>
     ${NATIVE ? `<div class="field">GPS в фоне <span id="bgSt" class="muted">проверяю…</span></div>` : ''}
     ${NATIVE ? `<div class="field">Автоотправка SOS в WhatsApp <span id="sosAutoSt" class="muted">проверяю…</span></div>` : ''}
@@ -3657,6 +3658,7 @@ function saveSettings() {
   S.set.sos = g('cSos').checked;
   S.set.sosPhone = g('cPhone').value.trim();
   if (g('cAiKey')) S.set.aiKey = g('cAiKey').value.trim();
+  if (g('cUnlock')) { S.set.unlockMode = g('cUnlock').value; lockLabel(); }
   save(true); closeModal(); renderRide(); renderSos(); applyScreen(); toast('Сохранено');
 }
 function resetMax() { S.maxL = 0; S.maxR = 0; save(true); renderLeanMax(); toast('MAX сброшен'); }
@@ -4628,20 +4630,24 @@ function askResetTrip() {
 function setLock(v) {
   locked = v;
   $('lockOverlay').style.display = v ? 'block' : 'none';
-  $('lockBtn').classList.toggle('on', v);
+  $('lockBtn').classList.toggle('on', v); lockLabel();
   const lc = $('lockChip'); if (lc) { lc.classList.toggle('on', v); lc.textContent = v ? '🔒' : '🔒'; }
   if (v) { closeModal(); toast('🔒 Экран заблокирован', 1000); } else toast('🔓 Разблокировано', 900);
 }
 
 holdable($('lockChip'), 1500,
-  () => { if (locked) setLock(false); },
-  () => { if (!locked) setLock(true); else toast('⇡ Свайп снизу вверх', 1000); });
+  () => { if (locked && unHold()) setLock(false); else if (locked) toast(lockHint(), 1000); },
+  () => { if (Date.now() - swJust < 800) return; if (!locked) setLock(true); else toast(lockHint(), 1000); });
+const unSwipe = () => (S.set.unlockMode || 'swipe') !== 'hold', unHold = () => (S.set.unlockMode || 'swipe') !== 'swipe';
+function lockLabel() { const b = $('lockBtn'); if (b) b.textContent = unSwipe() && unHold() ? '⇡ Свайп вверх или держи 1,5 с' : unSwipe() ? '⇡ Свайп вверх — разблокировать' : '🔒 Держи 1,5 с — разблокировать'; }
+const lockHint = () => unSwipe() ? (unHold() ? '⇡ Свайп снизу вверх или держи 1,5 с' : '⇡ Свайп снизу вверх') : 'Держи 🔒 1,5 с';
+holdable($('lockBtn'), 1500, () => { if (locked && unHold()) setLock(false); }, () => { if (locked && !unSwipe()) toast(lockHint(), 1000); });
 // Разблокировка свайпом снизу вверх (как на телефоне): начать в нижней трети экрана и провести вверх на четверть экрана
 let swY = null, swX = null;
 let swJust = 0;
-const swStart = (x, y) => { const h = window.innerHeight; swY = y > h * 0.62 ? y : null; swX = x; $('lockOverlay').style.setProperty('--sw', 0); };
+const swStart = (x, y) => { const h = window.innerHeight; swY = unSwipe() && y > h * 0.62 ? y : null; swX = x; $('lockOverlay').style.setProperty('--sw', 0); };
 const swMove = y => { if (swY === null) return; const f = Math.max(0, Math.min(1, (swY - y) / (window.innerHeight * 0.25))); $('lockBtn').style.setProperty('--p', f); if (f >= 1) { swY = null; swJust = Date.now(); $('lockBtn').style.setProperty('--p', 0); setLock(false); } };
-const swEnd = () => { if (swY !== null) toast('⇡ Проведи снизу вверх', 1000); swY = null; $('lockBtn').style.setProperty('--p', 0); };
+const swEnd = () => { if (swY !== null || (locked && !unSwipe())) toast(lockHint(), 1000); swY = null; $('lockBtn').style.setProperty('--p', 0); };
 $('lockOverlay').addEventListener('touchstart', e => { e.preventDefault(); const t = e.touches[0]; swStart(t.clientX, t.clientY); }, { passive:false });
 $('lockOverlay').addEventListener('touchmove', e => { e.preventDefault(); swMove(e.touches[0].clientY); }, { passive:false });
 $('lockOverlay').addEventListener('touchend', e => { e.preventDefault(); swEnd(); }, { passive:false });
