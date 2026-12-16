@@ -75,7 +75,10 @@
   .top > #clock { flex:none; }
   #svcChip, #fuelChip { cursor:pointer; }
   #demoChip { background:var(--danger); border-color:var(--danger); color:var(--onDanger); }
-  #gpsChip { color:var(--muted); }
+  #gpsChip { color:var(--muted); padding-left:7px !important; padding-right:7px !important; font-size:11px; gap:4px; }
+  #lockChip { position:relative; overflow:hidden; padding-left:9px !important; padding-right:9px !important; }
+  #lockChip.on { z-index:96; background:var(--danger); border-color:var(--danger); color:#fff; box-shadow:0 0 0 3px rgba(255,59,48,.35); }
+  #lockChip::after { content:''; position:absolute; left:0; top:0; bottom:0; width:calc(var(--p,0) * 100%); background:rgba(255,255,255,.4); pointer-events:none; }
   #lockBtn { position:fixed; z-index:95; display:none; left:6px; bottom:6px; width:calc(70% - 9px); height:clamp(38px,calc(12 * var(--vh)),48px); font-family:inherit; text-transform:uppercase; letter-spacing:.6px; font-weight:500; overflow:hidden; background:var(--panel); border:1px solid var(--border); color:#fff; border-radius:16px; padding:3px 18px; font-size:17px; height:30px; color:var(--text); }
   #lockBtn.on { display:block; background:var(--danger); border-color:var(--danger); color:#fff; font-size:15px; }
   #lockBtn::after { content:''; position:absolute; left:0; top:0; bottom:0; width:calc(var(--p,0) * 100%); background:rgba(255,255,255,.35); pointer-events:none; }
@@ -243,7 +246,7 @@
   #app.port .main > .col:nth-child(3) .tiles { grid-template-columns:repeat(var(--tcol,4),minmax(0,1fr)); grid-template-rows:repeat(var(--trow,1),minmax(0,1fr)); }
   #app.port:not(.tmin) .main > .col:nth-child(3) { height:clamp(calc(90px * var(--trow,1) + 10px), calc(13% * var(--trow,1) + 2%), calc(126px * var(--trow,1) + 10px)); }
   #app:not(.port) .tiles { grid-template-columns:repeat(var(--lcol,2),minmax(0,1fr)); grid-template-rows:repeat(var(--lrow,2),minmax(0,1fr)); }
-  #app.t0 .main > .col:nth-child(3), #app.t0 #mmTil { display:none; }
+  #app.t0 .main > .col:nth-child(3) { display:none; }
   #app.t0:not(.port) .main { grid-template-columns:minmax(0,0.74fr) minmax(0,2.69fr); }
   #tiles .tile .tmb { display:flex; gap:4px; }
   #tiles .tile .tmb button { flex:1 1 0; min-width:0; min-height:0; height:clamp(20px,38cqh,40px); padding:0; font-size:clamp(12px,28cqh,20px); line-height:1; border-radius:8px; border-color:var(--tc); color:var(--strong); }
@@ -453,15 +456,16 @@
   .rprog .tr { position:relative; flex:1; height:2px; background:var(--border); border-radius:1px; }
   .rprog .tr b { position:absolute; left:0; top:0; height:2px; width:0; background:var(--accent); border-radius:1px; }
   .rprog .tr em { position:absolute; top:50%; left:0; width:9px; height:9px; margin:-4.5px 0 0 -4.5px; border-radius:50%; background:var(--accent); border:1.5px solid #001a17; box-sizing:border-box; z-index:2; }
+  .rprog .tr i.fs { top:-5px; width:11px; height:11px; margin-left:-5.5px; border-radius:50%; background:#ffb300; border:1.5px solid #1a1200; opacity:1; z-index:3; box-sizing:border-box; }
+  .rprog .tr i.fs.est { background:transparent; border:2px dashed #ffb300; }
+  .rprog.hasfs { height:12px; cursor:pointer; }
   .rprog .tr i { position:absolute; top:-3px; width:2px; height:8px; margin-left:-1px; background:var(--strong); opacity:.8; }
   .mmroute .vchips { display:flex; flex-wrap:wrap; gap:4px; margin:3px 0 2px; }
   .mmroute .vchips button { min-height:28px; padding:2px 8px; font-size:11px; max-width:48%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-color:var(--border); }
   .mmroute .rbar button { width:28px; height:24px; min-height:0; padding:0; font-size:13px; line-height:1; border-radius:7px; border-color:var(--accent); }
   /* Просмотр карты: прицел в центре и панель с расстоянием */
-  #mmCross { position:absolute; left:50%; top:50%; width:52px; height:52px; margin:-26px 0 0 -26px; z-index:450; pointer-events:none; display:none; filter:drop-shadow(0 0 1.5px rgba(0,0,0,.9)) drop-shadow(0 0 7px rgba(0,214,200,.55)); }
+  #mmCross { position:absolute; left:50%; top:50%; width:40px; height:40px; margin:-20px 0 0 -20px; z-index:450; pointer-events:none; display:none; filter:drop-shadow(0 0 5px rgba(0,214,200,.6)); }
   #mmCross svg { width:100%; height:100%; display:block; overflow:visible; }
-  #mmCross .pulse { transform-origin:26px 26px; animation:crossPulse 2.2s ease-out infinite; }
-  @keyframes crossPulse { 0% { transform:scale(.55); opacity:.75; } 100% { transform:scale(1.35); opacity:0; } }
   #mmExp { position:absolute; z-index:520; left:6px; right:40px; bottom:6px; background:var(--panel); border:1px solid var(--accent); border-radius:9px; padding:2px 3px 2px 7px; font-size:11px; color:var(--strong); display:none; align-items:center; gap:5px; }
   #mmExp .ex { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #mmExp .eb { display:flex; gap:3px; flex:none; }
@@ -708,7 +712,8 @@
   <div class="chip rest" id="restTip" style="display:none" onclick="snoozeRest(event)"></div>
   <div class="chip" id="svcChip" onclick="openService()">🔧 ТО —</div>
   <div class="chip hold" id="camChip" style="display:none !important">⏹ Камера</div>
-  <div class="chip" id="gpsChip"><span class="dot" id="gpsDot"></span>GPS</div>
+  <div class="chip" id="gpsChip" title="GPS"><span class="dot" id="gpsDot"></span>GPS</div>
+  <button class="chip hold" id="lockChip" aria-label="Блокировка экрана: нажми — заблокировать, держи 1,5 с — разблокировать">🔒</button>
   <button class="chip hold" id="sosBtn" aria-label="SOS: держи 1,5 секунды">SOS</button>
 </div>
 
@@ -752,8 +757,8 @@
       <button class="mmbtn" id="mmMe" onclick="centerMe()">⌖</button>
       <button class="mmbtn" id="mmLay" onclick="cycleLayer()">🗺</button>
       <button class="mmbtn" id="mmTil" onclick="toggleTiles()" title="Свернуть или развернуть блоки" aria-label="Свернуть или развернуть блоки">▸▸</button>
-      <div class="mmroute" id="mmRoute" style="display:none"><div class="rrow"><div id="mmRt"></div><button class="vcnt" id="mmVcnt" style="display:none" title="Точки по пути" onclick="toggleViaChips()"></button><div class="rbar"><button class="gob" id="goBtn" title="В путь" onclick="toggleGo()">▶ В путь</button><button title="Отменить маршрут" aria-label="Отменить маршрут" onclick="askClearRoute()">✕</button><button title="Изменить цель" aria-label="Изменить цель" onclick="editRoute()">✎</button><button title="Добавить точку" aria-label="Добавить точку" onclick="openRoute(true)">＋</button></div></div><div class="rprog" id="mmProg"><i class="ps"></i><div class="tr" id="mmProgTr"><b id="mmProgFill"></b><em id="mmProgDot"></em></div><i class="pf"></i></div><div class="vchips" id="mmVia"></div></div>
-      <div id="mmCross"><svg viewBox="0 0 52 52" aria-hidden="true"><defs><linearGradient id="crG" gradientUnits="userSpaceOnUse" x1="4" y1="4" x2="48" y2="48"><stop offset="0" stop-color="#00e5a8"/><stop offset=".5" stop-color="#00cfd6"/><stop offset="1" stop-color="#1e8bff"/></linearGradient><radialGradient id="crD" cx=".35" cy=".35" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#5ff2d8"/><stop offset="1" stop-color="#1e8bff"/></radialGradient></defs><circle class="pulse" cx="26" cy="26" r="17" fill="none" stroke="url(#crG)" stroke-width="2"/><circle cx="26" cy="26" r="14" fill="rgba(0,207,214,.10)" stroke="url(#crG)" stroke-width="2.6"/><g stroke="url(#crG)" stroke-width="3" stroke-linecap="round"><line x1="26" y1="2.5" x2="26" y2="9"/><line x1="26" y1="43" x2="26" y2="49.5"/><line x1="2.5" y1="26" x2="9" y2="26"/><line x1="43" y1="26" x2="49.5" y2="26"/></g><circle cx="26" cy="26" r="4.2" fill="url(#crD)" stroke="#06202a" stroke-width="1"/></svg></div>
+      <div class="mmroute" id="mmRoute" style="display:none"><div class="rrow"><div id="mmRt"></div><button class="vcnt" id="mmVcnt" style="display:none" title="Точки по пути" onclick="toggleViaChips()"></button><div class="rbar"><button class="gob" id="goBtn" title="В путь" onclick="toggleGo()">▶ В путь</button><button title="Отменить маршрут" aria-label="Отменить маршрут" onclick="askClearRoute()">✕</button><button title="Изменить цель" aria-label="Изменить цель" onclick="editRoute()">✎</button><button title="Добавить точку" aria-label="Добавить точку" onclick="openRoute(true)">＋</button><button title="Заправки по маршруту" aria-label="Заправки по маршруту" onclick="openFuelStops()">⛽</button></div></div><div class="rprog" id="mmProg" onclick="if(S.route&&S.route.fstops&&S.route.fstops.length)openFuelStops()"><i class="ps"></i><div class="tr" id="mmProgTr"><b id="mmProgFill"></b><em id="mmProgDot"></em></div><i class="pf"></i></div><div class="vchips" id="mmVia"></div></div>
+      <div id="mmCross"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="crG" gradientUnits="userSpaceOnUse" x1="4" y1="4" x2="36" y2="36"><stop offset="0" stop-color="#00e5a8"/><stop offset=".5" stop-color="#00cfd6"/><stop offset="1" stop-color="#1e8bff"/></linearGradient></defs><g stroke-linecap="round"><path d="M20 4V36M4 20H36" stroke="#04161c" stroke-width="6.5" opacity=".55"/><path d="M20 4V36M4 20H36" stroke="url(#crG)" stroke-width="3.6"/></g></svg></div>
       <div id="mmExp"><div class="ex" id="mmExT">—</div><div class="eb"><button id="exB1" onclick="expVia()">＋ точка</button><button id="exB2" onclick="expDest()">🏁 сюда</button><button onclick="centerMe()">⌖</button></div></div>
       <div class="mmsrc" id="miniSrc"></div>
       <div class="mapoff" id="mapOff">🗺 Карта выключена — экономим батарею и трафик<button onclick="toggleMap(true)">Включить карту</button><button onclick="findFuel()">⛽ Ближайшие заправки</button><button onclick="openOffline()">🗺 Офлайн-карты</button></div>
@@ -884,7 +889,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '16.12 · v60' + (NATIVE ? ' · Android' : '');
+const APP_VER = '16.12 · v64' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -1976,7 +1981,7 @@ function camFrame(ts) {
     if (f < 1) busy = true; else camAnim = null;
   }
   if (p) { meShown = p; placeMe(p); }
-  const ovw = !!S.route && !S.navGo;
+  const ovw = !!S.route && !S.navGo && !meFollow;
   if (ovw && ovwPending && !exploring && Date.now() >= fuelViewUntil) routeOverview();
   if (p && !exploring && !ovw && Date.now() >= fuelViewUntil) {
     const nav = navOn(), h = m.getContainer().clientHeight || 300;
@@ -2024,7 +2029,7 @@ function miniZoom(d) {
 }
 let exploring = false, exploreT = 0;
 function exploreOn() {
-  exploreT = Date.now(); if (exploring) return;
+  meFollow = false; exploreT = Date.now(); if (exploring) return;
   exploring = true; $('mmCross').style.display = 'block'; $('mmExp').style.display = 'flex'; $('mmMe').classList.add('exp'); expBtns(); renderExplore();
   if (miniMap) { if (miniMap.isMoving()) miniMap.once('moveend', () => { if (exploring) camFlat(true); }); else camFlat(true); }
 }
@@ -2183,18 +2188,12 @@ async function deletePack(id) {
 let fuelList = [];
 async function fetchFuel(lat, lon) {
   const q = `[out:json][timeout:20];nwr["amenity"="fuel"](around:20000,${lat.toFixed(5)},${lon.toFixed(5)});out center 60;`;
-  const servers = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
-  for (const u of servers) {
-    try {
-      const r = await fetch(u, { method:'POST', body:'data=' + encodeURIComponent(q), headers:{ 'Content-Type':'application/x-www-form-urlencoded' } });
-      const t = await r.json();
-      if (t && Array.isArray(t.elements)) return t.elements.map(e => {
-        const la = e.lat || (e.center && e.center.lat), lo = e.lon || (e.center && e.center.lon), tg = e.tags || {};
-        return { lat:la, lon:lo, name:tg.name || tg.brand || tg.operator || 'АЗС', d:hav(lat, lon, la, lo) };
-      }).filter(x => x.lat).sort((a, b) => a.d - b.d).slice(0, 8);
-    } catch (e) {}
-  }
-  return null;
+  const t = (await overpassQ(q, 9000)) || (await photonFuel(lat, lon));
+  if (!t) return null;
+  return t.elements.map(e => {
+    const la = e.lat || (e.center && e.center.lat), lo = e.lon || (e.center && e.center.lon), tg = e.tags || {};
+    return { lat:la, lon:lo, name:tg.name || tg.brand || tg.operator || 'АЗС', d:hav(lat, lon, la, lo) };
+  }).filter(x => x.lat).sort((a, b) => a.d - b.d).slice(0, 8);
 }
 // Запас хода меньше 100 км — сами показываем ближайшие АЗС на карте (нужен интернет)
 let autoFuel = { pts:[], at:0, lat:null, lon:null, busy:false };
@@ -2202,6 +2201,7 @@ async function autoFuelCheck() {
   const s = fuelStats();
   if (s.range === null || s.range >= 100) { if (autoFuel.pts.length) { autoFuel.pts = []; if (Date.now() > fuelViewUntil) { fuelPts = []; refreshOverlays(true); } } return; }
   if (!cur || autoFuel.busy || !navigator.onLine) return;
+  if (S.route && S.route.fstops && S.route.fstops.length) return;   // на маршруте АЗС уже отмечены планом заправок
   const moved = autoFuel.lat === null ? 99 : hav(autoFuel.lat, autoFuel.lon, cur.lat, cur.lon);
   if (Date.now() - autoFuel.at < 10 * 60000 && moved < 5) return;
   autoFuel.busy = true;
@@ -2214,6 +2214,78 @@ async function autoFuelCheck() {
   if (first) toast(`⛽ Запас ${fmtInt(s.range)} км · ближайшая АЗС ${list[0].d < 10 ? list[0].d.toFixed(1) : Math.round(list[0].d)} км`, 4000);
 }
 setInterval(autoFuelCheck, 30000); setTimeout(autoFuelCheck, 8000);
+/* ====== План заправок на длинном маршруте: где заправиться, если запаса хода не хватит до цели ====== */
+let fsBusy = false;
+function routeRange() { const f = fuelStats(); return f.range != null ? f.range : (typeof cfRange === 'function' ? cfRange() : null); }
+async function planFuelStops(force) {
+  const r = S.route; if (!r || !r.geom || r.geom.length < 2 || !cur || fsBusy) return;
+  routeKmTo(cur.lat, cur.lon);
+  let bi = 0, bd = 1e9; r.geom.forEach((g, i) => { const d = hav(cur.lat, cur.lon, g[0], g[1]); if (d < bd) { bd = d; bi = i; } });
+  const left = routeCum[routeCum.length - 1] - routeCum[bi], rng = routeRange();
+  if (rng == null || left <= rng * 0.85) { if (r.fstops && r.fstops.length) { r.fstops = []; save(); renderProgNow(); } return; }
+  const key = r.lat + ',' + r.lon + ',' + (r.via || []).length;
+  if (!force && r.fsKey === key && r.fsAt && Date.now() - r.fsAt < 15 * 60000 && !(r.fstops || []).some(x => x.cum < routeCum[bi])) return;
+  fsBusy = true;
+  try {
+    const g = r.geom.slice(bi), step = Math.max(1, Math.ceil(g.length / 150)), line = g.filter((_, i) => i % step === 0 || i === g.length - 1);
+    const q = `[out:json][timeout:30];nwr["amenity"="fuel"](around:1500,${line.map(p => p[0].toFixed(5) + ',' + p[1].toFixed(5)).join(',')});out center 200;`;
+    const j = navigator.onLine === false ? null : await overpassQ(q, 20000);
+    const st = ((j && j.elements) || []).map(e => { const la = e.lat || (e.center && e.center.lat), lo = e.lon || (e.center && e.center.lon), t = e.tags || {};
+      const k = la && routeKmTo(la, lo); return k && k.ahead && k.off <= 1.6 ? { lat:la, lon:lo, name:t.name || t.brand || t.operator || 'АЗС', along:k.along } : null; }).filter(Boolean).sort((a, b) => a.along - b.along);
+    const f = fuelStats(), full = f.avg ? fuelCap() / f.avg * 100 : rng;
+    const stops = []; let pos = 0, reach = rng * 0.85;
+    for (let n = 0; n < 12 && left - pos > reach; n++) {
+      const c = st.filter(x => x.along > pos + 10 && x.along <= pos + reach);
+      const pick = c.length ? c[c.length - 1] : { along:pos + reach * 0.9, name:'Заправиться здесь (АЗС не найдена)', est:true };
+      stops.push(pick); pos = pick.along; reach = full * 0.85;
+    }
+    r.fstops = stops.map(x => ({ cum:routeCum[bi] + x.along, name:x.name, lat:x.lat, lon:x.lon, est:!!x.est }));
+    r.fsKey = key; r.fsAt = Date.now(); save();
+    const pts = r.fstops.filter(x => !x.est).map(x => [x.lon, x.lat]);
+    autoFuel.pts = pts; if (Date.now() > fuelViewUntil) { fuelPts = pts; refreshOverlays(true); }
+    renderProgNow();
+    if (!r.fsToast) { r.fsToast = true; toast(`⛽ До цели не хватит топлива: ${r.fstops.length === 1 ? 'нужна 1 заправка' : 'нужно заправок: ' + r.fstops.length} — отмечены на полосе маршрута`, 4500); }
+  } catch(e) {} finally { fsBusy = false; }
+}
+function renderProgNow() {
+  const r = S.route; if (!r || !routeCum || !cur) return;
+  let bi = 0, bd = 1e9; r.geom.forEach((g, i) => { const d = hav(cur.lat, cur.lon, g[0], g[1]); if (d < bd) { bd = d; bi = i; } });
+  renderProg(r, bi, routeCum[routeCum.length - 1] - routeCum[bi]);
+}
+function openFuelStops() {
+  const r = S.route, L = (r && r.fstops) || []; if (!L.length) { findFuel(); return; }
+  let bi = 0, bd = 1e9; r.geom.forEach((g, i) => { const d = hav(cur.lat, cur.lon, g[0], g[1]); if (d < bd) { bd = d; bi = i; } });
+  showModal(`<h3>⛽ Где заправиться по пути</h3><p>Запас хода ~${fmtInt(routeRange() || 0)} км, до цели ${fmtInt(routeCum[routeCum.length - 1] - routeCum[bi])} км. Считаю с запасом 15%, после заправки — полный бак с доп. баками.</p>
+    ${L.map((x, i) => `<div class="logitem"><div><b>через ${fmtInt(Math.max(0, x.cum - routeCum[bi]))} км</b> · ${esc(x.name)}</div>${x.est ? '' : `<button class="btn-acc" onclick="closeModal();addVia({name:'⛽ '+S.route.fstops[${i}].name,lat:S.route.fstops[${i}].lat,lon:S.route.fstops[${i}].lon})">Заехать</button>`}</div>`).join('')}
+    <div class="btns"><button onclick="closeModal();findFuel()">Все АЗС по маршруту</button><button onclick="closeModal();planFuelStops(true)">⟳ Пересчитать</button><button onclick="closeModal()">Закрыть</button></div>`);
+}
+setInterval(() => planFuelStops(false), 60000);
+
+// Overpass с таймаутом на каждое зеркало (раньше зависший сервер держал поиск минутами)
+async function overpassQ(q, ms) {
+  const servers = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+  for (const u of servers) {
+    const ac = window.AbortController ? new AbortController() : null, tm = ac && setTimeout(() => ac.abort(), ms || 9000);
+    try {
+      const r = await fetch(u, { method:'POST', body:'data=' + encodeURIComponent(q), headers:{ 'Content-Type':'application/x-www-form-urlencoded' }, signal:ac ? ac.signal : undefined });
+      if (r.ok) { const t = await r.json(); if (t && Array.isArray(t.elements)) return t; }
+    } catch(e) {} finally { if (tm) clearTimeout(tm); }
+  }
+  return null;
+}
+// Запасной поиск АЗС без Overpass: Photon (komoot), тоже данные OpenStreetMap
+async function photonFuel(lat, lon) {
+  const out = [];
+  for (const q of ['fuel', 'SPBU', 'Pertamina', 'Shell', 'BP']) {
+    try { const ac = window.AbortController ? new AbortController() : null, tm = ac && setTimeout(() => ac.abort(), 7000);
+      const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=${lat}&lon=${lon}&limit=25&osm_tag=amenity:fuel`, { signal:ac ? ac.signal : undefined }); if (tm) clearTimeout(tm);
+      const j = await r.json(); (j.features || []).forEach(f => { const [lo, la] = f.geometry.coordinates, p = f.properties || {};
+        if (!out.some(x => Math.abs(x.lat - la) < 1e-4 && Math.abs(x.lon - lo) < 1e-4)) out.push({ lat:la, lon:lo, tags:{ name:p.name || p.brand || 'АЗС' } }); });
+    } catch(e) {}
+    if (out.length >= 15) break;
+  }
+  return out.length ? { elements:out } : null;
+}
 async function findFuel() {
   if (!cur) { toast('Жду GPS…', 1500); return; }
   toast('Ищу заправки…', 1500);
@@ -2227,16 +2299,9 @@ async function findFuel() {
   }
   const q = ahead ? `[out:json][timeout:25];nwr["amenity"="fuel"](around:1500,${ahead.line.map(p => p[0].toFixed(5) + ',' + p[1].toFixed(5)).join(',')});out center 80;`
     : `[out:json][timeout:20];nwr["amenity"="fuel"](around:20000,${cur.lat.toFixed(5)},${cur.lon.toFixed(5)});out center 60;`;
-  const servers = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
-  let j = null;
-  for (const u of servers) {      // перебираем зеркала, пока одно не ответит
-    try {
-      const r = await fetch(u, { method:'POST', body:'data=' + encodeURIComponent(q), headers:{ 'Content-Type':'application/x-www-form-urlencoded' } });
-      const t = await r.json();
-      if (t && Array.isArray(t.elements)) { j = t; break; }
-    } catch(e) {}
-  }
-  if (!j) { toast('Сервис заправок недоступен', 2000); return; }
+  let j = await overpassQ(q, ahead ? 14000 : 9000);
+  if (!j) j = await photonFuel(cur.lat, cur.lon);
+  if (!j) { toast(navigator.onLine === false ? 'Нет интернета — заправки не найти' : 'Сервисы заправок не ответили, попробуй ещё раз', 3000); return; }
   try {
     fuelList = (j.elements || []).map(e => {
       const la = e.lat || (e.center && e.center.lat), lo = e.lon || (e.center && e.center.lon);
@@ -2540,7 +2605,7 @@ async function fetchRoute(dest, lat, lon) {
   S.route = { name:dest.name, lat:dest.lat, lon:dest.lon, via:(dest.via || []).slice(), geom:g, steps, km:rt.km, min:rt.sec / 60, type, curv:Math.round(rt.curv || 0), src:rt.src, toll:!!rt.toll, said:{}, base, chain:same && !!(old && old.chain) };
   if (rt.toll) toast('💰 В маршруте платная дорога: по ней можно на мотоцикле, и она сокращает путь на 10+ мин', 3500);
   lastReroute = Date.now(); routeCum = null;
-  if (!same) { S.navGo = false; ovwPending = true; goFastT = 0; }
+  if (!same) { S.navGo = false; ovwPending = true; meFollow = false; goFastT = 0; }
   save(true); drawRoute(); routeProgress(lat, lon); camKick();
   return true;
 }
@@ -2607,6 +2672,13 @@ function renderProg(r, bi, left) {
     const ahead = Math.max(0, routeCum[vi] - routeCum[bi]), f = tot > 0 ? Math.min(1, (drove + ahead) / tot) : 0;
     const t = document.createElement('i'); t.style.left = (f * 100).toFixed(1) + '%'; tr.appendChild(t);
   });
+  (r.fstops || []).forEach(x => {
+    const ahead = x.cum - routeCum[bi]; if (ahead < 0) return;
+    const f = tot > 0 ? Math.min(1, (drove + ahead) / tot) : 0;
+    const t = document.createElement('i'); t.className = 'fs' + (x.est ? ' est' : ''); t.style.left = (f * 100).toFixed(1) + '%'; tr.appendChild(t);
+  });
+  $('mmProg').classList.toggle('hasfs', !!(r.fstops && r.fstops.length));
+  if (!r.fsAt && !fsBusy) setTimeout(() => planFuelStops(false), 1500);
 }
 function clearRoute() { S.route = null; S.navGo = false; routeCum = null; save(true); drawRoute(); camKick(); }
 // Изменить цель: окно маршрута с текущим адресом в строке — можно стереть, вставить ссылку или адрес
@@ -3991,6 +4063,7 @@ function openTileCfg() {
     <div class="btns"><button onclick="closeModal()">Готово</button></div>`);
 }
 function setTileN(k) {
+  if (!k && tileN()) S.set.tileNPrev = tileN();
   S.set.tileN = k; if (k) S.set.tilesMin = false;
   save(true); buildTileSlots(); placeTiles(); applyTiles(); openTileCfg();
 }
@@ -4102,12 +4175,15 @@ function renderTmini() {
 function applyTiles() {
   const on = !!S.set.tilesMin, app = $('app');
   app.classList.toggle('tmin', on);
-  const b = $('mmTil'); if (b) b.textContent = app.classList.contains('port') ? (on ? '▴' : '▾') : (on ? '◂◂' : '▸▸');
+  const b = $('mmTil'); if (b) { const up = on || !tileN(); b.textContent = app.classList.contains('port') ? (up ? '▴' : '▾') : (up ? '◂◂' : '▸▸'); b.title = tileN() ? 'Свернуть или развернуть блоки' : 'Вернуть блоки'; }
   renderTmini();
   const t0 = performance.now(), step = () => { if (miniMap) miniMap.resize(); if (performance.now() - t0 < 380) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
-function toggleTiles() { S.set.tilesMin = !S.set.tilesMin; save(true); applyTiles(); }
+function toggleTiles() {
+  if (!tileN()) { S.set.tileN = S.set.tileNPrev || 4; S.set.tilesMin = false; save(true); buildTileSlots(); placeTiles(); applyTiles(); toast('Блоки вернул: ' + tileN() + ' · изменить — меню ▦', 2500); return; }
+  S.set.tilesMin = !S.set.tilesMin; save(true); applyTiles();
+}
 setInterval(() => { if (S.set.tilesMin) renderTmini(); }, 2000);
 function tapTile(i, tg) {
   const t = $('tiles').children[i].dataset.t;
@@ -4285,7 +4361,10 @@ motoApplySetting();
 
 /* ====== Блокировка экрана ====== */
 let locked = false;
+let meFollow = false;   // ⌖ при построенном маршруте: следить за мной вместо обзора маршрута; второе нажатие — снова обзор
 function centerMe() {
+  const wasExp = exploring;
+  if (S.route && !S.navGo) { if (meFollow && !wasExp && Date.now() >= fuelViewUntil) { meFollow = false; ovwPending = true; } else meFollow = true; }
   fuelViewUntil = 0; miniLastT = 0; miniLastP = null; exploreOff();
   if (!cur) { toast('Жду GPS…', 1200); return; }
   if (!miniInit) initMini(cur.lat, cur.lon); else if (miniMap) { if (!meShown) meShown = [cur.lon, cur.lat]; refreshOverlays(true); camKick(); }
@@ -4550,9 +4629,13 @@ function setLock(v) {
   locked = v;
   $('lockOverlay').style.display = v ? 'block' : 'none';
   $('lockBtn').classList.toggle('on', v);
+  const lc = $('lockChip'); if (lc) { lc.classList.toggle('on', v); lc.textContent = v ? '🔒' : '🔒'; }
   if (v) { closeModal(); toast('🔒 Экран заблокирован', 1000); } else toast('🔓 Разблокировано', 900);
 }
 holdable($('lockBtn'), 1500,
+  () => { if (locked) setLock(false); },
+  () => { if (!locked) setLock(true); else toast('Держи 🔒 1,5 с', 1000); });
+holdable($('lockChip'), 1500,
   () => { if (locked) setLock(false); },
   () => { if (!locked) setLock(true); else toast('Держи 🔒 1,5 с', 1000); });
 $('lockOverlay').addEventListener('touchstart', e => { e.preventDefault(); toast('Держи 🔒 1,5 с', 1000); }, { passive:false });
