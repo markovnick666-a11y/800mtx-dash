@@ -883,7 +883,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '13.12 · v58' + (NATIVE ? ' · Android' : '');
+const APP_VER = '16.12 · v59' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -3353,7 +3353,7 @@ function fuelStats() {
   return { avg, own, since, rem, cap:capMax, range, frac: rem !== null ? rem / capMax : null, count:f.length, add: last ? last.l : null, left };
 }
 function cfRange() {   // запас хода из CFMOTO Ride, если читали не позже 3 ч назад
-  const d = S.cf && S.cf.data; if (!d || Date.now() - S.cf.t > 3 * 3600000) return null;
+  const d = S.cf && S.cf.data; if (!d || !cfOn() || Date.now() - S.cf.t > 3 * 3600000) return null;
   const v = parseFloat(String(d.oil_box_percent || '').replace(/[^\d.]/g, ''));
   return v > 0 && v < 2000 ? v : null;
 }
@@ -3381,7 +3381,7 @@ function openFuel() {
     <div class="field">Литров залил <input type="number" id="fL" inputmode="decimal" step="0.01" placeholder="0.00"></div>
     <div class="field">Топливо <select id="fType" style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px">${FUEL_TYPES.map(t => `<option${t === (S.set.fuelType || 'Pertamax') ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
     <div class="field">Цена за литр (необязательно) <input type="number" id="fPr" inputmode="decimal" step="1" placeholder="${S.set.fuelPrice || 'например 12500'}"></div>
-    <div class="field">Пробег по приборке (необязательно) <input type="number" id="fOdo" inputmode="numeric" placeholder="${fmtInt(odo())}"></div>
+    <div class="field">Пробег по приборке (необязательно) <input type="number" id="fOdo" inputmode="numeric" placeholder="${cfOdoNow() !== null ? fmtInt(cfOdoNow()) + ' — с мотоцикла' : fmtInt(odo())}"></div>
     <div class="list" style="margin-top:8px">${hist}</div>
     <div class="btns">
       <button class="btn-acc" onclick="saveFuel()">Сохранить</button>
@@ -3393,7 +3393,8 @@ function openFuel() {
 function saveFuel() {
   const l = parseFloat(($('fL').value || '').replace(',', '.'));
   if (!(l > 0 && l < 60)) { toast('Введи литры'); return; }
-  const o = parseFloat($('fOdo').value), hasO = o > 0 && o < 1e6;
+  let o = parseFloat($('fOdo').value); if (!(o > 0)) { const c = cfOdoNow(); if (c !== null) o = c; }
+  const hasO = o > 0 && o < 1e6;
   if (hasO) setOdo(o);
   const ft = $('fType').value, pr = parseFloat(($('fPr').value || '').replace(',', '.'));
   S.set.fuelType = ft; if (pr > 0) S.set.fuelPrice = pr;
@@ -3678,18 +3679,53 @@ async function aiSend(said) {
 }
 // ===== CFMOTO Ride: данные мотоцикла читаем с экрана их приложения (служба спецвозможностей) =====
 const CF_NAMES = { oil_box_percent:'Запас хода', vehicleName:'Мотоцикл', oil_box_type:'Топливо' };
+const cfOn = () => S.set.cfOn !== false;   // общий выключатель синхронизации с T-Box / CFMOTO Ride
 async function cfPoll() {
-  if (!SOSP || DEMO) return;
+  if (!SOSP || DEMO || !cfOn()) return;
   try {
     const r = await SOSP.cf(); if (!r) return;
     S.cfInfo = { a11y:r.a11y, installed:r.installed };
     if (r.at && (!S.cf || r.at > S.cf.t)) { let d = {}; try { d = JSON.parse(r.data || '{}'); } catch(e) {}
-      if (Object.keys(d).length) { S.cf = { t:r.at, data:d }; save(); renderFuel(); } }
+      if (Object.keys(d).length) { S.cf = { t:r.at, data:d }; cfApplyOdo(); save(); renderFuel(); } }
   } catch(e) {}
+  if (S.set.cfAlarm !== false && SOSP.cfNotes) {
+    try { const r = await SOSP.cfNotes({ since:S.cfNoteT || (Date.now() - 600000) }); let a = []; try { a = JSON.parse(r && r.data || '[]'); } catch(e) {}
+      for (const n of a) { S.cfNoteT = Math.max(S.cfNoteT || 0, n.t); cfNote(n); } if (a.length) save(); } catch(e) {}
+  }
+}
+// Уведомление CFMOTO Ride → тревога / ошибка / просто запись
+function cfNote(n) {
+  const txt = ((n.title || '') + ' ' + (n.text || '')).trim(), low = txt.toLowerCase();
+  const alarm = /вибрац|vibrat|shak|сдвин|перемещ|moved|moving|geo.?fence|геозон|электронн\S* забор|fence|тревог|alarm|наклон|tilt|упал|fall|crash|угон|theft/.test(low);
+  const fault = !alarm && /ошибк|неисправ|fault|error|dtc|abs|check|engine|двигател|аккумулят|battery|напряжен|voltage|tpms|давлен|pressure/.test(low);
+  const kind = alarm ? 'alarm' : fault ? 'fault' : 'info';
+  S.cfLog = [{ t:n.t, kind, txt }].concat(S.cfLog || []).slice(0, 30);
+  if (kind === 'info') return;
+  try { navigator.vibrate && navigator.vibrate(alarm ? [400, 150, 400, 150, 400] : [250, 120, 250]); } catch(e) {}
+  try { const C = new (window.AudioContext || window.webkitAudioContext)(), o = C.createOscillator(), g = C.createGain(); o.frequency.value = alarm ? 1250 : 700; o.connect(g); g.connect(C.destination); g.gain.value = .25; o.start(); setTimeout(() => { o.stop(); C.close(); }, alarm ? 1200 : 600); } catch(e) {}
+  try { if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance((alarm ? 'Внимание! Мотоцикл: ' : 'Ошибка мотоцикла: ') + txt); u.lang = 'ru-RU'; speechSynthesis.speak(u); } } catch(e) {}
+  showModal(`<h3 style="color:${alarm ? '#ff3b30' : '#ffb300'}">${alarm ? '🚨 Мотоцикл: тревога' : '⚠️ Мотоцикл: ошибка'}</h3>
+    <p style="text-transform:none;font-size:18px;line-height:1.35">${esc(txt)}</p>
+    <p class="muted" style="text-transform:none">${new Date(n.t).toLocaleString('ru-RU')} · из CFMOTO Ride (T-Box)</p>
+    <div class="btns">${fault && S.set.aiKey ? '<button onclick="closeModal();openAi();setTimeout(()=>{const q=$(\'aiQ\');if(q){q.value=\'Что значит ошибка CFMOTO 800MT-X: ' + esc(txt).replace(/'/g, '') + '\';}},300)">🤖 Что это значит</button>' : ''}<button onclick="closeModal();cfOpenApp()">Открыть CFMOTO Ride</button><button class="btn-acc" onclick="closeModal()">Понятно</button></div>`);
+}
+function cfOpenApp() { try { if (SOSP && SOSP.cfScan) SOSP.cfScan({ ms:600000 }); } catch(e) {} }
+// Пробег с мотоцикла (ODO) — подставляем в приложение, чтобы расход, запас хода и ТО считались по настоящему пробегу
+function cfOdoNow() {
+  if (!cfOn() || S.set.cfOdo === false || !S.cf || Date.now() - S.cf.t > 2 * 3600000) return null;
+  const v = parseFloat(String(cfParse(S.cf.data)['Пробег (ODO)'] || '').replace(/[^\d.]/g, ''));
+  return v > 0 && v < 1e6 ? v : null;
+}
+function cfApplyOdo() {
+  const v = cfOdoNow(); if (v === null || v < 300 || speedMs > 1) return;
+  if (S.cfOdoLast && v < S.cfOdoLast) return;   // пробег назад не идёт — значит, прочитали не то
+  if (Math.abs(v - odo()) >= 0.5) { setOdo(v); toast(`ODO с мотоцикла: ${fmtInt(v)} км`, 2500); }
+  S.cfOdoLast = v;
 }
 let cfScanT = 0;
 async function cfScan(manual) {
   if (!SOSP || DEMO) return;
+  if (!cfOn()) { if (manual) toast('Синхронизация с T-Box выключена — включи в 🏍 CFMOTO', 3000); return; }
   if (!manual) { if (S.set.cfAuto === false || !(S.cfInfo && S.cfInfo.a11y && S.cfInfo.installed)) return;
     if (speedMs > 1 || (S.yt && S.yt.open && S.yt.cur) || document.hidden) return;
     if (Date.now() - cfScanT < 30 * 60000) return; }
@@ -3712,6 +3748,19 @@ function cfParse(d) {   // понятные поля из экрана CFMOTO Ri
     if (k >= 0) o['Последняя поездка: пробег'] = nx[k] + ' км';
     const v = nx.findIndex(x => /^km\/h$/i.test(x)); if (v > 0) o['Последняя поездка: средняя'] = nx[v - 1] + ' км/ч';
   }
+  // Пробег (ODO): «ODO», «Одометр», «Общий пробег», «Total mileage»
+  i = seq.findIndex(x => /^(odo|одометр|общий пробег|пробег|total mileage|mileage|odometer)(?=[\s:：]|\d|$)/i.test(x));
+  if (i >= 0) { const m = (seq[i] + ' ' + seq.slice(i + 1, i + 3).join(' ')).replace(/\s/g, ' ').match(/(\d[\d ]*[\d](?:[.,]\d+)?|\d)\s*(km|км)?/i);
+    if (m) { const v = parseFloat(m[1].replace(/ /g, '').replace(',', '.')); if (v > 0 && v < 1e6) o['Пробег (ODO)'] = v + ' км'; } }
+  // Давление в шинах (TPMS)
+  const tp = seq.map((x, j) => ({ x, j })).filter(({ x }) => /\d+([.,]\d+)?\s*(kpa|кпа|bar|бар|psi)\b/i.test(x) || (/^(kpa|кпа|bar|бар|psi)$/i.test(x)));
+  if (tp.length) {
+    const vals = tp.map(({ x, j }) => /^(kpa|кпа|bar|бар|psi)$/i.test(x) ? (seq[j - 1] || '') + ' ' + x : x);
+    const lbl = j => { for (let q = j - 1; q >= Math.max(0, j - 3); q--) { const w = String(seq[q]).toLowerCase(); if (/перед|front|^f$/.test(w)) return 'перед'; if (/зад|rear|^r$/.test(w)) return 'зад'; } return ''; };
+    o['Давление в шинах'] = vals.map((v, k) => (lbl(tp[k].j) ? lbl(tp[k].j) + ' ' : '') + v.replace(/kpa/i, 'кПа').replace(/bar/i, 'бар')).slice(0, 2).join(' · ');
+  }
+  i = seq.findIndex(x => /напряжен|voltage|аккумулятор|battery/i.test(x));
+  if (i >= 0) { const v = seq.slice(i, i + 3).join(' ').match(/(\d+([.,]\d+)?)\s*v\b/i); if (v) o['Аккумулятор'] = v[1] + ' В'; }
   return o;
 }
 function openCf() {
@@ -3721,7 +3770,8 @@ function openCf() {
   showModal(`<h3>🏍 CFMOTO Ride</h3>
     <p class="muted" style="text-transform:none">${S.cf ? 'Обновлено ' + new Date(S.cf.t).toLocaleString('ru-RU') : 'Данных ещё нет.'} ${inf.installed === false ? '· CFMOTO Ride не установлен' : ''}${inf.a11y === false ? '· нужна служба спецвозможностей 800MT-X Dash' : ''}</p>
     <div class="list">${rows || '<p class="muted">Открой CFMOTO Ride с подключённым мотоциклом или нажми «Обновить сейчас».</p>'}</div>
-    <div class="field" style="display:flex;justify-content:space-between;align-items:center">Обновлять автоматически (на стоянке, раз в 30 мин) <input type="checkbox" id="cfAuto" ${S.set.cfAuto !== false ? 'checked' : ''} onchange="S.set.cfAuto=this.checked;save(true)"></div>
+    ${(S.cfLog || []).length ? `<div class="list" style="margin-top:6px">${S.cfLog.slice(0, 6).map(l => `<div class="logitem" style="text-transform:none">${l.kind === 'alarm' ? '🚨' : l.kind === 'fault' ? '⚠️' : 'ℹ️'} ${new Date(l.t).toLocaleString('ru-RU', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })} · ${esc(l.txt)}</div>`).join('')}</div>` : ''}
+    ${[['cfOn', 'Синхронизация с T-Box (CFMOTO Ride)'], ['cfAuto', 'Обновлять автоматически (на стоянке, раз в 30 мин)'], ['cfOdo', 'Брать пробег (ODO) с мотоцикла'], ['cfAlarm', 'Тревоги и ошибки мотоцикла — на экран и голосом']].map(([k, t]) => `<div class="field" style="display:flex;justify-content:space-between;align-items:center;text-transform:none${k !== 'cfOn' && !cfOn() ? ';opacity:.4;pointer-events:none' : ''}">${t} <input type="checkbox" ${S.set[k] !== false ? 'checked' : ''} onchange="S.set.${k}=this.checked;save(true);${k === 'cfOn' ? 'openCf();renderFuel()' : ''}"></div>`).join('')}
     <div class="btns"><button class="btn-acc" onclick="closeModal();cfScan(true)">⟳ Обновить сейчас</button><button onclick="closeModal()">Закрыть</button></div>`);
 }
 setInterval(cfPoll, 20000); setTimeout(cfPoll, 4000);

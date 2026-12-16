@@ -146,6 +146,13 @@ public class SosPlugin extends Plugin {
         r.put("installed", getContext().getPackageManager().getLaunchIntentForPackage("com.cfmoto.cfmotointernational") != null);
         call.resolve(r);
     }
+    // Уведомления CFMOTO Ride, пойманные слушателем уведомлений
+    @PluginMethod
+    public void cfNotes(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("data", MediaListener.notesJson((long) (double) call.getDouble("since", 0.0)));
+        call.resolve(r);
+    }
     // Авто-сбор: на ~8 с открываем CFMOTO Ride, служба читает и листает экран, потом возвращаемся в приборку
     @PluginMethod
     public void cfScan(PluginCall call) {
