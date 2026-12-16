@@ -809,7 +809,7 @@
   <button id="setBtn" onclick="openSettings()" aria-label="Настройки">⚙<span> Настройки</span></button>
   <button id="modeSw" onclick="toggleMode()" aria-label="ON-ROAD или OFF-ROAD"><span class="trk"><span class="knob"></span></span><span class="ml">ON-ROAD</span><span class="ms">ON</span></button>
 </div>
-<button id="lockBtn">🔒 Держи 1,5 с — разблокировать</button>
+<button id="lockBtn">⇡ Свайп вверх — разблокировать</button>
 <!-- служебные элементы (старые кнопки и датчик перегрузок) — скрыты, чтобы не ломать логику -->
 <div id="legacy" style="display:none">
         <svg viewBox="0 0 120 70">
@@ -889,7 +889,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '16.12 · v65' + (NATIVE ? ' · Android' : '');
+const APP_VER = '16.12 · v66' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -4632,14 +4632,28 @@ function setLock(v) {
   const lc = $('lockChip'); if (lc) { lc.classList.toggle('on', v); lc.textContent = v ? '🔒' : '🔒'; }
   if (v) { closeModal(); toast('🔒 Экран заблокирован', 1000); } else toast('🔓 Разблокировано', 900);
 }
-holdable($('lockBtn'), 1500,
-  () => { if (locked) setLock(false); },
-  () => { if (!locked) setLock(true); else toast('Держи 🔒 1,5 с', 1000); });
+
 holdable($('lockChip'), 1500,
   () => { if (locked) setLock(false); },
-  () => { if (!locked) setLock(true); else toast('Держи 🔒 1,5 с', 1000); });
-$('lockOverlay').addEventListener('touchstart', e => { e.preventDefault(); toast('Держи 🔒 1,5 с', 1000); }, { passive:false });
-$('lockOverlay').addEventListener('mousedown', () => toast('Держи 🔒 1,5 с', 1000));
+  () => { if (!locked) setLock(true); else toast('⇡ Свайп снизу вверх', 1000); });
+// Разблокировка свайпом снизу вверх (как на телефоне): начать в нижней трети экрана и провести вверх на четверть экрана
+let swY = null, swX = null;
+let swJust = 0;
+const swStart = (x, y) => { const h = window.innerHeight; swY = y > h * 0.62 ? y : null; swX = x; $('lockOverlay').style.setProperty('--sw', 0); };
+const swMove = y => { if (swY === null) return; const f = Math.max(0, Math.min(1, (swY - y) / (window.innerHeight * 0.25))); $('lockBtn').style.setProperty('--p', f); if (f >= 1) { swY = null; swJust = Date.now(); $('lockBtn').style.setProperty('--p', 0); setLock(false); } };
+const swEnd = () => { if (swY !== null) toast('⇡ Проведи снизу вверх', 1000); swY = null; $('lockBtn').style.setProperty('--p', 0); };
+$('lockOverlay').addEventListener('touchstart', e => { e.preventDefault(); const t = e.touches[0]; swStart(t.clientX, t.clientY); }, { passive:false });
+$('lockOverlay').addEventListener('touchmove', e => { e.preventDefault(); swMove(e.touches[0].clientY); }, { passive:false });
+$('lockOverlay').addEventListener('touchend', e => { e.preventDefault(); swEnd(); }, { passive:false });
+$('lockBtn').addEventListener('touchstart', e => { e.preventDefault(); const t = e.touches[0]; swStart(t.clientX, t.clientY); }, { passive:false });
+$('lockBtn').addEventListener('mousedown', e => swStart(e.clientX, e.clientY));
+$('lockBtn').addEventListener('mousemove', e => { if (e.buttons) swMove(e.clientY); });
+$('lockBtn').addEventListener('mouseup', swEnd);
+$('lockBtn').addEventListener('touchmove', e => { e.preventDefault(); swMove(e.touches[0].clientY); }, { passive:false });
+$('lockBtn').addEventListener('touchend', swEnd);
+$('lockOverlay').addEventListener('mousedown', e => swStart(e.clientX, e.clientY));
+$('lockOverlay').addEventListener('mousemove', e => { if (e.buttons) swMove(e.clientY); });
+$('lockOverlay').addEventListener('mouseup', swEnd);
 
 /* ====== Масштаб ====== */
 function physOrientAngle() {
