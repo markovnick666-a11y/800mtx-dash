@@ -758,7 +758,7 @@
       <button class="mmbtn" id="mmLay" onclick="cycleLayer()">🗺</button>
       <button class="mmbtn" id="mmTil" onclick="toggleTiles()" title="Свернуть или развернуть блоки" aria-label="Свернуть или развернуть блоки">▸▸</button>
       <div class="mmroute" id="mmRoute" style="display:none"><div class="rrow"><div id="mmRt"></div><button class="vcnt" id="mmVcnt" style="display:none" title="Точки по пути" onclick="toggleViaChips()"></button><div class="rbar"><button class="gob" id="goBtn" title="В путь" onclick="toggleGo()">▶ В путь</button><button title="Отменить маршрут" aria-label="Отменить маршрут" onclick="askClearRoute()">✕</button><button title="Изменить цель" aria-label="Изменить цель" onclick="editRoute()">✎</button><button title="Добавить точку" aria-label="Добавить точку" onclick="openRoute(true)">＋</button><button title="Заправки по маршруту" aria-label="Заправки по маршруту" onclick="openFuelStops()">⛽</button></div></div><div class="rprog" id="mmProg" onclick="if(S.route&&S.route.fstops&&S.route.fstops.length)openFuelStops()"><i class="ps"></i><div class="tr" id="mmProgTr"><b id="mmProgFill"></b><em id="mmProgDot"></em></div><i class="pf"></i></div><div class="vchips" id="mmVia"></div></div>
-      <div id="mmCross"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="crG" gradientUnits="userSpaceOnUse" x1="4" y1="4" x2="36" y2="36"><stop offset="0" stop-color="#00e5a8"/><stop offset=".5" stop-color="#00cfd6"/><stop offset="1" stop-color="#1e8bff"/></linearGradient></defs><g stroke-linecap="round"><path d="M20 4V36M4 20H36" stroke="#04161c" stroke-width="6.5" opacity=".55"/><path d="M20 4V36M4 20H36" stroke="url(#crG)" stroke-width="3.6"/></g></svg></div>
+      <div id="mmCross"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="crG" gradientUnits="userSpaceOnUse" x1="4" y1="4" x2="36" y2="36"><stop offset="0" stop-color="#00e5a8"/><stop offset=".5" stop-color="#00cfd6"/><stop offset="1" stop-color="#1e8bff"/></linearGradient></defs><g stroke-linecap="round"><path d="M20 4V36M4 20H36" stroke="#04161c" stroke-width="4.4" opacity=".55"/><path d="M20 4V36M4 20H36" stroke="url(#crG)" stroke-width="2.3"/></g></svg></div>
       <div id="mmExp"><div class="ex" id="mmExT">—</div><div class="eb"><button id="exB1" onclick="expVia()">＋ точка</button><button id="exB2" onclick="expDest()">🏁 сюда</button><button onclick="centerMe()">⌖</button></div></div>
       <div class="mmsrc" id="miniSrc"></div>
       <div class="mapoff" id="mapOff">🗺 Карта выключена — экономим батарею и трафик<button onclick="toggleMap(true)">Включить карту</button><button onclick="findFuel()">⛽ Ближайшие заправки</button><button onclick="openOffline()">🗺 Офлайн-карты</button></div>
@@ -889,7 +889,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '16.12 · v64' + (NATIVE ? ' · Android' : '');
+const APP_VER = '16.12 · v65' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
