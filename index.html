@@ -995,7 +995,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v77' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v78' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -3936,7 +3936,10 @@ async function cfScan(manual) {
   if (!cfOn()) { if (manual) toast('Синхронизация с T-Box выключена — включи в 🏍 CFMOTO', 3000); return; }
   if (!manual) { if (S.set.cfAuto === false || !(S.cfInfo && S.cfInfo.a11y && S.cfInfo.installed)) return;
     if (speedMs > 1 || (S.yt && S.yt.open && S.yt.cur) || document.hidden) return;
-    if (Date.now() - cfScanT < 30 * 60000) return; }
+    // только ночью (01:00–05:59), один раз за ночь — днём приложение не переключается на CFMOTO Ride
+    const h = new Date().getHours(), night = new Date().toDateString();
+    if (h < 1 || h > 5 || S.cfNight === night) return;
+    S.cfNight = night; save(); }
   cfScanT = Date.now();
   try { await SOSP.cfScan({ ms:8000 }); toast('CFMOTO Ride: собираю данные мотоцикла…', 2500); setTimeout(cfPoll, 9500); setTimeout(cfPoll, 14000); }
   catch(e) { if (manual) toast(String(e && e.message || e), 3000); }
@@ -3979,11 +3982,11 @@ function openCf() {
     <p class="muted" style="text-transform:none">${S.cf ? 'Обновлено ' + new Date(S.cf.t).toLocaleString('ru-RU') : 'Данных ещё нет.'} ${inf.installed === false ? '· CFMOTO Ride не установлен' : ''}${inf.a11y === false ? '· нужна служба спецвозможностей 800MT-X Dash' : ''}</p>
     <div class="list">${rows || '<p class="muted">Открой CFMOTO Ride с подключённым мотоциклом или нажми «Обновить сейчас».</p>'}</div>
     ${(S.cfLog || []).length ? `<div class="list" style="margin-top:6px">${S.cfLog.slice(0, 6).map(l => `<div class="logitem" style="text-transform:none">${l.kind === 'alarm' ? '🚨' : l.kind === 'fault' ? '⚠️' : 'ℹ️'} ${new Date(l.t).toLocaleString('ru-RU', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })} · ${esc(l.txt)}</div>`).join('')}</div>` : ''}
-    ${[['cfOn', 'Синхронизация с T-Box (CFMOTO Ride)'], ['cfAuto', 'Обновлять автоматически (на стоянке, раз в 30 мин)'], ['cfOdo', 'Брать пробег (ODO) с мотоцикла'], ['cfAlarm', 'Тревоги и ошибки мотоцикла — на экран и голосом']].map(([k, t]) => `<div class="field" style="display:flex;justify-content:space-between;align-items:center;text-transform:none${k !== 'cfOn' && !cfOn() ? ';opacity:.4;pointer-events:none' : ''}">${t} <input type="checkbox" ${S.set[k] !== false ? 'checked' : ''} onchange="S.set.${k}=this.checked;save(true);${k === 'cfOn' ? 'openCf();renderFuel()' : ''}"></div>`).join('')}
+    ${[['cfOn', 'Синхронизация с T-Box (CFMOTO Ride)'], ['cfAuto', 'Обновлять автоматически ночью (раз за ночь, 01:00–06:00)'], ['cfOdo', 'Брать пробег (ODO) с мотоцикла'], ['cfAlarm', 'Тревоги и ошибки мотоцикла — на экран и голосом']].map(([k, t]) => `<div class="field" style="display:flex;justify-content:space-between;align-items:center;text-transform:none${k !== 'cfOn' && !cfOn() ? ';opacity:.4;pointer-events:none' : ''}">${t} <input type="checkbox" ${S.set[k] !== false ? 'checked' : ''} onchange="S.set.${k}=this.checked;save(true);${k === 'cfOn' ? 'openCf();renderFuel()' : ''}"></div>`).join('')}
     <div class="btns"><button class="btn-acc" onclick="closeModal();cfScan(true)">⟳ Обновить сейчас</button><button onclick="closeModal()">Закрыть</button></div>`);
 }
 setInterval(cfPoll, 20000); setTimeout(cfPoll, 4000);
-setTimeout(() => cfScan(false), 25000); setInterval(() => cfScan(false), 5 * 60000);
+setInterval(() => cfScan(false), 10 * 60000);
 // Тур по функциям за минуту: поверх симуляции поездки по очереди показывает всё приложение. Настоящие сообщения не отправляет.
 function featureTour() {
   if (!DEMO) startDemo();
