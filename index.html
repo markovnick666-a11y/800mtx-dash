@@ -133,7 +133,7 @@
   .maplibregl-ctrl-attrib, .leaflet-control-attribution, .mmsrc { text-transform:none; }
   .mmbtn.mmgo, .mmbtn.mmrt { font-size:12px; letter-spacing:.6px; }
   /* Основная зона */
-  .main { display:grid; grid-template-columns:minmax(0,0.74fr) minmax(0,1.85fr) minmax(0,0.84fr); grid-template-rows:minmax(0,1fr); gap:6px; min-height:0; overflow:hidden; }
+  .main { display:grid; grid-template-columns:minmax(0,0.66fr) minmax(0,2.6fr) minmax(0,0.74fr); grid-template-rows:minmax(0,1fr); gap:6px; min-height:0; overflow:hidden; }
   .col { display:flex; flex-direction:column; gap:6px; min-height:0; overflow:hidden; }
   .col > * { min-height:0; }
   .panel { overflow:hidden; }
@@ -238,7 +238,7 @@
   .tmini .ex { font-size:12px; color:var(--accent); }
   #app.tmin .tiles { display:none; }
   #app.tmin .tmini { display:flex; }
-  #app.tmin:not(.port) .main { grid-template-columns:minmax(0,0.74fr) minmax(0,2.69fr) minmax(0,0.24fr); }
+  #app.tmin:not(.port) .main { grid-template-columns:minmax(0,0.6fr) minmax(0,3.2fr) minmax(0,0.22fr); }
   #app.port.tmin .main > .col:nth-child(3) { height:34px; }
   #app.port .tmini { flex-direction:row; justify-content:space-around; padding:2px 6px; }
   #app.port .tmini div { flex-direction:row; gap:4px; align-items:baseline; }
@@ -845,7 +845,7 @@
     <div class="octrl"><button onclick="centerMe()" aria-label="Отцентровать" title="Отцентровать">⌖</button><button onclick="miniZoom(1)" aria-label="Приблизить">+</button><button onclick="miniZoom(-1)" aria-label="Отдалить">−</button><button onclick="cycleLayer()" aria-label="Слой карты">🗺</button><button onclick="openYT()" aria-label="YouTube" title="YouTube">▶</button><button onclick="musToggle()" aria-label="Музыка" title="Музыка">🎵</button></div>
   </div>
   <div class="obadgerow"><div class="obadge" id="oBadge"></div></div>
-  <div class="omus" id="oMus" style="display:none"><span class="omt" id="oMusT" onclick="musToggle(true)">🎵</span><button onclick="musKey('prev')" aria-label="Назад">⏮</button><button onclick="musKey('toggle')" aria-label="Пауза">⏯</button><button onclick="musKey('next')" aria-label="Вперёд">⏭</button></div>
+  <div class="omus" id="oMus" style="display:none"><span class="omt" id="oMusT" onclick="musToggle(true)">🎵</span><button onclick="musKey('prev')" aria-label="Назад">⏮</button><button id="oMusPP" onclick="musKey('toggle')" aria-label="Пауза или play">⏸</button><button onclick="musKey('next')" aria-label="Вперёд">⏭</button></div>
   <div class="obot"><button onclick="openMenu()">☰ Меню</button><button onclick="aiMic()" aria-label="Сказать Claude">🎤</button><button onclick="openSettings()">⚙</button></div>
 </div>
 <div id="splash"><video id="introVid" src="intro3.mp4" poster="intro3.jpg" muted playsinline webkit-playsinline preload="auto"></video></div>
@@ -1040,7 +1040,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v97' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v98' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -5173,8 +5173,9 @@ function renderOem() {
   else if (svcL !== null && svcL <= 500) txt = svcL < 0 ? '🔧 ТО просрочено' : `🔧 ТО через ${fmtInt(svcL)} км`;
   else if (DEMO) txt = 'Симуляция';
   oSet('oBadge', txt); oCls('oBadge', 'obadge' + (txt ? ' on' : '') + (red ? ' rd' : ''));
-  const mb = $('musBar'), mt = oTxt('musT'), ma = oTxt('musA'), mOn = !!(mt && mt !== 'Музыка');
-  $('oMus').style.display = mOn ? '' : 'none'; if (mOn) oSet('oMusT', '🎵 ' + esc(mt) + (ma ? ' · <span style="color:var(--o-dim)">' + esc(ma) + '</span>' : ''));
+  const st = musSt || {}, mt = oTxt('musT'), ma = oTxt('musA'), mOn = !!(MC && getComputedStyle($('musBar')).display !== 'none');
+  $('oMus').style.display = mOn ? '' : 'none';
+  if (mOn) { oSet('oMusT', '🎵 ' + esc(mt) + (ma ? ' · <span style="color:var(--o-dim)">' + esc(ma) + '</span>' : '')); oSet('oMusPP', (st.playing || st.active) ? '⏸' : '▶'); }
   let prog = null;
   if (S.route && S.route.geom && S.route.geom.length > 1 && !routeCum) { const g = S.route.geom; routeCum = [0]; for (let i = 1; i < g.length; i++) routeCum.push(routeCum[i-1] + hav(g[i-1][0], g[i-1][1], g[i][0], g[i][1])); }
   if (S.route && S.route.geom && cur && routeCum && routeCum.length === S.route.geom.length) { let bi = 0, bd = 1e9; S.route.geom.forEach((g, i) => { const d = hav(cur.lat, cur.lon, g[0], g[1]); if (d < bd) { bd = d; bi = i; } }); const T = routeCum[routeCum.length - 1]; prog = T > 0 ? routeCum[bi] / T : 0; }
