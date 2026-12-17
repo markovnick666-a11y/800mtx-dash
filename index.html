@@ -1024,7 +1024,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v86' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v87' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -2033,7 +2033,7 @@ function cleanLine(c) {
     const b = [a[0]];
     for (let i = 1; i < a.length - 1; i++) {
       const A = b[b.length - 1], B = a[i], C = a[i + 1], ab = M(A, B), bc = M(B, C), ac = M(A, C);
-      if (ab < 60 && bc < 60 && ac < Math.max(ab, bc) * 0.45) continue;
+      if (ab < 150 && bc < 150 && ac < Math.max(ab, bc) * 0.5) continue;
       b.push(B);
     }
     b.push(a[a.length - 1]); a = b;
@@ -3996,6 +3996,20 @@ function cfNote(n) {
 function cfOpenApp() { try { if (SOSP && SOSP.cfScan) SOSP.cfScan({ ms:600000 }); } catch(e) {} }
 // Пробег с мотоцикла (ODO) — подставляем в приложение, чтобы расход, запас хода и ТО считались по настоящему пробегу
 // Пробег с T-Box («Всего поездки» в CFMOTO Ride) — самый точный: выставляем по нему ODO приложения
+// v87: на v86 первая сверка с T-Box не сдвинула заправки с ручным пробегом — запас хода показывал 0. Чиним один раз.
+(function () {
+  try {
+    if (!S.cfOdoLast || S.mig87 || !S.fuel || !S.fuel.length) { S.mig87 = true; return; }
+    const last = S.fuel[S.fuel.length - 1], now = odo();
+    if (last.odo > now + 1) {
+      const since = (S.rides || []).filter(r => r.start > last.t).reduce((a, r) => a + (r.km || 0), 0) + (S.ride ? S.ride.km || 0 : 0);
+      const d = (now - since) - last.odo;
+      S.fuel.forEach(f => { if (f.od) f.odo = +(f.odo + d).toFixed(1); });
+      if (S.svcAt && !S.svcFix87) { S.svcAt = +(S.svcAt + d).toFixed(1); }
+    }
+    S.mig87 = true; save();
+  } catch (e) {}
+})();
 function cfOdoNow() {
   if (!cfOn() || S.set.cfOdo === false || !S.cf) return null;
   const P = cfParse(S.cf.data), v = parseFloat(String(P['Пробег (ODO)'] || P['Всего по T-Box'] || '').replace(/[^\d.]/g, ''));
@@ -4009,7 +4023,7 @@ function cfApplyOdo() {
   const d = v - odo();
   if (Math.abs(d) >= 0.5) {
     const first = !S.cfOdoLast;
-    if (first && S.svcAt) S.svcAt = +(S.svcAt + d).toFixed(1);   // первая сверка: «до ТО» остаётся прежним
+    if (first) { if (S.svcAt) S.svcAt = +(S.svcAt + d).toFixed(1); S.fuel.forEach(f => { if (f.od) f.odo = +(f.odo + d).toFixed(1); }); S.mig87 = true; }   // первая сверка: «до ТО» и заправки сдвигаем в новую шкалу
     setOdo(v); toast(`ODO по T-Box: ${fmtInt(v)} км`, 2500);
   }
   S.cfOdoLast = v; save();
