@@ -667,8 +667,8 @@
   .ocrn .olbl { font-size:10px; letter-spacing:1.6px; color:var(--o-dim); }
   .ocrn .orow { font-size:10px; flex-wrap:wrap; overflow:visible; white-space:normal; row-gap:0; } .ocrn .orow b { font-size:15px; margin-right:4px; }
   .ocrn.tr .orow, .ocrn.br .orow { justify-content:flex-end; }
-  .ocrn .obig { font-size:clamp(28px, 9vw, 46px); }
-  .ocrn .oval { font-size:clamp(18px, 6vw, 28px); }
+  .ocrn .obig { font-size:clamp(24px, 7.5vw, 40px); line-height:1; }
+  .ocrn .oval { font-size:clamp(17px, 5.5vw, 26px); line-height:1.05; }
   .ocrn .osub { font-size:11px; }
   .obadgerow { grid-area:badge; display:flex; justify-content:center; }
   .obadgerow .obadge:not(.on) { display:none; }
@@ -831,11 +831,12 @@
       <div class="onomap"><b style="font-size:30px">🗺</b><span>Карта выключена</span></div>
     </div>
     <div class="ocrn tl"><div class="olbl">Trip A</div><div class="obig" id="oTrip">0.0<small>km</small></div>
-      <div class="orow"><span>Макс</span><b id="oMax">0</b><span>Сред</span><b id="oAvg">0</b></div></div>
-    <div class="ocrn tr"><div class="olbl">Погода</div><div class="oval" id="oWx">--°</div><div class="osub" id="oRain">—</div><div class="osub" id="oSun">—</div></div>
-    <div class="ocrn bl"><div class="olbl">Сегодня</div><div class="oval" id="oDay">0.0<small>km</small></div>
-      <div class="orow"><span>В движении</span><b id="oMov">0:00</b></div><div class="osub" id="oRange">—</div></div>
-    <div class="ocrn br"><div class="olbl">Наклон</div><div class="oval" id="oLean">0°</div><div class="orow r"><span>Макс L</span><b id="oML">0°</b><span>R</span><b id="oMR">0°</b></div></div>
+      <div class="orow"><span>макс</span><b id="oMax">0</b><span>ср</span><b id="oAvg">0</b><small>км/ч</small></div>
+      <div class="orow"><span>поездка</span><b id="oRide">—</b><span>одо</span><b id="oOdo">0</b></div></div>
+    <div class="ocrn tr"><div class="olbl">Погода</div><div class="oval" id="oWx">--°</div><div class="osub" id="oRain">—</div><div class="osub" id="oSun">—</div><div class="osub" id="oSvc2">—</div></div>
+    <div class="ocrn bl"><div class="olbl" id="oFuelLbl">Топливо</div><div class="oval" id="oFuel">—</div><div class="osub" id="oFuelL">—</div>
+      <div class="orow"><span>сегодня</span><b id="oDay">0.0</b><span>в движ.</span><b id="oMov">0:00</b></div></div>
+    <div class="ocrn br"><div class="olbl" id="oLeanLbl">Наклон</div><div class="oval" id="oLean">0°</div><div class="orow r" id="oLeanRow"><span>макс L</span><b id="oML">0°</b><span>R</span><b id="oMR">0°</b></div><div class="osub" id="oAlt">—</div></div>
     <div class="octrl"><button onclick="centerMe()" aria-label="Отцентровать" title="Отцентровать">⌖</button><button onclick="miniZoom(1)" aria-label="Приблизить">+</button><button onclick="miniZoom(-1)" aria-label="Отдалить">−</button><button onclick="cycleLayer()" aria-label="Слой карты">🗺</button></div>
   </div>
   <div class="obadgerow"><div class="obadge" id="oBadge"></div></div>
@@ -1034,7 +1035,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v90' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v91' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -5063,12 +5064,12 @@ function oemMove(intoOem) {
 function oemSize() {
   const v = $('oemView'), r = document.querySelector('.oarena'), bx = document.querySelector('.oringbox'); if (!v || !r || !r.clientHeight) return;
   // круг почти во всю ширину; по высоте оставляем место под данные сверху и снизу
-  const sz = Math.max(120, Math.floor(Math.min(r.clientWidth * 0.9, r.clientHeight - 96)));
+  const sz = Math.max(120, Math.floor(Math.min(r.clientWidth * 0.76, r.clientHeight - 104)));
   if (bx.offsetWidth !== sz) { bx.style.width = bx.style.height = sz + 'px'; }
   if (bx._rb !== sz) { bx._rb = sz; bx.style.setProperty('--rb', sz + 'px'); }
   // карта во весь экран под затемнением, её центр — в центре круга
   const vr = v.getBoundingClientRect(), br = bx.getBoundingClientRect();
-  const cx = br.left - vr.left + br.width / 2, cy = br.top - vr.top + br.height / 2, R = br.width * 0.46;
+  const cx = br.left - vr.left + br.width / 2, cy = br.top - vr.top + br.height / 2, R = br.width * 0.48;
   const W = Math.ceil(2 * Math.max(cx, vr.width - cx)), H = Math.ceil(2 * Math.max(cy, vr.height - cy));
   const m = $('mini');
   if (m && m.parentNode === v) {
@@ -5136,17 +5137,25 @@ function renderOem() {
   oCls('oLSos', 'olamp' + (S.set.sos ? ' rd' : '')); $('oLSos').style.display = S.set.sos ? '' : 'none';
   oSet('oTrip', `${(S.tripA || 0).toFixed(1)}<small>km</small>`);
   oSet('oMax', oTxt('tripMax').replace(/[^\d.,]/g, '') || '0'); oSet('oAvg', oTxt('tripAvg').replace(/[^\d.,]/g, '') || '0');
-  oSet('oDay', `${(S.dayKm || 0).toFixed(1)}<small>km</small>`); oSet('oMov', oTxt('moving') || '0:00');
-  oSet('oRange', fs.range != null ? `⛽ запас ${fmtInt(fs.range)} км` : '⛽ отметь заправку');
+  oSet('oRide', (oTxt('rideKm').replace(/[^\d.,]/g, '') || '—')); oSet('oOdo', fmtInt(odo()));
+  oSet('oDay', `${(S.dayKm || 0).toFixed(1)}`); oSet('oMov', oTxt('moving') || '0:00');
+  oSet('oFuelLbl', fs.range != null ? 'Запас хода' : 'Топливо');
+  oSet('oFuel', fs.range != null ? `${fmtInt(fs.range)}<small>км</small>` : (cfRange() != null ? `${fmtInt(cfRange())}<small>км</small>` : '—'));
+  oSet('oFuelL', fs.rem != null ? `${fs.rem.toFixed(1)} л${cfRange() != null ? ' · CFMOTO ' + fmtInt(cfRange()) : ''}` : (cfRange() != null ? 'CFMOTO · без доп. баков' : 'отметь заправку'));
   const w = oTxt('wxWind'); oSet('oWx', `${oTxt('wxTemp') || '--°'}${w ? '<small>' + w + '</small>' : ''}`);
   oSet('oRain', rainTxt ? '🌧 ' + rainTxt : '—');
-  const sun = (oTxt('wxSun').match(/\d{1,2}:\d{2}/) || [''])[0]; oSet('oSun', sun ? '🌅 закат ' + sun : '—');
+  const sun = (oTxt('wxSun').match(/\d{1,2}:\d{2}/) || [''])[0]; oSet('oSun', sun ? '🌅 ' + sun : '—');
+  oSet('oSvc2', svcL !== null ? (svcL < 0 ? '🔧 ТО просрочено' : '🔧 ТО ' + fmtInt(svcL) + ' км') : '—');
   const lv = oTxt('leanVal').replace(/\s+/g, ''), noLean = !DEMO && !motionOn;
-  // на планшете без датчика наклона — вместо наклона высота и курс
-  const lb = $('oLean').parentNode; lb.querySelector('.olbl').textContent = noLean ? 'Высота · курс' : 'Наклон';
-  if (noLean) { oSet('oLean', altM != null ? `${fmtInt(altM)}<small>м</small>` : '—'); lb.querySelector('.orow').innerHTML = `<span>Курс</span><b>${meB != null && speedMs * 3.6 > 3 ? RUMB[Math.round(meB / 45) % 8] + ' ' + Math.round(meB) + '°' : '—'}</b>`; lb._alt = true; }
-  else { if (lb._alt) { lb._alt = false; lb.querySelector('.orow').innerHTML = '<span>Макс L</span><b id="oML">0°</b><span>R</span><b id="oMR">0°</b>'; }
-    oSet('oLean', /\d/.test(lv) ? lv : '0°'); oSet('oML', oTxt('maxL') || '0°'); oSet('oMR', oTxt('maxR') || '0°'); }
+  const crs = meB != null && speedMs * 3.6 > 3 ? RUMB[Math.round(meB / 45) % 8] + ' ' + Math.round(meB) + '°' : null;
+  if (noLean) {   // планшет без датчика наклона: высота + курс
+    oSet('oLeanLbl', 'Высота'); oSet('oLean', altM != null ? `${fmtInt(altM)}<small>м</small>` : '—');
+    oSet('oLeanRow', `<span>курс</span><b>${crs || '—'}</b>`); oSet('oAlt', '');
+  } else {
+    oSet('oLeanLbl', 'Наклон'); oSet('oLean', /\d/.test(lv) ? lv : '0°');
+    oSet('oLeanRow', `<span>макс L</span><b>${oTxt('maxL') || '0°'}</b><span>R</span><b>${oTxt('maxR') || '0°'}</b>`);
+    oSet('oAlt', altM != null ? `⛰ ${fmtInt(altM)} м${crs ? ' · ' + crs : ''}` : (crs ? '🧭 ' + crs : ''));
+  }
   let txt = '', red = false;
   if (low) { txt = `⛽ Заправься · ${fmtInt(fs.range)} км`; red = fs.range < 40; }
   else if (svcL !== null && svcL <= 500) txt = svcL < 0 ? '🔧 ТО просрочено' : `🔧 ТО через ${fmtInt(svcL)} км`;
