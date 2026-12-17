@@ -679,6 +679,17 @@
   #musBar.compact { top:48px; bottom:auto; left:auto; right:6px; width:min(64%, 520px); }
   #app:not(.port) #musBar.compact { width:auto; }
   #app.tmin .panel.ride { zoom:.8; }
+  /* v73: блоки свёрнуты в вертикали — Trip A ужимается в одну строку, карта забирает высоту */
+  #app.port.tmin .panel.ride { zoom:1; padding:6px 10px; min-height:0; height:auto; }
+  #app.port.tmin .panel.ride .row2, #app.port.tmin .panel.ride .motobg { display:none; }
+  #app.port.tmin .panel.ride > div:has(> #tripA) { display:flex; align-items:baseline; gap:10px; padding-right:150px; }
+  #app.port.tmin .panel.ride #tripA { font-size:34px; line-height:1; }
+  #app.port.tmin .panel.ride .tripstats { display:flex; gap:10px; align-items:baseline; margin:0; }
+  #app.port.tmin .panel.ride .tripstats .lbl { display:none; }
+  #app.port.tmin .panel.ride .tripstats .v2 { font-size:18px; }
+  #app.port.tmin .panel.ride .tripstats > div:first-child .v2::before { content:'макс '; font-size:10px; color:var(--muted); letter-spacing:.6px; }
+  #app.port.tmin .panel.ride .tripstats > div:nth-child(2) .v2::before { content:'ср '; font-size:10px; color:var(--muted); letter-spacing:.6px; }
+  #app.port.tmin .panel.ride .tripstats .u { display:none; }
   .lbl, .tile .lbl, #tiles .tile .lbl { font-size:10px; letter-spacing:.8px; line-height:1.2; }
   #app.port .tripstats .v2 { font-size:22px; }
   #app.port .v { font-size:17px; }
@@ -906,7 +917,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v72' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v73' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
