@@ -1018,7 +1018,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v83' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v84' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -3936,7 +3936,9 @@ async function cfPoll() {
     const r = await SOSP.cf(); if (!r) return;
     S.cfInfo = { a11y:r.a11y, installed:r.installed };
     if (r.at && (!S.cf || r.at > S.cf.t)) { let d = {}; try { d = JSON.parse(r.data || '{}'); } catch(e) {}
-      if (Object.keys(d).length) { S.cf = { t:r.at, data:Object.assign({}, (S.cf && S.cf.data) || {}, d) }; cfApplyOdo(); save(); renderFuel(); } }
+      if (Object.keys(d).length) { const old = (S.cf && S.cf.data) || {};
+        if (old._veh && d._veh && /Напряжение|Voltage/.test(old._veh) && !/Напряжение|Voltage/.test(d._veh)) d._veh = old._veh;   // страница не успела догрузиться — оставляем прошлую полную
+        S.cf = { t:r.at, data:Object.assign({}, old, d) }; cfApplyOdo(); save(); renderFuel(); } }
   } catch(e) {}
   if (S.set.cfAlarm !== false && SOSP.cfNotes) {
     try { const r = await SOSP.cfNotes({ since:S.cfNoteT || (Date.now() - 600000) }); let a = []; try { a = JSON.parse(r && r.data || '[]'); } catch(e) {}
