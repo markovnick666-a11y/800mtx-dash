@@ -4394,7 +4394,7 @@ function openMenu() {
       ${mItem('↺', 'Сброс Trip A', 'askResetTrip()')}
     </div>
     <h4>Экран</h4><div class="mgrid">
-      ${mItem('▦', 'Нижние блоки: ' + tileN(), 'openTileCfg()')}
+      ${mItem('▦', 'Нижние блоки:\u00a0' + tileN(), 'openTileCfg()')}
       ${mItem('🔒', 'Блокировка', 'setLock(true)')}
       ${mItem('☀', 'Яркость ' + (S.set.dim || 100) + '%', 'cycleDim()')}
       ${mItem(S.set.orFix && S.set.orient === 'port' ? '▯' : '▭', 'Поворот', 'cycleOrient()')}
