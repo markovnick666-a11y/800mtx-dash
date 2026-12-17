@@ -157,4 +157,28 @@ public class SysPlugin extends Plugin {
             } catch (Exception e2) { call.reject(e2.getMessage()); }
         }
     }
+
+    // Apple Music: сначала «включи по запросу» (как у Google Ассистента), иначе — открыть поиск в приложении
+    @PluginMethod
+    public void amPlay(PluginCall call) {
+        String q = call.getString("q", "");
+        String AM = "com.apple.android.music";
+        JSObject r = new JSObject();
+        try {
+            Intent i = new Intent(android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH);
+            i.putExtra(android.app.SearchManager.QUERY, q);
+            i.putExtra(android.provider.MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*");
+            i.setPackage(AM);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            r.put("how", "play"); call.resolve(r); return;
+        } catch (Exception e) { }
+        try {
+            Intent v = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://music.apple.com/search?term=" + android.net.Uri.encode(q)));
+            v.setPackage(AM);
+            v.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(v);
+            r.put("how", "search"); call.resolve(r);
+        } catch (Exception e2) { call.reject("Apple Music не установлен"); }
+    }
 }

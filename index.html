@@ -653,6 +653,20 @@
   #app:not(.port) .obot { grid-template-columns:1fr auto 1fr; }
   #app:not(.port) .obot button:last-child { grid-column:3; justify-self:end; width:120px; }
   html.night .olamp, html.night .osub svg, html.night .obot button svg { filter:none; }
+  /* v71: маршрут над кругом, музыка внизу, вертикаль — блоки по 2 в ряд */
+  #oRouteSlot { width:100%; flex:none; }
+  .oring { justify-content:flex-start; overflow:hidden; }
+  .oring .oringbox { margin-top:auto; } .oring .obadge { margin-bottom:auto; }
+  #oRouteSlot .mmroute { position:static; display:block; width:100%; box-sizing:border-box; font-size:13px; padding:4px 6px 4px 10px; border-radius:12px; }
+  #oRouteSlot .mmroute .rbar button { min-width:40px; height:36px; }
+  #oRouteSlot .rprog { margin-top:4px; }
+  .omus { grid-area:mus; display:flex; align-items:center; gap:6px; background:#0b1013; border:1px solid #1d2428; border-radius:12px; padding:4px 6px 4px 12px; min-width:0; }
+  .omus .omt { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; text-transform:none; color:var(--o-txt); }
+  .omus button { width:46px; height:38px; min-height:0; padding:0; border-radius:10px; background:#0d1215; border:1px solid #2b3236; color:var(--o-txt); font-size:18px; }
+  #oemView { grid-template-areas:"top top" "ring ring" "left right" "mus mus" "bot bot"; grid-template-rows:auto minmax(0,1fr) auto auto auto; }
+  .obot { grid-template-columns:1fr auto auto; }
+  .obot button:not(:first-child) { width:64px; padding:0; }
+  #app:not(.port) #oemView { grid-template-areas:"top top top" "left ring right" "mus mus mus" "bot bot bot"; grid-template-rows:auto minmax(0,1fr) auto auto; }
 
   /* v48: кнопки ▶ и 🎵 — одинаковые, справа вверху Trip A; свёрнутый плеер под ними справа */
   .ride > .aiopen { position:absolute !important; top:6px; right:106px; width:44px; height:36px; min-height:0; padding:0; border-radius:10px; font-size:17px; display:inline-flex; align-items:center; justify-content:center; z-index:7; background:var(--sheet); border:1px solid var(--border); }
@@ -686,6 +700,7 @@
       <div class="orow"><span>В движении</span><b id="oMov">0:00</b></div><div class="osub" id="oRange">—</div></div>
   </div>
   <div class="oring">
+    <div id="oRouteSlot"></div>
     <div class="oringbox">
       <div id="oMapBox"></div>
       <svg viewBox="0 0 400 400" id="oRingSvg"></svg>
@@ -697,7 +712,8 @@
     <div class="oblk r"><div class="olbl">Погода</div><div class="oval" id="oWx">--°</div><div class="osub" id="oRain">—</div><div class="osub" id="oSun">—</div></div>
     <div class="oblk r"><div class="olbl">Наклон</div><div class="oval" id="oLean">0°</div><div class="orow r"><span>Макс L</span><b id="oML">0°</b><span>R</span><b id="oMR">0°</b></div></div>
   </div>
-  <div class="obot"><button onclick="openMenu()">☰ Меню</button><button onclick="openSettings()">⚙</button></div>
+  <div class="omus" id="oMus" style="display:none"><span class="omt" id="oMusT" onclick="musToggle(true)">🎵</span><button onclick="musKey('prev')" aria-label="Назад">⏮</button><button onclick="musKey('toggle')" aria-label="Пауза">⏯</button><button onclick="musKey('next')" aria-label="Вперёд">⏭</button></div>
+  <div class="obot"><button onclick="openMenu()">☰ Меню</button><button onclick="aiMic()" aria-label="Сказать Claude">🎤</button><button onclick="openSettings()">⚙</button></div>
 </div>
 <div id="splash"><video id="introVid" src="intro3.mp4" poster="intro3.jpg" muted playsinline webkit-playsinline preload="auto"></video></div>
 
@@ -723,7 +739,7 @@
     <div class="panel ride">
       <canvas id="motoCv" class="motobg" width="400" height="246"></canvas>
       <button class="ytopen" onclick="openYT()" title="YouTube" aria-label="YouTube">▶</button><button class="musopen" id="musOpen" style="display:none" onclick="musToggle()" title="Музыка" aria-label="Музыка">🎵</button><button class="aiopen" onclick="aiMic()" title="Сказать Claude" aria-label="Сказать Claude">🎤</button>
-      <div id="musBar" style="display:none"><div class="mrow"><div id="musArt">🎵</div><div class="mt"><b id="musT">Музыка</b><span id="musA"></span></div><button class="mq" onclick="musKey('toggle')" id="musPP2" aria-label="Пауза или play">⏯</button><button class="mq" onclick="musKey('next')" aria-label="Следующий">⏭</button><button class="mx mmin" onclick="musCompact()" id="musMin" aria-label="Свернуть">▾</button><button class="mx" onclick="musToggle(false)" aria-label="Скрыть">✕</button></div><div class="mbtns"><button onclick="musKey('prev')" aria-label="Предыдущий">⏮</button><button id="musPP" onclick="musKey('toggle')" aria-label="Пауза или play">⏯</button><button onclick="musKey('next')" aria-label="Следующий">⏭</button></div></div>
+      <div id="musBar" style="display:none"><div class="mrow"><div id="musArt">🎵</div><div class="mt"><b id="musT">Музыка</b><span id="musA"></span></div><button class="mq" onclick="musKey('toggle')" id="musPP2" aria-label="Пауза или play">⏯</button><button class="mq" onclick="musKey('next')" aria-label="Следующий">⏭</button><button class="mx mmin" onclick="musCompact()" id="musMin" aria-label="Свернуть">▾</button><button class="mx" onclick="musToggle(false)" aria-label="Скрыть">✕</button></div><div class="mbtns"><button onclick="musKey('prev')" aria-label="Предыдущий">⏮</button><button id="musPP" onclick="musKey('toggle')" aria-label="Пауза или play">⏯</button><button onclick="musKey('next')" aria-label="Следующий">⏭</button><button onclick="amSearch()" aria-label="Найти в Apple Music" title="Найти в Apple Music">🔍</button></div></div>
       <div id="ytPanel" style="display:none">
         <div class="ythead"><b>▶ YouTube</b><span id="ytTitle"></span><button onclick="ytAsk()" title="Вставить ссылку">🔗</button><button id="ytBigBtn" onclick="ytBig()" title="Крупнее">◱</button><button onclick="closeYT()" title="Закрыть">✕</button></div>
         <div class="ytbody"><div id="ytFrame"></div>
@@ -850,7 +866,8 @@
 <div id="probe"></div>
 <div id="probe2" style="position:fixed;visibility:hidden;pointer-events:none;padding:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)) max(env(safe-area-inset-right,0px),var(--safe-area-inset-right,0px)) max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)) max(env(safe-area-inset-left,0px),var(--safe-area-inset-left,0px))"></div>
 <div id="dim"></div>
-<script>
+<script>window.__alive = 1;
+
 var NERR = []; window.addEventListener('error', e => { try { NERR.push((e.message || '') + ' @' + (e.lineno || '')); if (NERR.length > 40) NERR.shift(); } catch(x) {} }); window.addEventListener('unhandledrejection', e => { try { NERR.push('promise: ' + (e.reason && (e.reason.message || e.reason)) ); if (NERR.length > 40) NERR.shift(); } catch(x) {} });
 
 // Значки Tabler Icons (MIT, tabler.io/icons), встроены в файл — работают без интернета.
@@ -889,7 +906,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v70' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v72' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -3716,6 +3733,19 @@ async function aiListen() {
     r.onresult = e => ok((e.results[0][0].transcript || '').trim()); r.onerror = e => no(new Error(e.error || 'ошибка')); r.onend = () => ok(''); r.start(); });
 }
 // Без ключа API — через подписку: приложение Claude (ассистент по умолчанию → сразу голос; иначе передаём сказанное в новый чат)
+// Apple Music без MusicKit: сказать/написать, что включить → Apple Music сразу играет (или открывает поиск)
+function amSearch() {
+  showModal(`<h3>🔍 Найти в Apple Music</h3><div class="field">Исполнитель, песня или альбом<input id="amQ" placeholder="например: Linkin Park Numb" onkeydown="if(event.key==='Enter')amGo()"></div>
+    <div class="btns"><button onclick="amVoice()">🎤 Сказать</button><button class="btn-acc" onclick="amGo()">Найти</button><button onclick="closeModal()">Отмена</button></div>`);
+  setTimeout(() => { const q = $('amQ'); if (q) q.focus(); }, 200);
+}
+async function amVoice() { try { const t = await aiListen(); if (t) { $('amQ').value = t; amGo(); } } catch(e) { toast('🎤 ' + (e && e.message || e), 2500); } }
+async function amGo() {
+  const q = ($('amQ') && $('amQ').value.trim()) || ''; if (!q) return; closeModal();
+  const P = window.Capacitor && nativePlugin('Sys');
+  if (P && P.amPlay) { try { const r = await P.amPlay({ q }); toast(r && r.how === 'play' ? '🎵 Apple Music: ' + q : '🔍 Apple Music: поиск «' + q + '»', 2500); return; } catch(e) { toast(e && e.message || String(e), 3000); return; } }
+  location.href = 'https://music.apple.com/search?term=' + encodeURIComponent(q);
+}
 async function aiViaApp() {
   const P = window.Capacitor && nativePlugin('Sys');
   if (P && P.claudeInfo) {
@@ -4815,13 +4845,15 @@ function oemRingSvg() {
 }
 function oemMove(intoOem) {
   const mini = $('mini'); if (!mini) return;
-  if (intoOem) { if (mini.parentNode !== $('oMapBox')) $('oMapBox').appendChild(mini); }
-  else if (mini.parentNode !== $('miniWrap')) $('miniWrap').insertBefore(mini, $('miniWrap').firstChild);
+  const rt = $('mmRoute');
+  if (intoOem) { if (mini.parentNode !== $('oMapBox')) $('oMapBox').appendChild(mini); if (rt && rt.parentNode !== $('oRouteSlot')) { rt._home = rt._home || rt.parentNode; $('oRouteSlot').appendChild(rt); } }
+  else { if (mini.parentNode !== $('miniWrap')) $('miniWrap').insertBefore(mini, $('miniWrap').firstChild); if (rt && rt._home && rt.parentNode !== rt._home) rt._home.appendChild(rt); }
   [30, 300].forEach(d => setTimeout(() => { if (miniMap) { try { miniMap.resize(); } catch(e) {} try { camKick(); } catch(e) {} } }, d));
 }
 function oemSize() {
   const r = document.querySelector('.oring'), bx = document.querySelector('.oringbox'), bd = $('oBadge'); if (!r || !r.clientHeight) return;
-  const sz = Math.max(90, Math.floor(Math.min(r.clientWidth, r.clientHeight - bd.offsetHeight - 6)));
+  const rs = $('oRouteSlot'), rh = rs && rs.offsetHeight ? rs.offsetHeight + 4 : 0;
+  const sz = Math.max(90, Math.floor(Math.min(r.clientWidth, r.clientHeight - bd.offsetHeight - rh - 8)));
   if (bx.offsetWidth !== sz) { bx.style.width = bx.style.height = sz + 'px'; if (miniMap && $('mini').parentNode === $('oMapBox')) setTimeout(() => { try { miniMap.resize(); } catch(e) {} }, 0); }
 }
 try { new ResizeObserver(() => { if (document.documentElement.classList.contains('oem')) oemSize(); }).observe(document.querySelector('.oring')); } catch (e) {}
@@ -4846,13 +4878,19 @@ function renderOem() {
   const w = oTxt('wxWind'); oSet('oWx', `${oTxt('wxTemp') || '--°'}${w ? '<small>' + w + '</small>' : ''}`);
   oSet('oRain', rainTxt ? '🌧 ' + rainTxt : '—');
   const sun = (oTxt('wxSun').match(/\d{1,2}:\d{2}/) || [''])[0]; oSet('oSun', sun ? '🌅 закат ' + sun : '—');
-  const lv = oTxt('leanVal').replace(/\s+/g, ''); oSet('oLean', /\d/.test(lv) ? lv : '0°');
-  oSet('oML', oTxt('maxL') || '0°'); oSet('oMR', oTxt('maxR') || '0°');
+  const lv = oTxt('leanVal').replace(/\s+/g, ''), noLean = !DEMO && !motionOn;
+  // на планшете без датчика наклона — вместо наклона высота и курс
+  const lb = $('oLean').parentNode; lb.querySelector('.olbl').textContent = noLean ? 'Высота · курс' : 'Наклон';
+  if (noLean) { oSet('oLean', altM != null ? `${fmtInt(altM)}<small>м</small>` : '—'); lb.querySelector('.orow').innerHTML = `<span>Курс</span><b>${meB != null && speedMs * 3.6 > 3 ? RUMB[Math.round(meB / 45) % 8] + ' ' + Math.round(meB) + '°' : '—'}</b>`; lb._alt = true; }
+  else { if (lb._alt) { lb._alt = false; lb.querySelector('.orow').innerHTML = '<span>Макс L</span><b id="oML">0°</b><span>R</span><b id="oMR">0°</b>'; }
+    oSet('oLean', /\d/.test(lv) ? lv : '0°'); oSet('oML', oTxt('maxL') || '0°'); oSet('oMR', oTxt('maxR') || '0°'); }
   let txt = '', red = false;
   if (low) { txt = `⛽ Заправься · ${fmtInt(fs.range)} км`; red = fs.range < 40; }
   else if (svcL !== null && svcL <= 500) txt = svcL < 0 ? '🔧 ТО просрочено' : `🔧 ТО через ${fmtInt(svcL)} км`;
   else if (DEMO) txt = 'Симуляция';
   oSet('oBadge', txt); oCls('oBadge', 'obadge' + (txt ? ' on' : '') + (red ? ' rd' : ''));
+  const mb = $('musBar'), mt = oTxt('musT'), ma = oTxt('musA'), mOn = !!(mt && mt !== 'Музыка');
+  $('oMus').style.display = mOn ? '' : 'none'; if (mOn) oSet('oMusT', '🎵 ' + esc(mt) + (ma ? ' · <span style="color:var(--o-dim)">' + esc(ma) + '</span>' : ''));
   document.documentElement.classList.toggle('mapoff', !!S.set.mapOff);
   oemSize();
 }
