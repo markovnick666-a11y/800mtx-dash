@@ -675,6 +675,32 @@
   .omus, .obot button, #oRouteSlot .mmroute, .omus button, .olamp { border-radius:999px !important; }
   .obot button { background:radial-gradient(circle at 50% 0%, #162026, #0a0f12); }
   .olamp { padding:1px 9px; }
+  /* v75: шапка навигации без рамок, кнопки без обводки */
+  #oNav, #oNoNav { grid-area:route; }
+  #oNav { display:none; padding:4px 4px 2px; background:linear-gradient(180deg, rgba(0,229,204,.07), rgba(0,0,0,0)); border-radius:18px; }
+  #oNav.on { display:block; } #oNav.on ~ #oNoNav { display:none !important; }
+  .onv1 { display:flex; align-items:center; gap:10px; }
+  .onarr { flex:none; width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:28px; color:#001a17; background:radial-gradient(circle at 35% 30%, #5ff2d8, #00b8a6); box-shadow:0 0 14px rgba(0,229,204,.35); }
+  .onmid { flex:1; min-width:0; }
+  .ondist { font-size:clamp(22px, 7vw, 30px); line-height:1.05; font-variant-numeric:tabular-nums; color:var(--o-txt); }
+  .ontxt { font-size:12px; color:var(--o-dim); text-transform:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .oneta { flex:none; text-align:right; }
+  .onetat { font-size:clamp(20px, 6vw, 26px); line-height:1.05; color:var(--o-txt); font-variant-numeric:tabular-nums; }
+  .onleft { font-size:11px; color:var(--o-dim); white-space:nowrap; }
+  .onbar { position:relative; height:4px; margin:7px 2px 5px; border-radius:2px; background:#1d2428; }
+  .onbar i { position:absolute; left:0; top:0; bottom:0; width:0; border-radius:2px; background:linear-gradient(90deg, #00e5a8, #1e8bff); box-shadow:0 0 8px rgba(0,207,214,.6); }
+  .onbar span b { position:absolute; top:-3px; width:10px; height:10px; margin-left:-5px; border-radius:50%; background:#ffb300; box-shadow:0 0 0 2px #000; }
+  .onv2 { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .onact { display:flex; gap:2px; }
+  .onact button { width:34px; height:30px; min-height:0; padding:0; border:none !important; background:transparent; color:var(--o-dim); font-size:15px; border-radius:50% !important; }
+  .onact button:active, .onact button.on { color:var(--o-txt); background:rgba(255,255,255,.07); }
+  .ondest { font-size:12px; color:var(--o-dim); text-transform:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  #oNoNav { justify-self:center; border:none; background:rgba(255,255,255,.05); color:var(--o-dim); border-radius:999px; height:34px; padding:0 18px; font-family:inherit; font-size:13px; letter-spacing:1px; }
+  .obot button, .omus, .omus button { border:none !important; box-shadow:none !important; }
+  .obot button { background:rgba(255,255,255,.045) !important; }
+  .obot button:active, .omus button:active { background:rgba(0,229,204,.18) !important; }
+  .omus { background:transparent !important; padding-left:6px; }
+  .omus button { background:rgba(255,255,255,.045) !important; }
   /* v71: маршрут над кругом, музыка внизу, вертикаль — блоки по 2 в ряд */
   #oRouteSlot { width:100%; flex:none; }
   .oring { justify-content:flex-start; overflow:hidden; }
@@ -726,7 +752,13 @@
     <div class="olamps"><span id="oLGps" class="olamp">GPS</span><span id="oLFuel" class="olamp">⛽</span><span id="oLSvc" class="olamp">🔧</span></div>
     <div class="olamps"><span id="oLRain" class="olamp">🌧</span><span id="oLSos" class="olamp" onclick="sos()">SOS</span></div>
   </div>
-  <div id="oRouteSlot"></div>
+  <div id="oNav">
+    <div class="onv1"><div class="onarr" id="oNArr">↑</div><div class="onmid"><div class="ondist" id="oNDist">—</div><div class="ontxt" id="oNTxt"></div></div>
+      <div class="oneta"><div class="onetat" id="oNEta">--:--</div><div class="onleft" id="oNLeft">— км</div></div></div>
+    <div class="onbar"><i id="oNFill"></i><span id="oNFs"></span></div>
+    <div class="onv2"><div class="onact"><button onclick="toggleGo()" id="oNGo" aria-label="Обзор маршрута">◱</button><button onclick="openFuelStops()" aria-label="Заправки по маршруту">⛽</button><button onclick="openRoute(true)" aria-label="Добавить точку">＋</button><button onclick="editRoute()" aria-label="Изменить цель">✎</button><button onclick="askClearRoute()" aria-label="Отменить маршрут">✕</button></div><div class="ondest" id="oNDest"></div></div>
+  </div>
+  <button id="oNoNav" onclick="openRoute()">🔍 Куда едем?</button>
   <div class="oarena">
     <div class="oringbox">
       <div id="oMapBox"></div>
@@ -936,7 +968,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v74' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v75' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -2711,6 +2743,7 @@ function routeProgress(lat, lon) {
     el.innerHTML = `<span class="mn"><b>${stepArrow(ns)}</b> ${distTxt(dn)} · ${esc(stepText(ns) + tollTxt(ns))}${r.toll ? ' 💰' : ''}</span><span class="lt">${left < 10 ? left.toFixed(1) : Math.round(left)} км · ${Math.round(mins)} мин</span>`;
     navSpeak(ns, dn); nextManKm = dn;
   } else { nextManKm = null; }
+  r._nav = { left, mins, arrow:ns ? stepArrow(ns) : null, dn:ns ? Math.max(0, routeCum[ns.i] - routeCum[bi] - best * 0.5) : null, txt:ns ? stepText(ns) : '' };
   if (!ns) el.innerHTML = `<span class="mn">${RT[r.type] ? RT[r.type].i + ' ' : ''}${esc(r.name)}</span><span class="lt">${left < 10 ? left.toFixed(1) : Math.round(left)} км · ${Math.round(mins)} мин</span>`;
   if (r.via && r.via.length && hav(lat, lon, r.via[0].lat, r.via[0].lon) < 0.2) { const v = r.via.shift(); save(true); refreshOverlays(true); renderViaChips(); toast('📍 ' + v.name + ' — пройдена', 2000); }
   // Финиш: в 10 м от точки назначения. Если точка стоит в стороне от дороги (дом, кафе) — когда дорога по маршруту закончилась (<15 м) и до точки <50 м
@@ -4877,7 +4910,7 @@ function oemRingSvg() {
 function oemMove(intoOem) {
   const mini = $('mini'); if (!mini) return;
   const rt = $('mmRoute');
-  if (intoOem) { if (mini.parentNode !== $('oMapBox')) $('oMapBox').appendChild(mini); if (rt && rt.parentNode !== $('oRouteSlot')) { rt._home = rt._home || rt.parentNode; $('oRouteSlot').appendChild(rt); } }
+  if (intoOem) { if (mini.parentNode !== $('oMapBox')) $('oMapBox').appendChild(mini);  }
   else { if (mini.parentNode !== $('miniWrap')) $('miniWrap').insertBefore(mini, $('miniWrap').firstChild); if (rt && rt._home && rt.parentNode !== rt._home) rt._home.appendChild(rt); }
   [30, 300].forEach(d => setTimeout(() => { if (miniMap) { try { miniMap.resize(); } catch(e) {} try { camKick(); } catch(e) {} } }, d));
 }
@@ -4908,6 +4941,24 @@ function oemArcs(fuel, prog) {
     h += `<text x="${sx.toFixed(0)}" y="${sy.toFixed(0)}" fill="var(--o-dim)" font-size="13" text-anchor="middle">▶</text><text x="${tx.toFixed(0)}" y="${ty.toFixed(0)}" fill="var(--o-dim)" font-size="14" text-anchor="middle">🏁</text>`;
   }
   el.innerHTML = h;
+}
+function renderOemNav() {
+  const r = S.route, nv = $('oNav'); if (!nv) return;
+  nv.classList.toggle('on', !!r);
+  if (!r) return;
+  const n = r._nav || {}, left = n.left != null ? n.left : r.km, mins = n.mins != null ? n.mins : r.min;
+  oSet('oNArr', n.arrow || '↑');
+  oSet('oNDist', n.dn != null ? distTxt(n.dn) : (left != null ? (left < 10 ? left.toFixed(1) : Math.round(left)) + ' км' : '—'));
+  oSet('oNTxt', esc(n.txt || ('до ' + (r.name || 'цели'))));
+  const eta = mins != null ? new Date(Date.now() + mins * 60000) : null;
+  oSet('oNEta', eta ? String(eta.getHours()).padStart(2, '0') + ':' + String(eta.getMinutes()).padStart(2, '0') : '--:--');
+  oSet('oNLeft', left != null ? `${left < 10 ? left.toFixed(1) : Math.round(left)} км · ${mins != null ? Math.round(mins) + ' мин' : ''}` : '');
+  oSet('oNDest', '🏁 ' + esc(r.name || ''));
+  let prog = 0, T = routeCum && routeCum.length ? routeCum[routeCum.length - 1] : 0;
+  if (T && left != null) prog = Math.max(0, Math.min(1, 1 - left / T));
+  const f = $('oNFill'); if (f) f.style.width = (prog * 100).toFixed(1) + '%';
+  oSet('oNFs', (r.fstops || []).filter(x => T && x.cum <= T).map(x => `<b style="left:${(x.cum / T * 100).toFixed(1)}%"></b>`).join(''));
+  const g = $('oNGo'); if (g) { g.classList.toggle('on', !S.navGo); g.textContent = S.navGo ? '◱' : '▶'; }
 }
 function renderOem() {
   if (!document.documentElement.classList.contains('oem')) return;
@@ -4944,6 +4995,7 @@ function renderOem() {
   if (S.route && S.route.geom && S.route.geom.length > 1 && !routeCum) { const g = S.route.geom; routeCum = [0]; for (let i = 1; i < g.length; i++) routeCum.push(routeCum[i-1] + hav(g[i-1][0], g[i-1][1], g[i][0], g[i][1])); }
   if (S.route && S.route.geom && cur && routeCum && routeCum.length === S.route.geom.length) { let bi = 0, bd = 1e9; S.route.geom.forEach((g, i) => { const d = hav(cur.lat, cur.lon, g[0], g[1]); if (d < bd) { bd = d; bi = i; } }); const T = routeCum[routeCum.length - 1]; prog = T > 0 ? routeCum[bi] / T : 0; }
   oemArcs(fs.frac != null ? fs.frac : null, prog);
+  renderOemNav();
   document.documentElement.classList.toggle('mapoff', !!S.set.mapOff);
   oemSize();
 }
