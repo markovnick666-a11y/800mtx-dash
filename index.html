@@ -1036,7 +1036,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v93' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v94' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -1867,7 +1867,7 @@ function navZoom() {
   const v = speedMs * 3.6;
   let z = v < 20 ? 17 : v < 45 ? 16.5 : v < 70 ? 16 : v < 95 ? 15.5 : 15;
   if (S.route && nextManKm != null && nextManKm < 0.3) z = Math.max(z, 17);
-  return Math.max(9, Math.min(18, z + (S.set.zAdj || 0)));
+  return Math.max(9, Math.min(19, z + (S.set.zAdj || 0)));
 }
 function followZ() { const t = navZoom(), d = t - miniZ; miniZ = Math.abs(d) <= 0.5 ? t : miniZ + Math.sign(d) * 0.5; return miniZ; }
 let miniMap = null, miniInit = false, miniZ = 16.5, miniStyleKey = '', miniReady = false;
@@ -2090,7 +2090,7 @@ function initMini(lat, lon) {
     const pack = packFor(lat, lon), st = buildStyle(pack);
     miniStyleKey = st.key;
     miniMap = new maplibregl.Map({ container:'mini', style:st.style, center:[lon, lat], zoom:miniZ, interactive:true, dragRotate:false, pitchWithRotate:false, touchPitch:false,
-      keyboard:false, boxZoom:false, minZoom:5, maxZoom:18, attributionControl:false, fadeDuration:0, renderWorldCopies:false, pixelRatio:Math.min(2, devicePixelRatio || 1), maxPitch:72 });
+      keyboard:false, boxZoom:false, minZoom:5, maxZoom:19, attributionControl:false, fadeDuration:0, renderWorldCopies:false, pixelRatio:Math.min(2, devicePixelRatio || 1), maxPitch:72 });
     try { miniMap.touchZoomRotate.disableRotation(); } catch(e) {}
     // двигаешь или зумируешь карту пальцем — она перестаёт следовать за тобой, в центре прицел с расстоянием; ⌖ возвращает
     miniMap.on('dragstart', e => { if (e.originalEvent) exploreOn(); });
@@ -2208,8 +2208,11 @@ function toggleMap(on) {
   toast(on ? '🗺 Карта включена' : '🗺 Карта выключена', 1000);
 }
 function miniZoom(d) {
-  if (exploring && miniMap) { exploreT = Date.now(); miniMap.easeTo({ zoom:Math.max(5, Math.min(18, miniMap.getZoom() + d)), duration:200 }); return; }
-  S.set.zAdj = Math.max(-6, Math.min(1.5, (S.set.zAdj || 0) + d)); save(true); miniZ = navZoom(); if (miniMap) miniMap.jumpTo({ zoom:miniZ });
+  if (exploring && miniMap) { exploreT = Date.now(); miniMap.easeTo({ zoom:Math.max(5, Math.min(19, miniMap.getZoom() + d)), duration:200 }); return; }
+  const before = S.set.zAdj || 0;
+  S.set.zAdj = Math.max(-7, Math.min(2.5, before + d)); save(true);
+  if (S.set.zAdj === before) { toast(d > 0 ? '🔍 Уже максимальное приближение' : '🔍 Уже минимальное приближение', 1200); return; }
+  miniZ = navZoom(); if (miniMap) miniMap.easeTo({ zoom:miniZ, duration:200 });
 }
 let exploring = false, exploreT = 0;
 function exploreOn() {
