@@ -722,6 +722,11 @@
   html.oem.mapoff #mini { visibility:hidden; }
   #oemView { background:#000; }
   .ocrn { text-shadow:0 1px 4px #000, 0 0 12px #000; }
+  /* v90: кнопки управления картой в круглом виде — компактный столбик у правого края круга */
+  .octrl { position:absolute; right:2px; top:50%; transform:translateY(-50%); z-index:5; display:flex; flex-direction:column; gap:6px; }
+  .octrl button { width:38px; height:38px; min-height:0; padding:0; border:none; border-radius:50%; font-size:18px; color:var(--o-txt); background:rgba(8,12,14,.6); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); box-shadow:0 1px 4px rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center; }
+  .octrl button:active { background:rgba(0,229,204,.22); }
+  #app:not(.port) .octrl { right:6px; }
   /* v71: маршрут над кругом, музыка внизу, вертикаль — блоки по 2 в ряд */
   #oRouteSlot { width:100%; flex:none; }
   .oring { justify-content:flex-start; overflow:hidden; }
@@ -831,6 +836,7 @@
     <div class="ocrn bl"><div class="olbl">Сегодня</div><div class="oval" id="oDay">0.0<small>km</small></div>
       <div class="orow"><span>В движении</span><b id="oMov">0:00</b></div><div class="osub" id="oRange">—</div></div>
     <div class="ocrn br"><div class="olbl">Наклон</div><div class="oval" id="oLean">0°</div><div class="orow r"><span>Макс L</span><b id="oML">0°</b><span>R</span><b id="oMR">0°</b></div></div>
+    <div class="octrl"><button onclick="centerMe()" aria-label="Отцентровать" title="Отцентровать">⌖</button><button onclick="miniZoom(1)" aria-label="Приблизить">+</button><button onclick="miniZoom(-1)" aria-label="Отдалить">−</button><button onclick="cycleLayer()" aria-label="Слой карты">🗺</button></div>
   </div>
   <div class="obadgerow"><div class="obadge" id="oBadge"></div></div>
   <div class="omus" id="oMus" style="display:none"><span class="omt" id="oMusT" onclick="musToggle(true)">🎵</span><button onclick="musKey('prev')" aria-label="Назад">⏮</button><button onclick="musKey('toggle')" aria-label="Пауза">⏯</button><button onclick="musKey('next')" aria-label="Вперёд">⏭</button></div>
@@ -1028,7 +1034,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v89' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v90' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
