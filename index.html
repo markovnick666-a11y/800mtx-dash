@@ -1018,7 +1018,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v80' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v81' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -5103,7 +5103,7 @@ renderMarks(); renderWeather(); renderSos(); renderLean(); renderCam();
 if (S.set.mapOff) $('mapOff').style.display = 'flex';
 setTimeout(checkServiceAlert, 1500);
 if (location.hash === '#demo') startDemo();
-else if (S.started) { $('start').style.display = 'none'; startGps(); }
+else if (S.started) { $('start').style.display = 'none'; startGps(); if (typeof DeviceMotionEvent === 'undefined' || typeof DeviceMotionEvent.requestPermission !== 'function') startMotion(); }   // Android: датчики наклона сразу, без касания
 // Датчики движения на iOS требуют нажатия — включатся при первом тапе по экрану.
 
 /* офлайн */
