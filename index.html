@@ -889,7 +889,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '16.12 · v67' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v68' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -3677,7 +3677,7 @@ function aiContext() {
     топливо: { запас_км_с_доп_баками:fs.range != null ? Math.round(fs.range) : null, запас_км_CFMOTO_только_штатный_бак:cfRange(), литров:fs.rem != null ? +fs.rem.toFixed(1) : null },
     поездка: { tripA_км:+(S.tripA || 0).toFixed(1), сегодня_км:+(S.dayKm || 0).toFixed(1), одометр:Math.round(odo()) },
     погода: [txt('wxTemp'), txt('wxWind'), txt('wxRain'), txt('wxSun')].filter(Boolean).join(' · '),
-    до_ТО_км: S.svcAt ? Math.round(S.svcAt - odo()) : null, cfmoto: S.cf ? S.cf.data : null, мотоцикл:'CFMOTO 800MT-X', регион:'Бали'
+    до_ТО_км: svcLeft() === null ? null : Math.round(svcLeft()), cfmoto: S.cf ? S.cf.data : null, мотоцикл:'CFMOTO 800MT-X', регион:'Бали'
   };
 }
 function aiRender() {
@@ -3927,6 +3927,10 @@ function startDemo() {
   };
   fakeWx();
   cur = { lat:way[0][0], lon:way[0][1], acc:5, t:Date.now() };
+  // демо-маршрут, чтобы в симуляции работали полоса маршрута, прогресс и план заправок
+  const wl = way[way.length - 1];
+  S.route = { name:'Кинтамани', lat:wl[0], lon:wl[1], via:[], geom:way, steps:[], km:total, gkm:total, min:total / 45 * 60, type:'fast', curv:0, src:'demo', said:{}, base:0 };
+  S.navGo = true; routeCum = null; try { drawRoute(); } catch(e) {}
   refreshWeather();
   lastPt = null; lastFixT = 0; prevSpeed = null; GF.last = null;
   renderRide(); renderMarks(); renderSos(); renderYT();
@@ -4817,10 +4821,10 @@ function renderOem() {
   if (!document.documentElement.classList.contains('oem')) return;
   const fresh = DEMO || (Date.now() - lastFixT < 8000);
   const fs = fuelStats(), warn = S.set.fuelWarnKm || 60, low = fs.range != null && fs.range < Math.max(warn, 100);
-  const svcLeft = S.svcAt ? S.svcAt - odo() : null;
+  const svcL = (typeof svcLeft === 'function') ? svcLeft() : null;
   oCls('oLGps', 'olamp ' + (fresh && cur ? 'g' : 'a'));
   oCls('oLFuel', 'olamp' + (low ? ' a' : ''));
-  oCls('oLSvc', 'olamp' + (svcLeft !== null && svcLeft <= 500 ? ' a' : ''));
+  oCls('oLSvc', 'olamp' + (svcL !== null && svcL <= 500 ? ' a' : ''));
   const rainTxt = oTxt('wxRain'), rain = /дожд|ливень|rain/i.test(rainTxt) && !/без|нет/i.test(rainTxt);
   oCls('oLRain', 'olamp' + (rain ? ' b' : ''));
   oCls('oLSos', 'olamp' + (S.set.sos ? ' rd' : '')); $('oLSos').style.display = S.set.sos ? '' : 'none';
@@ -4835,7 +4839,7 @@ function renderOem() {
   oSet('oML', oTxt('maxL') || '0°'); oSet('oMR', oTxt('maxR') || '0°');
   let txt = '', red = false;
   if (low) { txt = `⛽ Заправься · ${fmtInt(fs.range)} км`; red = fs.range < 40; }
-  else if (svcLeft !== null && svcLeft <= 500) txt = svcLeft < 0 ? '🔧 ТО просрочено' : `🔧 ТО через ${fmtInt(svcLeft)} км`;
+  else if (svcL !== null && svcL <= 500) txt = svcL < 0 ? '🔧 ТО просрочено' : `🔧 ТО через ${fmtInt(svcL)} км`;
   else if (DEMO) txt = 'Симуляция';
   oSet('oBadge', txt); oCls('oBadge', 'obadge' + (txt ? ' on' : '') + (red ? ' rd' : ''));
   document.documentElement.classList.toggle('mapoff', !!S.set.mapOff);
