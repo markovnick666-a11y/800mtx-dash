@@ -48,12 +48,42 @@ public class SosA11y extends AccessibilityService {
         if (now - cfLastRead < 700) return; cfLastRead = now;
         java.util.ArrayList<String> seq = new java.util.ArrayList<>();
         cfSeq(root, 0, seq);
-        synchronized (SosA11y.class) { if (seq.size() > 3) cf.put("_seq", String.join(" | ", seq.subList(0, Math.min(seq.size(), 80)))); }
-        cfWalk(root, 0, new String[1]); cfAt = now;
-        if (now < cfScanUntil && cfScrolls < 3) {   // авто-сбор: листаем экран вниз, чтобы прочитать всё
+        String joined = String.join(" | ", seq.subList(0, Math.min(seq.size(), 80)));
+        boolean veh = joined.contains("VIN") || joined.contains("Всего поездки") || joined.contains("Total mileage");
+        synchronized (SosA11y.class) { if (seq.size() > 3) cf.put(veh ? "_veh" : "_seq", joined); }
+        if (!veh) cfWalk(root, 0, new String[1]);
+        cfAt = now;
+        if (now >= cfScanUntil) return;
+        if (cfStep == 0 && cfScrolls < 3) {   // авто-сбор: листаем главный экран вниз, чтобы прочитать всё
             List<AccessibilityNodeInfo> sc = root.findAccessibilityNodeInfosByViewId(root.getPackageName() + ":id/pageScroll");
-            if (!sc.isEmpty() && sc.get(0).performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) cfScrolls++;
+            if (!sc.isEmpty() && sc.get(0).performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) { cfScrolls++; return; }
+            cfScrolls = 3;
         }
+        // затем: вкладка «Мое» → «Мой автомобиль» (там пробег, напряжение, сигнал) → назад на «Автомобиль»
+        if (now - cfStepAt < 1200) return;
+        if (cfStep == 0 && cfScrolls >= 3) { if (cfClick(root, "Мое", "Me", "Mine")) { cfStep = 1; cfStepAt = now; } }
+        else if (cfStep == 1) { if (cfClick(root, "Мой автомобиль", "My vehicle", "My Vehicle", "My Car")) { cfStep = 2; cfStepAt = now; } }
+        else if (cfStep == 2 && veh) { performGlobalAction(GLOBAL_ACTION_BACK); cfStep = 3; cfStepAt = now; }
+        else if (cfStep == 3) { if (cfClick(root, "Автомобиль", "Vehicle", "Car")) { cfStep = 4; cfStepAt = now; } }
+    }
+    static volatile int cfStep = 0; static volatile long cfStepAt = 0;
+    static volatile SosA11y inst = null;
+    @Override protected void onServiceConnected() { super.onServiceConnected(); inst = this; }
+    @Override public void onDestroy() { if (inst == this) inst = null; super.onDestroy(); }
+    // во время авто-сбора экран может стоять без событий — подталкиваем чтение сами
+    static void scanTick() {
+        SosA11y s = inst; if (s == null) return;
+        try { AccessibilityNodeInfo r = s.getRootInActiveWindow(); if (r != null && String.valueOf(r.getPackageName()).startsWith("com.cfmoto")) { cfLastRead = 0; s.cfRead(r); } } catch (Exception e) { }
+    }
+    private boolean cfClick(AccessibilityNodeInfo root, String... texts) {
+        for (String t : texts) {
+            for (AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByText(t)) {
+                CharSequence tx = n.getText(); if (tx == null || !tx.toString().trim().equalsIgnoreCase(t)) continue;
+                AccessibilityNodeInfo c = n; while (c != null && !c.isClickable()) c = c.getParent();
+                if (c != null && c.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
+            }
+        }
+        return false;
     }
 
     static boolean isOn(Context c) {

@@ -159,10 +159,12 @@ public class SosPlugin extends Plugin {
         android.content.Context c = getContext();
         Intent i = c.getPackageManager().getLaunchIntentForPackage("com.cfmoto.cfmotointernational");
         if (i == null) { call.reject("CFMOTO Ride не установлен"); return; }
-        SosA11y.cfScanUntil = System.currentTimeMillis() + 9000; SosA11y.cfScrolls = 0;
+        int ms = call.getInt("ms", 16000);
+        SosA11y.cfScanUntil = System.currentTimeMillis() + ms; SosA11y.cfScrolls = 0; SosA11y.cfStep = 0; SosA11y.cfStepAt = 0;
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); c.startActivity(i);
-        int ms = call.getInt("ms", 8000);
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        for (int t = 2500; t < ms; t += 1300) h.postDelayed(SosA11y::scanTick, t);
+        h.postDelayed(() -> {
             Intent b = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
             if (b != null) { b.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT); c.startActivity(b); }
         }, ms);
