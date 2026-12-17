@@ -701,6 +701,17 @@
   .obot button:active, .omus button:active { background:rgba(0,229,204,.18) !important; }
   .omus { background:transparent !important; padding-left:6px; }
   .omus button { background:rgba(255,255,255,.045) !important; }
+  /* v80: карта на весь экран под тёмной размытой вуалью, живая только внутри круга */
+  html.oem #oemView > *:not(#mini):not(#oShade) { position:relative; z-index:2; }
+  html.oem #oemView > .oarena { position:relative; }
+  #oShade { position:absolute !important; inset:0; z-index:1 !important; pointer-events:auto; background:rgba(4,7,9,.66); -webkit-backdrop-filter:blur(7px) saturate(.7); backdrop-filter:blur(7px) saturate(.7);
+    -webkit-mask-image:radial-gradient(circle at var(--cx,50%) var(--cy,50%), transparent calc(var(--r,100px) - 1px), #000 calc(var(--r,100px) + 14px)); mask-image:radial-gradient(circle at var(--cx,50%) var(--cy,50%), transparent calc(var(--r,100px) - 1px), #000 calc(var(--r,100px) + 14px)); }
+  html.night #oShade { background:rgba(0,0,0,.78); }
+  #oMapBox { background:transparent !important; box-shadow:none !important; pointer-events:none; }
+  html.oem .oarena, html.oem .oringbox, html.oem .ocrn { pointer-events:none; }
+  html.oem.mapoff #mini { visibility:hidden; }
+  #oemView { background:#000; }
+  .ocrn { text-shadow:0 1px 4px #000, 0 0 12px #000; }
   /* v71: маршрут над кругом, музыка внизу, вертикаль — блоки по 2 в ряд */
   #oRouteSlot { width:100%; flex:none; }
   .oring { justify-content:flex-start; overflow:hidden; }
@@ -785,6 +796,7 @@
 <body>
 <div id="app">
 <div id="oemView">
+  <div id="oShade"></div>
   <div class="otop">
     <div class="olamps"><span id="oLGps" class="olamp">GPS</span><span id="oLFuel" class="olamp">⛽</span><span id="oLSvc" class="olamp">🔧</span></div>
     <div class="olamps"><span id="oLRain" class="olamp">🌧</span><span id="oLSos" class="olamp" onclick="sos()">SOS</span></div>
@@ -1006,7 +1018,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v79' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v80' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -4972,14 +4984,30 @@ function oemMove(intoOem) {
   const mini = $('mini'); if (!mini) return;
   const rt = $('mmRoute'), nv = $('oNav');
   if (nv) { if (intoOem) { const ar = document.querySelector('#oemView .oarena'); if (nv.parentNode !== $('oemView')) $('oemView').insertBefore(nv, $('oNoNav') || ar); } else if (nv.parentNode !== $('miniWrap')) $('miniWrap').appendChild(nv); }
-  if (intoOem) { if (mini.parentNode !== $('oMapBox')) $('oMapBox').appendChild(mini);  }
-  else { if (mini.parentNode !== $('miniWrap')) $('miniWrap').insertBefore(mini, $('miniWrap').firstChild); if (rt && rt._home && rt.parentNode !== rt._home) rt._home.appendChild(rt); }
+  if (intoOem) { if (mini.parentNode !== $('oemView')) $('oemView').insertBefore(mini, $('oemView').firstChild);  }
+  else { if (mini.parentNode !== $('miniWrap')) { mini.style.cssText = ''; mini._st = null; $('miniWrap').insertBefore(mini, $('miniWrap').firstChild); } if (rt && rt._home && rt.parentNode !== rt._home) rt._home.appendChild(rt); }
   [30, 300].forEach(d => setTimeout(() => { if (miniMap) { try { miniMap.resize(); } catch(e) {} try { camKick(); } catch(e) {} } }, d));
 }
 function oemSize() {
-  const r = document.querySelector('.oarena'), bx = document.querySelector('.oringbox'); if (!r || !r.clientHeight) return;
-  const sz = Math.max(90, Math.floor(Math.min(r.clientWidth * 0.78, r.clientHeight - 4)));
-  if (bx.offsetWidth !== sz) { bx.style.width = bx.style.height = sz + 'px'; if (miniMap && $('mini').parentNode === $('oMapBox')) setTimeout(() => { try { miniMap.resize(); } catch(e) {} }, 0); }
+  const v = $('oemView'), r = document.querySelector('.oarena'), bx = document.querySelector('.oringbox'); if (!v || !r || !r.clientHeight) return;
+  // круг почти во всю ширину; по высоте оставляем место под данные сверху и снизу
+  const sz = Math.max(120, Math.floor(Math.min(r.clientWidth * 0.9, r.clientHeight - 96)));
+  if (bx.offsetWidth !== sz) { bx.style.width = bx.style.height = sz + 'px'; }
+  // карта во весь экран под затемнением, её центр — в центре круга
+  const vr = v.getBoundingClientRect(), br = bx.getBoundingClientRect();
+  const cx = br.left - vr.left + br.width / 2, cy = br.top - vr.top + br.height / 2, R = br.width * 0.405;
+  const W = Math.ceil(2 * Math.max(cx, vr.width - cx)), H = Math.ceil(2 * Math.max(cy, vr.height - cy));
+  const m = $('mini');
+  if (m && m.parentNode === v) {
+    const st = `left:${Math.round(cx - W / 2)}px;top:${Math.round(cy - H / 2)}px;width:${W}px;height:${H}px`;
+    if (m._st !== st) { m._st = st; m.style.cssText = 'position:absolute;z-index:0;border-radius:0;' + st; if (miniMap) setTimeout(() => { try { miniMap.resize(); camKick(); } catch(e) {} }, 0); }
+  }
+  const sh = $('oShade'), key = [cx, cy, R, vr.width, vr.height].map(Math.round).join(',');
+  if (sh && sh._k !== key) { sh._k = key;
+    sh.style.setProperty('--cx', cx + 'px'); sh.style.setProperty('--cy', cy + 'px'); sh.style.setProperty('--r', R + 'px');
+    const w = vr.width, h = vr.height;
+    sh.style.clipPath = `path(evenodd, 'M0 0 H${w} V${h} H0 Z M${cx - R} ${cy} a${R} ${R} 0 1 0 ${2 * R} 0 a${R} ${R} 0 1 0 ${-2 * R} 0 Z')`;
+  }
 }
 try { new ResizeObserver(() => { if (document.documentElement.classList.contains('oem')) oemSize(); }).observe(document.querySelector('.oarena')); } catch (e) {}
 const oTxt = id => { const e = $(id); return e ? (e.innerText || '').trim() : ''; };
