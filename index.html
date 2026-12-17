@@ -705,15 +705,19 @@
   html.oem #oemView > *:not(#mini):not(#oShade) { position:relative; z-index:2; }
   html.oem #oemView > .otop, html.oem #oemView > #oNav, html.oem #oemView > #oNoNav { z-index:3 !important; }
   html.oem #oemView > .oarena { position:relative; }
-  #oShade { position:absolute !important; inset:0; z-index:1 !important; pointer-events:auto; background:transparent; -webkit-backdrop-filter:blur(7px) saturate(.7); backdrop-filter:blur(7px) saturate(.7);
+  #oShade { position:absolute !important; inset:0; z-index:1 !important; pointer-events:auto; background:transparent;
     -webkit-mask-image:radial-gradient(circle at var(--cx,50%) var(--cy,50%), transparent calc(var(--r,100px) - 1px), #000 calc(var(--r,100px) + 14px)); mask-image:radial-gradient(circle at var(--cx,50%) var(--cy,50%), transparent calc(var(--r,100px) - 1px), #000 calc(var(--r,100px) + 14px)); }
 
   #oMapBox { background:transparent !important; box-shadow:none !important; pointer-events:none; }
-  /* затемнение вокруг круга — тенью от самого круга: всегда идеально ровное и по центру кольца */
-  #oHole { position:absolute; left:9.5%; top:9.5%; width:81%; height:81%; border-radius:50%; pointer-events:none; z-index:1;
-    box-shadow:0 0 0 2px rgba(0,0,0,.55), 0 0 0 200vmax rgba(4,7,9,.62), inset 0 0 18px rgba(0,0,0,.55); }
-  html.night #oHole { box-shadow:0 0 0 2px #000, 0 0 0 200vmax rgba(0,0,0,.78), inset 0 0 18px rgba(0,0,0,.7); }
-  html.oem.mapoff #oHole { display:none; }
+  /* затемнение и размытие вокруг круга — один слой с центром строго в центре кольца, мягкий переход от живой карты к тёмной */
+  #oBlur { position:absolute; left:50%; top:50%; width:240vmax; height:240vmax; transform:translate(-50%,-50%); pointer-events:none; z-index:1;
+    --hr:calc(var(--rb, 300px) * 0.405); --fd:calc(var(--rb, 300px) * 0.11);
+    background:radial-gradient(circle at 50% 50%, rgba(4,7,9,0) calc(var(--hr) - 2px), rgba(4,7,9,.35) calc(var(--hr) + var(--fd) * .45), rgba(4,7,9,.66) calc(var(--hr) + var(--fd)));
+    -webkit-backdrop-filter:blur(7px) saturate(.7); backdrop-filter:blur(7px) saturate(.7);
+    -webkit-mask-image:radial-gradient(circle at 50% 50%, transparent calc(var(--hr) - 2px), #000 calc(var(--hr) + var(--fd))); mask-image:radial-gradient(circle at 50% 50%, transparent calc(var(--hr) - 2px), #000 calc(var(--hr) + var(--fd))); }
+  html.night #oBlur { background:radial-gradient(circle at 50% 50%, rgba(0,0,0,0) calc(var(--hr) - 2px), rgba(0,0,0,.5) calc(var(--hr) + var(--fd) * .45), rgba(0,0,0,.8) calc(var(--hr) + var(--fd))); }
+  #oHole { display:none; }
+  html.oem.mapoff #oBlur { display:none; }
   html.oem .oarena, html.oem .oringbox, html.oem .ocrn { pointer-events:none; }
   html.oem.mapoff #mini { visibility:hidden; }
   #oemView { background:#000; }
@@ -816,7 +820,7 @@
   <button id="oNoNav" onclick="openRoute()">🔍 Куда едем?</button>
   <div class="oarena">
     <div class="oringbox">
-      <div id="oMapBox"></div><div id="oHole"></div>
+      <div id="oMapBox"></div><div id="oBlur"></div><div id="oHole"></div>
       <svg viewBox="0 0 400 400" id="oRingSvg"></svg>
       <svg viewBox="0 0 400 400" id="oArcSvg"></svg>
       <div class="onomap"><b style="font-size:30px">🗺</b><span>Карта выключена</span></div>
@@ -1024,7 +1028,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v87' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v88' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -5055,6 +5059,7 @@ function oemSize() {
   // круг почти во всю ширину; по высоте оставляем место под данные сверху и снизу
   const sz = Math.max(120, Math.floor(Math.min(r.clientWidth * 0.9, r.clientHeight - 96)));
   if (bx.offsetWidth !== sz) { bx.style.width = bx.style.height = sz + 'px'; }
+  if (bx._rb !== sz) { bx._rb = sz; bx.style.setProperty('--rb', sz + 'px'); }
   // карта во весь экран под затемнением, её центр — в центре круга
   const vr = v.getBoundingClientRect(), br = bx.getBoundingClientRect();
   const cx = br.left - vr.left + br.width / 2, cy = br.top - vr.top + br.height / 2, R = br.width * 0.46;
