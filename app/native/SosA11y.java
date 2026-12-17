@@ -50,10 +50,12 @@ public class SosA11y extends AccessibilityService {
         cfSeq(root, 0, seq);
         String joined = String.join(" | ", seq.subList(0, Math.min(seq.size(), 80)));
         boolean veh = joined.contains("VIN") || joined.contains("Всего поездки") || joined.contains("Total mileage");
-        synchronized (SosA11y.class) { if (seq.size() > 3) cf.put(veh ? "_veh" : "_seq", joined); }
-        if (!veh) cfWalk(root, 0, new String[1]);
+        boolean main = joined.contains("Моя поездка") || joined.contains("Топливо") || joined.contains("Расстояние") || joined.contains("My ride") || joined.contains("Fuel");
+        synchronized (SosA11y.class) { if (seq.size() > 3 && (veh || main)) cf.put(veh ? "_veh" : "_seq", joined); }
+        if (main && !veh) cfWalk(root, 0, new String[1]);
         cfAt = now;
         if (now >= cfScanUntil) return;
+        if (cfStep == 0 && !main) { if (now - cfStepAt > 1200 && cfClick(root, "Автомобиль", "Vehicle", "Car")) cfStepAt = now; return; }   // сначала — на главную вкладку
         if (cfStep == 0 && cfScrolls < 3) {   // авто-сбор: листаем главный экран вниз, чтобы прочитать всё
             List<AccessibilityNodeInfo> sc = root.findAccessibilityNodeInfosByViewId(root.getPackageName() + ":id/pageScroll");
             if (!sc.isEmpty() && sc.get(0).performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) { cfScrolls++; return; }
