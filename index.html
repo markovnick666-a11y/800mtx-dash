@@ -1040,7 +1040,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v100' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v101' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -5077,7 +5077,7 @@ function oemMove(intoOem) {
 function oemSize() {
   const v = $('oemView'), r = document.querySelector('.oarena'), bx = document.querySelector('.oringbox'); if (!v || !r || !r.clientHeight) return;
   // круг почти во всю ширину; по высоте оставляем место под данные сверху и снизу
-  const sz = Math.max(120, Math.floor(Math.min(r.clientWidth * 1.0, r.clientHeight * 0.99)));
+  const sz = Math.max(120, Math.floor(Math.min(r.clientWidth * 0.86, r.clientHeight * 0.92)));
   if (bx.offsetWidth !== sz) { bx.style.width = bx.style.height = sz + 'px'; }
   if (bx._rb !== sz) { bx._rb = sz; bx.style.setProperty('--rb', sz + 'px'); }
   // карта во весь экран под затемнением, её центр — в центре круга
