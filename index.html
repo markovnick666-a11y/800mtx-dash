@@ -718,6 +718,9 @@
   html.night #oBlur { background:radial-gradient(circle at 50% 50%, rgba(0,0,0,0) calc(var(--hr) - 2px), rgba(0,0,0,.5) calc(var(--hr) + var(--fd) * .45), rgba(0,0,0,.8) calc(var(--hr) + var(--fd))); }
   #oHole { display:none; }
   html.oem.mapoff #oBlur { display:none; }
+  /* YouTube поверх круга в виде 800MT-X */
+  html.oem #ytPanel { position:fixed; left:8px; right:8px; top:calc(var(--topH, 48px) + 4px); bottom:auto; height:56%; z-index:60; border-radius:16px; box-shadow:0 8px 30px rgba(0,0,0,.6); display:none; }
+  html.oem.ythere #ytPanel { display:flex; }
   html.oem .oarena, html.oem .oringbox, html.oem .ocrn { pointer-events:none; }
   html.oem.mapoff #mini { visibility:hidden; }
   #oemView { background:#000; }
@@ -725,8 +728,9 @@
   /* v92: ещё данные по бокам круга (часы+дата+GPS слева, заряд+источник справа), кнопки карты — внизу круга */
   .oClk { font-size:14px; font-weight:600; letter-spacing:.5px; color:var(--o-txt); font-variant-numeric:tabular-nums; }
   .oBt { font-size:12px; color:var(--o-dim); }
-  .octrl { position:absolute; left:50%; bottom:1px; transform:translateX(-50%); top:auto; z-index:5; display:flex; flex-direction:row; gap:8px; }
+  .octrl { position:absolute; left:50%; bottom:1px; transform:translateX(-50%); top:auto; z-index:6; display:flex; flex-direction:row; gap:8px; pointer-events:auto; }
   .octrl button { width:36px; height:36px; min-height:0; padding:0; border:none; border-radius:50%; font-size:17px; color:var(--o-txt); background:rgba(8,12,14,.6); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); box-shadow:0 1px 4px rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center; }
+  .octrl button { pointer-events:auto; }
   .octrl button:active { background:rgba(0,229,204,.22); }
   /* v71: маршрут над кругом, музыка внизу, вертикаль — блоки по 2 в ряд */
   #oRouteSlot { width:100%; flex:none; }
@@ -838,7 +842,7 @@
     <div class="ocrn bl"><div class="olbl" id="oFuelLbl">Топливо</div><div class="oval" id="oFuel">—</div><div class="osub" id="oFuelL">—</div>
       <div class="orow"><span>сегодня</span><b id="oDay">0.0</b><span>в движ.</span><b id="oMov">0:00</b></div></div>
     <div class="ocrn br"><div class="olbl" id="oLeanLbl">Наклон</div><div class="oval" id="oLean">0°</div><div class="orow r" id="oLeanRow"><span>макс L</span><b id="oML">0°</b><span>R</span><b id="oMR">0°</b></div><div class="osub" id="oAlt">—</div></div>
-    <div class="octrl"><button onclick="centerMe()" aria-label="Отцентровать" title="Отцентровать">⌖</button><button onclick="miniZoom(1)" aria-label="Приблизить">+</button><button onclick="miniZoom(-1)" aria-label="Отдалить">−</button><button onclick="cycleLayer()" aria-label="Слой карты">🗺</button></div>
+    <div class="octrl"><button onclick="centerMe()" aria-label="Отцентровать" title="Отцентровать">⌖</button><button onclick="miniZoom(1)" aria-label="Приблизить">+</button><button onclick="miniZoom(-1)" aria-label="Отдалить">−</button><button onclick="cycleLayer()" aria-label="Слой карты">🗺</button><button onclick="openYT()" aria-label="YouTube" title="YouTube">▶</button><button onclick="musToggle()" aria-label="Музыка" title="Музыка">🎵</button></div>
   </div>
   <div class="obadgerow"><div class="obadge" id="oBadge"></div></div>
   <div class="omus" id="oMus" style="display:none"><span class="omt" id="oMusT" onclick="musToggle(true)">🎵</span><button onclick="musKey('prev')" aria-label="Назад">⏮</button><button onclick="musKey('toggle')" aria-label="Пауза">⏯</button><button onclick="musKey('next')" aria-label="Вперёд">⏭</button></div>
@@ -1036,7 +1040,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v94' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v97' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -1103,12 +1107,12 @@ function ytParse(u) {
   return null;
 }
 async function openYT() {
-  S.yt = S.yt || { recent:[] }; S.yt.open = true; S.set.musPin = false; save(true); renderYT(); if (S.yt.cur) return;
+  S.yt = S.yt || { recent:[] }; S.yt.open = true; S.set.musPin = false; save(true); if (document.documentElement.classList.contains('oem')) document.documentElement.classList.add('ythere'); renderYT(); if (S.yt.cur) return;
   if (NATIVE && MC && MC.yt) { toast('Смотрю, что открыто в YouTube…', 1200); const r = await ytResume(false, true); if (r === true) return; ytAsk(r); } else ytAsk();
 }
 function ytBig(on) { S.set.ytBig = on === undefined ? !S.set.ytBig : !!on; save(true); ytBigApply(); }
 function ytBigApply() { const on = !!(S.set.ytBig && S.yt && S.yt.open && S.yt.cur); $('app').classList.toggle('ytbig', on); const b = $('ytBigBtn'); if (b) { b.textContent = S.set.ytBig ? '▾' : '◱'; b.title = S.set.ytBig ? 'Обычный размер' : 'Крупнее'; } }
-function closeYT() { if (S.yt) { S.yt.open = false; S.yt.cur = null; save(true); } $('ytFrame').innerHTML = ''; renderYT(); }
+function closeYT() { if (S.yt) { S.yt.open = false; S.yt.cur = null; save(true); } $('ytFrame').innerHTML = ''; document.documentElement.classList.remove('ythere'); renderYT(); }
 function ytAsk(why) {
   const recent = (S.yt && S.yt.recent || []).slice(0, 8);
   const chips = ['Музыка для поездки', 'Lo-fi', 'Подкаст', 'Новости', 'Мотоциклы обзор'];
@@ -4937,6 +4941,8 @@ function applyScale() {
     pl = (ang === -90 ? 0 : insL) + 6; prr = (ang === -90 ? insR : 0) + 6;
     if (ang !== 90 && ang !== -90) { pl = insL + 6; prr = 6; }
     pt = 6; pb = Math.max(6, insB * 0.45);
+  } else {   // портрет: по бокам без лишних чёрных полей — только реальный вырез экрана
+    pl = insL; prr = insR; pb = insB;
   }
   const W = innerWidth - pl - prr, H = innerHeight - pt - pb;
   const phys = innerWidth > innerHeight ? 'land' : 'port';
@@ -5092,10 +5098,10 @@ const oTxt = id => { const e = $(id); return e ? (e.innerText || '').trim() : ''
 function oSet(id, html) { const e = $(id); if (e && e._h !== html) { e._h = html; e.innerHTML = html; } }
 function oCls(id, c) { const e = $(id); if (e && e.className !== c) e.className = c; }
 // Дуги на кольце, как шкалы на родной приборке: слева — топливо (E→F снизу вверх), справа — пройдено по маршруту
-function oemArcs(fuel, prog) {
+function oemArcs(fuel, prog, isRoute) {
   const P = (a, r) => [200 + r * Math.sin(a * Math.PI / 180), 200 - r * Math.cos(a * Math.PI / 180)];
   const arc = (a0, a1, r) => { const [x0, y0] = P(a0, r), [x1, y1] = P(a1, r), big = Math.abs(a1 - a0) > 180 ? 1 : 0, sw = a1 > a0 ? 1 : 0; return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${big} ${sw} ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
-  const R = 199, key = (fuel == null ? 'n' : fuel.toFixed(2)) + '|' + (prog == null ? 'n' : prog.toFixed(3));
+  const R = 199, key = (fuel == null ? 'n' : fuel.toFixed(2)) + '|' + (prog == null ? 'n' : prog.toFixed(3)) + '|' + (isRoute ? 'r' : 's');
   const el = $('oArcSvg'); if (!el || el._k === key) return; el._k = key;
   let h = `<path d="${arc(215, 325, R)}" fill="none" stroke="#1d2428" stroke-width="8" stroke-linecap="round"/>`;
   if (fuel != null) { const f = Math.max(0, Math.min(1, fuel)), col = f > 0.5 ? 'var(--o-green)' : f > 0.25 ? 'var(--o-amber)' : 'var(--o-red)';
@@ -5104,9 +5110,11 @@ function oemArcs(fuel, prog) {
   h += `<text x="${ex.toFixed(0)}" y="${ey.toFixed(0)}" fill="var(--o-dim)" font-size="15" text-anchor="middle">E</text><text x="${fx.toFixed(0)}" y="${fy.toFixed(0)}" fill="var(--o-dim)" font-size="15" text-anchor="middle">F</text>`;
   if (prog != null) {
     h += `<path d="${arc(35, 145, R)}" fill="none" stroke="#1d2428" stroke-width="8" stroke-linecap="round"/>`;
-    if (prog > 0.005) h += `<path d="${arc(35, 35 + 110 * Math.min(1, prog), R)}" fill="none" stroke="var(--o-blue)" stroke-width="8" stroke-linecap="round" stroke-dasharray="7 3"/>`;
+    const col = isRoute ? 'var(--o-blue)' : 'var(--o-amber)';
+    if (prog > 0.005) h += `<path d="${arc(35, 35 + 110 * Math.min(1, prog), R)}" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round" stroke-dasharray="7 3"/>`;
     const [sx, sy] = P(26, R + 2), [tx, ty] = P(154, R + 2);
-    h += `<text x="${sx.toFixed(0)}" y="${sy.toFixed(0)}" fill="var(--o-dim)" font-size="13" text-anchor="middle">▶</text><text x="${tx.toFixed(0)}" y="${ty.toFixed(0)}" fill="var(--o-dim)" font-size="14" text-anchor="middle">🏁</text>`;
+    const lo = isRoute ? '▶' : '🔧', hi = isRoute ? '🏁' : 'ТО';
+    h += `<text x="${sx.toFixed(0)}" y="${sy.toFixed(0)}" fill="var(--o-dim)" font-size="${isRoute ? 13 : 11}" text-anchor="middle">${lo}</text><text x="${tx.toFixed(0)}" y="${ty.toFixed(0)}" fill="var(--o-dim)" font-size="${isRoute ? 14 : 11}" text-anchor="middle">${hi}</text>`;
   }
   el.innerHTML = h;
 }
@@ -5170,7 +5178,9 @@ function renderOem() {
   let prog = null;
   if (S.route && S.route.geom && S.route.geom.length > 1 && !routeCum) { const g = S.route.geom; routeCum = [0]; for (let i = 1; i < g.length; i++) routeCum.push(routeCum[i-1] + hav(g[i-1][0], g[i-1][1], g[i][0], g[i][1])); }
   if (S.route && S.route.geom && cur && routeCum && routeCum.length === S.route.geom.length) { let bi = 0, bd = 1e9; S.route.geom.forEach((g, i) => { const d = hav(cur.lat, cur.lon, g[0], g[1]); if (d < bd) { bd = d; bi = i; } }); const T = routeCum[routeCum.length - 1]; prog = T > 0 ? routeCum[bi] / T : 0; }
-  oemArcs(fs.frac != null ? fs.frac : null, prog);
+  let rprog = prog;
+  if (prog == null) { const sl = svcLeft(); if (sl != null) rprog = Math.max(0, Math.min(1, 1 - sl / (S.set.interval || 6000))); }   // нет маршрута — правая шкала показывает, сколько пройдено до ТО
+  oemArcs(fs.frac != null ? fs.frac : null, rprog, prog != null);
   renderOemNav();
   oSet('oClock', new Date().toTimeString().slice(0, 5));
   const bt = $('batt'); oSet('oBatt', bt && bt.title ? '🔋' + (bt.title.match(/\d+%/) || [''])[0] + (/заряж/.test(bt.title) ? '⚡' : '') : '');
