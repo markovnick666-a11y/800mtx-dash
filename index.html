@@ -653,6 +653,28 @@
   #app:not(.port) .obot { grid-template-columns:1fr auto 1fr; }
   #app:not(.port) .obot button:last-child { grid-column:3; justify-self:end; width:120px; }
   html.night .olamp, html.night .osub svg, html.night .obot button svg { filter:none; }
+  /* v74: вид 800MT-X без прямоугольных блоков — данные по углам вокруг круглой карты, дуги топлива и маршрута на кольце */
+  #oemView, #app:not(.port) #oemView { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr) auto auto auto; grid-template-areas:"top" "route" "arena" "badge" "mus" "bot"; }
+  #oRouteSlot { grid-area:route; }
+  .oarena { grid-area:arena; position:relative; min-height:0; display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; padding:2px 4px; }
+  .oarena .oringbox { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:1; }
+  #oArcSvg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:3; overflow:visible; }
+  .ocrn { position:relative; z-index:4; display:flex; flex-direction:column; gap:1px; min-width:0; max-width:42%; text-shadow:0 1px 3px #000, 0 0 8px #000; }
+  .ocrn.tl { justify-self:start; align-self:start; }
+  .ocrn.tr { justify-self:end; align-self:start; text-align:right; align-items:flex-end; }
+  .ocrn.bl { justify-self:start; align-self:end; }
+  .ocrn.br { justify-self:end; align-self:end; text-align:right; align-items:flex-end; }
+  .ocrn .olbl { font-size:10px; letter-spacing:1.6px; color:var(--o-dim); }
+  .ocrn .orow { font-size:10px; flex-wrap:wrap; overflow:visible; white-space:normal; row-gap:0; } .ocrn .orow b { font-size:15px; margin-right:4px; }
+  .ocrn.tr .orow, .ocrn.br .orow { justify-content:flex-end; }
+  .ocrn .obig { font-size:clamp(28px, 9vw, 46px); }
+  .ocrn .oval { font-size:clamp(18px, 6vw, 28px); }
+  .ocrn .osub { font-size:11px; }
+  .obadgerow { grid-area:badge; display:flex; justify-content:center; }
+  .obadgerow .obadge:not(.on) { display:none; }
+  .omus, .obot button, #oRouteSlot .mmroute, .omus button, .olamp { border-radius:999px !important; }
+  .obot button { background:radial-gradient(circle at 50% 0%, #162026, #0a0f12); }
+  .olamp { padding:1px 9px; }
   /* v71: маршрут над кругом, музыка внизу, вертикаль — блоки по 2 в ряд */
   #oRouteSlot { width:100%; flex:none; }
   .oring { justify-content:flex-start; overflow:hidden; }
@@ -663,10 +685,10 @@
   .omus { grid-area:mus; display:flex; align-items:center; gap:6px; background:#0b1013; border:1px solid #1d2428; border-radius:12px; padding:4px 6px 4px 12px; min-width:0; }
   .omus .omt { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; text-transform:none; color:var(--o-txt); }
   .omus button { width:46px; height:38px; min-height:0; padding:0; border-radius:10px; background:#0d1215; border:1px solid #2b3236; color:var(--o-txt); font-size:18px; }
-  #oemView { grid-template-areas:"top top" "ring ring" "left right" "mus mus" "bot bot"; grid-template-rows:auto minmax(0,1fr) auto auto auto; }
+
   .obot { grid-template-columns:1fr auto auto; }
   .obot button:not(:first-child) { width:64px; padding:0; }
-  #app:not(.port) #oemView { grid-template-areas:"top top top" "left ring right" "mus mus mus" "bot bot bot"; grid-template-rows:auto minmax(0,1fr) auto auto; }
+
 
   /* v48: кнопки ▶ и 🎵 — одинаковые, справа вверху Trip A; свёрнутый плеер под ними справа */
   .ride > .aiopen { position:absolute !important; top:6px; right:106px; width:44px; height:36px; min-height:0; padding:0; border-radius:10px; font-size:17px; display:inline-flex; align-items:center; justify-content:center; z-index:7; background:var(--sheet); border:1px solid var(--border); }
@@ -704,25 +726,22 @@
     <div class="olamps"><span id="oLGps" class="olamp">GPS</span><span id="oLFuel" class="olamp">⛽</span><span id="oLSvc" class="olamp">🔧</span></div>
     <div class="olamps"><span id="oLRain" class="olamp">🌧</span><span id="oLSos" class="olamp" onclick="sos()">SOS</span></div>
   </div>
-  <div class="oleft">
-    <div class="oblk"><div class="olbl">Trip A</div><div class="obig" id="oTrip">0.0<small>km</small></div>
-      <div class="orow"><span>Макс</span><b id="oMax">0</b><span>Сред</span><b id="oAvg">0</b><small>km/h</small></div></div>
-    <div class="oblk"><div class="olbl">Сегодня</div><div class="oval" id="oDay">0.0<small>km</small></div>
-      <div class="orow"><span>В движении</span><b id="oMov">0:00</b></div><div class="osub" id="oRange">—</div></div>
-  </div>
-  <div class="oring">
-    <div id="oRouteSlot"></div>
+  <div id="oRouteSlot"></div>
+  <div class="oarena">
     <div class="oringbox">
       <div id="oMapBox"></div>
       <svg viewBox="0 0 400 400" id="oRingSvg"></svg>
+      <svg viewBox="0 0 400 400" id="oArcSvg"></svg>
       <div class="onomap"><b style="font-size:30px">🗺</b><span>Карта выключена</span></div>
     </div>
-    <div class="obadge" id="oBadge"></div>
+    <div class="ocrn tl"><div class="olbl">Trip A</div><div class="obig" id="oTrip">0.0<small>km</small></div>
+      <div class="orow"><span>Макс</span><b id="oMax">0</b><span>Сред</span><b id="oAvg">0</b></div></div>
+    <div class="ocrn tr"><div class="olbl">Погода</div><div class="oval" id="oWx">--°</div><div class="osub" id="oRain">—</div><div class="osub" id="oSun">—</div></div>
+    <div class="ocrn bl"><div class="olbl">Сегодня</div><div class="oval" id="oDay">0.0<small>km</small></div>
+      <div class="orow"><span>В движении</span><b id="oMov">0:00</b></div><div class="osub" id="oRange">—</div></div>
+    <div class="ocrn br"><div class="olbl">Наклон</div><div class="oval" id="oLean">0°</div><div class="orow r"><span>Макс L</span><b id="oML">0°</b><span>R</span><b id="oMR">0°</b></div></div>
   </div>
-  <div class="oright">
-    <div class="oblk r"><div class="olbl">Погода</div><div class="oval" id="oWx">--°</div><div class="osub" id="oRain">—</div><div class="osub" id="oSun">—</div></div>
-    <div class="oblk r"><div class="olbl">Наклон</div><div class="oval" id="oLean">0°</div><div class="orow r"><span>Макс L</span><b id="oML">0°</b><span>R</span><b id="oMR">0°</b></div></div>
-  </div>
+  <div class="obadgerow"><div class="obadge" id="oBadge"></div></div>
   <div class="omus" id="oMus" style="display:none"><span class="omt" id="oMusT" onclick="musToggle(true)">🎵</span><button onclick="musKey('prev')" aria-label="Назад">⏮</button><button onclick="musKey('toggle')" aria-label="Пауза">⏯</button><button onclick="musKey('next')" aria-label="Вперёд">⏭</button></div>
   <div class="obot"><button onclick="openMenu()">☰ Меню</button><button onclick="aiMic()" aria-label="Сказать Claude">🎤</button><button onclick="openSettings()">⚙</button></div>
 </div>
@@ -917,7 +936,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v73' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v74' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -2716,6 +2735,7 @@ function renderProg(r, bi, left) {
     const f = tot > 0 ? Math.min(1, (drove + ahead) / tot) : 0;
     const t = document.createElement('i'); t.className = 'fs' + (x.est ? ' est' : ''); t.style.left = (f * 100).toFixed(1) + '%'; tr.appendChild(t);
   });
+  r._prog = tot > 0 ? Math.min(1, Math.max(0, drove / tot)) : 0;
   $('mmProg').classList.toggle('hasfs', !!(r.fstops && r.fstops.length));
   if (!r.fsAt && !fsBusy) setTimeout(() => planFuelStops(false), 1500);
 }
@@ -4862,15 +4882,33 @@ function oemMove(intoOem) {
   [30, 300].forEach(d => setTimeout(() => { if (miniMap) { try { miniMap.resize(); } catch(e) {} try { camKick(); } catch(e) {} } }, d));
 }
 function oemSize() {
-  const r = document.querySelector('.oring'), bx = document.querySelector('.oringbox'), bd = $('oBadge'); if (!r || !r.clientHeight) return;
-  const rs = $('oRouteSlot'), rh = rs && rs.offsetHeight ? rs.offsetHeight + 4 : 0;
-  const sz = Math.max(90, Math.floor(Math.min(r.clientWidth, r.clientHeight - bd.offsetHeight - rh - 8)));
+  const r = document.querySelector('.oarena'), bx = document.querySelector('.oringbox'); if (!r || !r.clientHeight) return;
+  const sz = Math.max(90, Math.floor(Math.min(r.clientWidth * 0.78, r.clientHeight - 4)));
   if (bx.offsetWidth !== sz) { bx.style.width = bx.style.height = sz + 'px'; if (miniMap && $('mini').parentNode === $('oMapBox')) setTimeout(() => { try { miniMap.resize(); } catch(e) {} }, 0); }
 }
-try { new ResizeObserver(() => { if (document.documentElement.classList.contains('oem')) oemSize(); }).observe(document.querySelector('.oring')); } catch (e) {}
+try { new ResizeObserver(() => { if (document.documentElement.classList.contains('oem')) oemSize(); }).observe(document.querySelector('.oarena')); } catch (e) {}
 const oTxt = id => { const e = $(id); return e ? (e.innerText || '').trim() : ''; };
 function oSet(id, html) { const e = $(id); if (e && e._h !== html) { e._h = html; e.innerHTML = html; } }
 function oCls(id, c) { const e = $(id); if (e && e.className !== c) e.className = c; }
+// Дуги на кольце, как шкалы на родной приборке: слева — топливо (E→F снизу вверх), справа — пройдено по маршруту
+function oemArcs(fuel, prog) {
+  const P = (a, r) => [200 + r * Math.sin(a * Math.PI / 180), 200 - r * Math.cos(a * Math.PI / 180)];
+  const arc = (a0, a1, r) => { const [x0, y0] = P(a0, r), [x1, y1] = P(a1, r), big = Math.abs(a1 - a0) > 180 ? 1 : 0, sw = a1 > a0 ? 1 : 0; return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${big} ${sw} ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
+  const R = 199, key = (fuel == null ? 'n' : fuel.toFixed(2)) + '|' + (prog == null ? 'n' : prog.toFixed(3));
+  const el = $('oArcSvg'); if (!el || el._k === key) return; el._k = key;
+  let h = `<path d="${arc(215, 325, R)}" fill="none" stroke="#1d2428" stroke-width="8" stroke-linecap="round"/>`;
+  if (fuel != null) { const f = Math.max(0, Math.min(1, fuel)), col = f > 0.5 ? 'var(--o-green)' : f > 0.25 ? 'var(--o-amber)' : 'var(--o-red)';
+    if (f > 0.01) h += `<path d="${arc(215, 215 + 110 * f, R)}" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round" stroke-dasharray="7 3"/>`; }
+  const [ex, ey] = P(206, R + 2), [fx, fy] = P(334, R + 2), [gx, gy] = P(270, R + 16);
+  h += `<text x="${ex.toFixed(0)}" y="${ey.toFixed(0)}" fill="var(--o-dim)" font-size="15" text-anchor="middle">E</text><text x="${fx.toFixed(0)}" y="${fy.toFixed(0)}" fill="var(--o-dim)" font-size="15" text-anchor="middle">F</text>`;
+  if (prog != null) {
+    h += `<path d="${arc(35, 145, R)}" fill="none" stroke="#1d2428" stroke-width="8" stroke-linecap="round"/>`;
+    if (prog > 0.005) h += `<path d="${arc(35, 35 + 110 * Math.min(1, prog), R)}" fill="none" stroke="var(--o-blue)" stroke-width="8" stroke-linecap="round" stroke-dasharray="7 3"/>`;
+    const [sx, sy] = P(26, R + 2), [tx, ty] = P(154, R + 2);
+    h += `<text x="${sx.toFixed(0)}" y="${sy.toFixed(0)}" fill="var(--o-dim)" font-size="13" text-anchor="middle">▶</text><text x="${tx.toFixed(0)}" y="${ty.toFixed(0)}" fill="var(--o-dim)" font-size="14" text-anchor="middle">🏁</text>`;
+  }
+  el.innerHTML = h;
+}
 function renderOem() {
   if (!document.documentElement.classList.contains('oem')) return;
   const fresh = DEMO || (Date.now() - lastFixT < 8000);
@@ -4902,6 +4940,10 @@ function renderOem() {
   oSet('oBadge', txt); oCls('oBadge', 'obadge' + (txt ? ' on' : '') + (red ? ' rd' : ''));
   const mb = $('musBar'), mt = oTxt('musT'), ma = oTxt('musA'), mOn = !!(mt && mt !== 'Музыка');
   $('oMus').style.display = mOn ? '' : 'none'; if (mOn) oSet('oMusT', '🎵 ' + esc(mt) + (ma ? ' · <span style="color:var(--o-dim)">' + esc(ma) + '</span>' : ''));
+  let prog = null;
+  if (S.route && S.route.geom && S.route.geom.length > 1 && !routeCum) { const g = S.route.geom; routeCum = [0]; for (let i = 1; i < g.length; i++) routeCum.push(routeCum[i-1] + hav(g[i-1][0], g[i-1][1], g[i][0], g[i][1])); }
+  if (S.route && S.route.geom && cur && routeCum && routeCum.length === S.route.geom.length) { let bi = 0, bd = 1e9; S.route.geom.forEach((g, i) => { const d = hav(cur.lat, cur.lon, g[0], g[1]); if (d < bd) { bd = d; bi = i; } }); const T = routeCum[routeCum.length - 1]; prog = T > 0 ? routeCum[bi] / T : 0; }
+  oemArcs(fs.frac != null ? fs.frac : null, prog);
   document.documentElement.classList.toggle('mapoff', !!S.set.mapOff);
   oemSize();
 }
