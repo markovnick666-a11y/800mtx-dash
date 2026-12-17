@@ -743,6 +743,33 @@
   #app.port .v { font-size:17px; }
   .tripstats { gap:4px 14px; }
   .tripstats .u { margin-left:-8px; padding-bottom:4px; }
+
+  /* ===== v76: обновлённый дизайн классического вида — без рамок, мягкие подложки, скругления, шапка навигации как в 800MT-X ===== */
+  html:not(.oem) .panel { border:none !important; border-radius:20px; }
+  html:not(.oem):not(.light) .panel { background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.018)); box-shadow:inset 0 1px 0 rgba(255,255,255,.04); }
+  html.light:not(.oem) .panel { box-shadow:0 1px 3px rgba(0,0,0,.08), 0 4px 14px rgba(0,0,0,.05); }
+  html:not(.oem) .tile { border:none !important; border-radius:18px; }
+  html:not(.oem):not(.light) .tile { box-shadow:inset 0 1px 0 rgba(255,255,255,.05); }
+  html:not(.oem) .top > .chip:not(#fuelChip) { border:none !important; border-radius:999px; }
+  html:not(.oem):not(.light) .top > .chip:not(#fuelChip):not(.warn):not(#sosBtn):not(#lockChip.on) { background:rgba(255,255,255,.06); }
+  html:not(.oem) #fuelChip { border-radius:999px; border-width:1px; }
+  html:not(.oem) .bottom .bb { border:none !important; border-radius:16px; }
+  html:not(.oem):not(.light) .bottom .bb:not(.gm) { background:rgba(255,255,255,.05); }
+  html:not(.oem) .bottom .gm { background:rgba(0,229,204,.12); }
+  html:not(.oem) .mmbtn { border:none !important; border-radius:50% !important; width:32px; height:32px; }
+  html:not(.oem):not(.light) .mmbtn { background:rgba(8,12,14,.62); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }
+  html:not(.oem) .tmini { border:none; border-radius:999px; }
+  html:not(.oem) .ride > .ytopen, html:not(.oem) .ride > .musopen, html:not(.oem) .ride > .aiopen { border:none !important; border-radius:50% !important; width:40px; height:40px; }
+  html:not(.oem):not(.light) .ride > .musopen, html:not(.oem):not(.light) .ride > .aiopen { background:rgba(255,255,255,.07); }
+  html:not(.oem) .ride > .musopen { right:52px; } html:not(.oem) .ride > .aiopen { right:98px; }
+  /* шапка навигации на карте */
+  #oNav { --o-txt:var(--strong, #f2f4f5); --o-dim:var(--muted, #8c959b); }
+  html:not(.oem) #oNav.on { position:absolute; z-index:520; left:44px; right:44px; top:6px; display:block; padding:8px 10px 4px; border-radius:20px; background:linear-gradient(180deg, rgba(6,10,12,.86), rgba(6,10,12,.66)); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); box-shadow:0 6px 20px rgba(0,0,0,.35); }
+  html.light:not(.oem) #oNav.on { background:rgba(255,255,255,.9); }
+  html:not(.oem) #oNav .onarr { width:40px; height:40px; font-size:24px; }
+  html:not(.oem) #oNav .ondist { font-size:24px; } html:not(.oem) #oNav .onetat { font-size:20px; }
+  html:not(.oem) #oNav.on ~ #mmRoute, html:not(.oem).hasnav #mmRoute { display:none !important; }
+  html:not(.oem) #oNoNav { display:none !important; }
 </style>
 </head>
 <body>
@@ -968,7 +995,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v75' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v76' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -4909,7 +4936,8 @@ function oemRingSvg() {
 }
 function oemMove(intoOem) {
   const mini = $('mini'); if (!mini) return;
-  const rt = $('mmRoute');
+  const rt = $('mmRoute'), nv = $('oNav');
+  if (nv) { if (intoOem) { const ar = document.querySelector('#oemView .oarena'); if (nv.parentNode !== $('oemView')) $('oemView').insertBefore(nv, $('oNoNav') || ar); } else if (nv.parentNode !== $('miniWrap')) $('miniWrap').appendChild(nv); }
   if (intoOem) { if (mini.parentNode !== $('oMapBox')) $('oMapBox').appendChild(mini);  }
   else { if (mini.parentNode !== $('miniWrap')) $('miniWrap').insertBefore(mini, $('miniWrap').firstChild); if (rt && rt._home && rt.parentNode !== rt._home) rt._home.appendChild(rt); }
   [30, 300].forEach(d => setTimeout(() => { if (miniMap) { try { miniMap.resize(); } catch(e) {} try { camKick(); } catch(e) {} } }, d));
@@ -4944,7 +4972,7 @@ function oemArcs(fuel, prog) {
 }
 function renderOemNav() {
   const r = S.route, nv = $('oNav'); if (!nv) return;
-  nv.classList.toggle('on', !!r);
+  nv.classList.toggle('on', !!r); document.documentElement.classList.toggle('hasnav', !!r);
   if (!r) return;
   const n = r._nav || {}, left = n.left != null ? n.left : r.km, mins = n.mins != null ? n.mins : r.min;
   oSet('oNArr', n.arrow || '↑');
@@ -4954,7 +4982,7 @@ function renderOemNav() {
   oSet('oNEta', eta ? String(eta.getHours()).padStart(2, '0') + ':' + String(eta.getMinutes()).padStart(2, '0') : '--:--');
   oSet('oNLeft', left != null ? `${left < 10 ? left.toFixed(1) : Math.round(left)} км · ${mins != null ? Math.round(mins) + ' мин' : ''}` : '');
   oSet('oNDest', '🏁 ' + esc(r.name || ''));
-  let prog = 0, T = routeCum && routeCum.length ? routeCum[routeCum.length - 1] : 0;
+  let prog = 0, T = routeCum && routeCum.length ? routeCum[routeCum.length - 1] : (r.gkm || r.km || 0);
   if (T && left != null) prog = Math.max(0, Math.min(1, 1 - left / T));
   const f = $('oNFill'); if (f) f.style.width = (prog * 100).toFixed(1) + '%';
   oSet('oNFs', (r.fstops || []).filter(x => T && x.cum <= T).map(x => `<b style="left:${(x.cum / T * 100).toFixed(1)}%"></b>`).join(''));
@@ -5007,7 +5035,7 @@ function applyLayout() {
   oemMove(on);
 }
 function toggleLayout() { S.set.layout = S.set.layout === 'oem' ? 'classic' : 'oem'; save(true); applyLayout(); }
-tick(); setInterval(tick, 1000);
+tick(); setInterval(tick, 1000); setInterval(() => { if (!document.documentElement.classList.contains('oem')) { try { renderOemNav(); } catch(e) {} } }, 1000);
 applyLayout();
 renderMarks(); renderWeather(); renderSos(); renderLean(); renderCam();
 if (S.set.mapOff) $('mapOff').style.display = 'flex';
