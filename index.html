@@ -703,11 +703,17 @@
   .omus button { background:rgba(255,255,255,.045) !important; }
   /* v80: карта на весь экран под тёмной размытой вуалью, живая только внутри круга */
   html.oem #oemView > *:not(#mini):not(#oShade) { position:relative; z-index:2; }
+  html.oem #oemView > .otop, html.oem #oemView > #oNav, html.oem #oemView > #oNoNav { z-index:3 !important; }
   html.oem #oemView > .oarena { position:relative; }
-  #oShade { position:absolute !important; inset:0; z-index:1 !important; pointer-events:auto; background:rgba(4,7,9,.66); -webkit-backdrop-filter:blur(7px) saturate(.7); backdrop-filter:blur(7px) saturate(.7);
+  #oShade { position:absolute !important; inset:0; z-index:1 !important; pointer-events:auto; background:transparent; -webkit-backdrop-filter:blur(7px) saturate(.7); backdrop-filter:blur(7px) saturate(.7);
     -webkit-mask-image:radial-gradient(circle at var(--cx,50%) var(--cy,50%), transparent calc(var(--r,100px) - 1px), #000 calc(var(--r,100px) + 14px)); mask-image:radial-gradient(circle at var(--cx,50%) var(--cy,50%), transparent calc(var(--r,100px) - 1px), #000 calc(var(--r,100px) + 14px)); }
-  html.night #oShade { background:rgba(0,0,0,.78); }
+
   #oMapBox { background:transparent !important; box-shadow:none !important; pointer-events:none; }
+  /* затемнение вокруг круга — тенью от самого круга: всегда идеально ровное и по центру кольца */
+  #oHole { position:absolute; left:9.5%; top:9.5%; width:81%; height:81%; border-radius:50%; pointer-events:none; z-index:1;
+    box-shadow:0 0 0 2px rgba(0,0,0,.55), 0 0 0 200vmax rgba(4,7,9,.62), inset 0 0 18px rgba(0,0,0,.55); }
+  html.night #oHole { box-shadow:0 0 0 2px #000, 0 0 0 200vmax rgba(0,0,0,.78), inset 0 0 18px rgba(0,0,0,.7); }
+  html.oem.mapoff #oHole { display:none; }
   html.oem .oarena, html.oem .oringbox, html.oem .ocrn { pointer-events:none; }
   html.oem.mapoff #mini { visibility:hidden; }
   #oemView { background:#000; }
@@ -810,7 +816,7 @@
   <button id="oNoNav" onclick="openRoute()">🔍 Куда едем?</button>
   <div class="oarena">
     <div class="oringbox">
-      <div id="oMapBox"></div>
+      <div id="oMapBox"></div><div id="oHole"></div>
       <svg viewBox="0 0 400 400" id="oRingSvg"></svg>
       <svg viewBox="0 0 400 400" id="oArcSvg"></svg>
       <div class="onomap"><b style="font-size:30px">🗺</b><span>Карта выключена</span></div>
@@ -1018,7 +1024,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v84' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v86' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -2018,9 +2024,35 @@ function todayTracks() {
     .map(r => loadTrack(r.id).map(p => [p[1], p[0]])).filter(l => l.length > 1);
   return todayLines;
 }
+// Для показа на карте трек чистим: выкидываем GPS-«ёжики» на стоянке (рывки туда-обратно) и лишние точки — линия ровная
+function cleanLine(c) {
+  if (!c || c.length < 3) return c;
+  const M = (a, b) => hav(a[1], a[0], b[1], b[0]) * 1000;
+  let a = [c[0]]; for (let i = 1; i < c.length; i++) if (M(a[a.length - 1], c[i]) >= 8 || i === c.length - 1) a.push(c[i]);
+  for (let pass = 0; pass < 2; pass++) {   // шип: короткий отрезок туда и сразу обратно
+    const b = [a[0]];
+    for (let i = 1; i < a.length - 1; i++) {
+      const A = b[b.length - 1], B = a[i], C = a[i + 1], ab = M(A, B), bc = M(B, C), ac = M(A, C);
+      if (ab < 60 && bc < 60 && ac < Math.max(ab, bc) * 0.45) continue;
+      b.push(B);
+    }
+    b.push(a[a.length - 1]); a = b;
+  }
+  const dp = (pts, tol) => {   // упрощение Дугласа—Пекера, допуск в метрах
+    if (pts.length < 3) return pts;
+    const [x0, y0] = pts[0], [x1, y1] = pts[pts.length - 1], k = Math.cos(y0 * Math.PI / 180) * 111320, kk = 110540;
+    let dmax = 0, idx = 0;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const px = (pts[i][0] - x0) * k, py = (pts[i][1] - y0) * kk, dx = (x1 - x0) * k, dy = (y1 - y0) * kk, L = Math.hypot(dx, dy) || 1;
+      const d = Math.abs(dx * py - dy * px) / L; if (d > dmax) { dmax = d; idx = i; }
+    }
+    return dmax > tol ? dp(pts.slice(0, idx + 1), tol).slice(0, -1).concat(dp(pts.slice(idx), tol)) : [pts[0], pts[pts.length - 1]];
+  };
+  return a.length > 2 ? dp(a, 4) : a;
+}
 function trackFC() {
   const lines = (DEMO ? [] : todayTracks()).concat(trackCoords.length > 1 ? [trackCoords] : []);
-  return { type:'FeatureCollection', features: lines.map(c => ({ type:'Feature', geometry:{ type:'LineString', coordinates:c } })) };
+  return { type:'FeatureCollection', features: lines.map(cleanLine).filter(c => c && c.length > 1).map(c => ({ type:'Feature', geometry:{ type:'LineString', coordinates:c } })) };
 }
 // совместимость со старым кодом трека
 const miniLine = {
@@ -3963,16 +3995,24 @@ function cfNote(n) {
 }
 function cfOpenApp() { try { if (SOSP && SOSP.cfScan) SOSP.cfScan({ ms:600000 }); } catch(e) {} }
 // Пробег с мотоцикла (ODO) — подставляем в приложение, чтобы расход, запас хода и ТО считались по настоящему пробегу
+// Пробег с T-Box («Всего поездки» в CFMOTO Ride) — самый точный: выставляем по нему ODO приложения
 function cfOdoNow() {
-  if (!cfOn() || S.set.cfOdo === false || !S.cf || Date.now() - S.cf.t > 2 * 3600000) return null;
-  const v = parseFloat(String(cfParse(S.cf.data)['Пробег (ODO)'] || '').replace(/[^\d.]/g, ''));
+  if (!cfOn() || S.set.cfOdo === false || !S.cf) return null;
+  const P = cfParse(S.cf.data), v = parseFloat(String(P['Пробег (ODO)'] || P['Всего по T-Box'] || '').replace(/[^\d.]/g, ''));
   return v > 0 && v < 1e6 ? v : null;
 }
 function cfApplyOdo() {
   const v = cfOdoNow(); if (v === null || v < 300 || speedMs > 1) return;
-  if (S.cfOdoLast && v < S.cfOdoLast) return;   // пробег назад не идёт — значит, прочитали не то
-  if (Math.abs(v - odo()) >= 0.5) { setOdo(v); toast(`ODO с мотоцикла: ${fmtInt(v)} км`, 2500); }
-  S.cfOdoLast = v;
+  if (!S.cf || Date.now() - S.cf.t > 10 * 60000 || S.cfOdoAt === S.cf.t) return;   // только свежее показание и один раз на каждое
+  if (S.cfOdoLast && v < S.cfOdoLast - 0.5) return;   // пробег назад не идёт — значит, прочитали не то
+  S.cfOdoAt = S.cf.t;
+  const d = v - odo();
+  if (Math.abs(d) >= 0.5) {
+    const first = !S.cfOdoLast;
+    if (first && S.svcAt) S.svcAt = +(S.svcAt + d).toFixed(1);   // первая сверка: «до ТО» остаётся прежним
+    setOdo(v); toast(`ODO по T-Box: ${fmtInt(v)} км`, 2500);
+  }
+  S.cfOdoLast = v; save();
 }
 let cfScanT = 0;
 async function cfScan(manual) {
@@ -5003,7 +5043,7 @@ function oemSize() {
   if (bx.offsetWidth !== sz) { bx.style.width = bx.style.height = sz + 'px'; }
   // карта во весь экран под затемнением, её центр — в центре круга
   const vr = v.getBoundingClientRect(), br = bx.getBoundingClientRect();
-  const cx = br.left - vr.left + br.width / 2, cy = br.top - vr.top + br.height / 2, R = br.width * 0.405;
+  const cx = br.left - vr.left + br.width / 2, cy = br.top - vr.top + br.height / 2, R = br.width * 0.46;
   const W = Math.ceil(2 * Math.max(cx, vr.width - cx)), H = Math.ceil(2 * Math.max(cy, vr.height - cy));
   const m = $('mini');
   if (m && m.parentNode === v) {
