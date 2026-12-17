@@ -722,11 +722,14 @@
   html.oem.mapoff #mini { visibility:hidden; }
   #oemView { background:#000; }
   .ocrn { text-shadow:0 1px 4px #000, 0 0 12px #000; }
-  /* v90: кнопки управления картой в круглом виде — компактный столбик у правого края круга */
-  .octrl { position:absolute; right:2px; top:50%; transform:translateY(-50%); z-index:5; display:flex; flex-direction:column; gap:6px; }
-  .octrl button { width:38px; height:38px; min-height:0; padding:0; border:none; border-radius:50%; font-size:18px; color:var(--o-txt); background:rgba(8,12,14,.6); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); box-shadow:0 1px 4px rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center; }
+  /* v92: ещё данные по бокам круга (часы+дата+GPS слева, заряд+источник справа), кнопки карты — внизу круга */
+  .oside { position:absolute; top:50%; transform:translateY(-50%); z-index:4; display:flex; flex-direction:column; gap:1px; text-shadow:0 1px 4px #000, 0 0 12px #000; pointer-events:none; }
+  .oside.l { left:1px; align-items:flex-start; } .oside.r { right:1px; align-items:flex-end; text-align:right; }
+  .oside .obig2 { font-size:clamp(20px, 6vw, 30px); line-height:1; font-variant-numeric:tabular-nums; color:var(--o-txt); }
+  .oside .osub { font-size:11px; color:var(--o-dim); line-height:1.3; }
+  .octrl { position:absolute; left:50%; bottom:1px; transform:translateX(-50%); top:auto; z-index:5; display:flex; flex-direction:row; gap:8px; }
+  .octrl button { width:36px; height:36px; min-height:0; padding:0; border:none; border-radius:50%; font-size:17px; color:var(--o-txt); background:rgba(8,12,14,.6); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); box-shadow:0 1px 4px rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center; }
   .octrl button:active { background:rgba(0,229,204,.22); }
-  #app:not(.port) .octrl { right:6px; }
   /* v71: маршрут над кругом, музыка внизу, вертикаль — блоки по 2 в ряд */
   #oRouteSlot { width:100%; flex:none; }
   .oring { justify-content:flex-start; overflow:hidden; }
@@ -837,6 +840,8 @@
     <div class="ocrn bl"><div class="olbl" id="oFuelLbl">Топливо</div><div class="oval" id="oFuel">—</div><div class="osub" id="oFuelL">—</div>
       <div class="orow"><span>сегодня</span><b id="oDay">0.0</b><span>в движ.</span><b id="oMov">0:00</b></div></div>
     <div class="ocrn br"><div class="olbl" id="oLeanLbl">Наклон</div><div class="oval" id="oLean">0°</div><div class="orow r" id="oLeanRow"><span>макс L</span><b id="oML">0°</b><span>R</span><b id="oMR">0°</b></div><div class="osub" id="oAlt">—</div></div>
+    <div class="oside l"><div class="obig2" id="oClock">00:00</div><div class="osub" id="oDate">—</div><div class="osub" id="oGps">GPS —</div></div>
+    <div class="oside r"><div class="osub" id="oBatt">—</div><div class="osub" id="oSrc">🌐</div></div>
     <div class="octrl"><button onclick="centerMe()" aria-label="Отцентровать" title="Отцентровать">⌖</button><button onclick="miniZoom(1)" aria-label="Приблизить">+</button><button onclick="miniZoom(-1)" aria-label="Отдалить">−</button><button onclick="cycleLayer()" aria-label="Слой карты">🗺</button></div>
   </div>
   <div class="obadgerow"><div class="obadge" id="oBadge"></div></div>
@@ -1035,7 +1040,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v91' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v92' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -5064,7 +5069,7 @@ function oemMove(intoOem) {
 function oemSize() {
   const v = $('oemView'), r = document.querySelector('.oarena'), bx = document.querySelector('.oringbox'); if (!v || !r || !r.clientHeight) return;
   // круг почти во всю ширину; по высоте оставляем место под данные сверху и снизу
-  const sz = Math.max(120, Math.floor(Math.min(r.clientWidth * 0.76, r.clientHeight - 104)));
+  const sz = Math.max(120, Math.floor(Math.min(r.clientWidth - 164, r.clientHeight - 104)));
   if (bx.offsetWidth !== sz) { bx.style.width = bx.style.height = sz + 'px'; }
   if (bx._rb !== sz) { bx._rb = sz; bx.style.setProperty('--rb', sz + 'px'); }
   // карта во весь экран под затемнением, её центр — в центре круга
@@ -5168,6 +5173,11 @@ function renderOem() {
   if (S.route && S.route.geom && cur && routeCum && routeCum.length === S.route.geom.length) { let bi = 0, bd = 1e9; S.route.geom.forEach((g, i) => { const d = hav(cur.lat, cur.lon, g[0], g[1]); if (d < bd) { bd = d; bi = i; } }); const T = routeCum[routeCum.length - 1]; prog = T > 0 ? routeCum[bi] / T : 0; }
   oemArcs(fs.frac != null ? fs.frac : null, prog);
   renderOemNav();
+  oSet('oClock', new Date().toTimeString().slice(0, 5));
+  oSet('oDate', new Date().toLocaleDateString('ru-RU', { day:'2-digit', month:'short', weekday:'short' }));
+  oSet('oGps', (fresh && cur ? '📡 ±' + Math.round(cur.acc) + ' м' : '📡 поиск'));
+  const bt = $('batt'); oSet('oBatt', bt && bt.title ? '🔋 ' + (bt.title.match(/\d+%/) || [''])[0] + (/заряж/.test(bt.title) ? ' ⚡' : '') : '');
+  oSet('oSrc', (Object.values(S.packs || {}).some(x => x.done) && !navigator.onLine ? '📦 офлайн' : '🌐 онлайн'));
   document.documentElement.classList.toggle('mapoff', !!S.set.mapOff);
   oemSize();
 }
