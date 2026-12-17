@@ -133,7 +133,7 @@
   .maplibregl-ctrl-attrib, .leaflet-control-attribution, .mmsrc { text-transform:none; }
   .mmbtn.mmgo, .mmbtn.mmrt { font-size:12px; letter-spacing:.6px; }
   /* Основная зона */
-  .main { display:grid; grid-template-columns:minmax(0,0.66fr) minmax(0,2.6fr) minmax(0,0.74fr); grid-template-rows:minmax(0,1fr); gap:6px; min-height:0; overflow:hidden; }
+  .main { display:grid; grid-template-columns:minmax(0,0.74fr) minmax(0,1.85fr) minmax(0,0.84fr); grid-template-rows:minmax(0,1fr); gap:6px; min-height:0; overflow:hidden; }
   .col { display:flex; flex-direction:column; gap:6px; min-height:0; overflow:hidden; }
   .col > * { min-height:0; }
   .panel { overflow:hidden; }
@@ -238,7 +238,7 @@
   .tmini .ex { font-size:12px; color:var(--accent); }
   #app.tmin .tiles { display:none; }
   #app.tmin .tmini { display:flex; }
-  #app.tmin:not(.port) .main { grid-template-columns:minmax(0,0.6fr) minmax(0,3.2fr) minmax(0,0.22fr); }
+  #app.tmin:not(.port) .main { grid-template-columns:minmax(0,0.74fr) minmax(0,2.69fr) minmax(0,0.24fr); }
   #app.port.tmin .main > .col:nth-child(3) { height:34px; }
   #app.port .tmini { flex-direction:row; justify-content:space-around; padding:2px 6px; }
   #app.port .tmini div { flex-direction:row; gap:4px; align-items:baseline; }
@@ -1040,7 +1040,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v98' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v100' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -2172,8 +2172,8 @@ function camFrame(ts) {
   const ovw = !!S.route && !S.navGo && !meFollow;
   if (ovw && ovwPending && !exploring && Date.now() >= fuelViewUntil) routeOverview();
   if (p && !exploring && !ovw && Date.now() >= fuelViewUntil) {
-    const nav = navOn(), h = m.getContainer().clientHeight || 300;
-    const tb = nav ? meB : 0, tp = nav ? 62 : 0, tpad = nav ? Math.round(h * 0.5) : 0, tz = Math.min(18, navZoom() + (nav ? 0.5 : 0));   // как в Google Maps: сильный наклон, стрелка в нижней четверти, чуть ближе
+    const nav = navOn(), h = m.getContainer().clientHeight || 300, oem = document.documentElement.classList.contains('oem');
+    const tb = nav ? meB : 0, tp = nav ? (oem ? 55 : 62) : 0, tpad = (nav && !oem) ? Math.round(h * 0.5) : 0, tz = Math.min(19, navZoom() + (nav ? 0.5 : 0));   // как в Google Maps: наклон по ходу; в круге мотоцикл по центру
     const db = ((tb - camB) % 360 + 540) % 360 - 180;
     if (Math.abs(db) < 0.4) camB = tb; else { camB = (camB + db * 0.18 + 360) % 360; busy = true; }
     if (Math.abs(tp - camP) < 0.3) camP = tp; else { camP += (tp - camP) * 0.12; busy = true; }
@@ -4194,6 +4194,7 @@ function startDemo() {
   lastPt = null; lastFixT = 0; prevSpeed = null; GF.last = null;
   renderRide(); renderMarks(); renderSos(); renderYT();
 
+  let demoPrev = null;
   const iv = setInterval(() => {
     t += STEP;
     vs = vs * 0.85 + Math.max(0, spd(t)) * 0.15;   // плавная скорость
@@ -4209,6 +4210,8 @@ function startDemo() {
     const g = (v - lastSpd) / 3.6 / STEP / 9.81; lastSpd = v;
     gLong = gLong * 0.8 + g * 0.2;
     speedMs = v / 3.6;
+    if (demoPrev && v > 3) { const b = brgDeg(demoPrev[0], demoPrev[1], lat, lon); if (isFinite(b)) hdg = b; }   // курс в симуляции — чтобы работал наклон карты по ходу
+    demoPrev = [lat, lon];
     cur = { lat, lon, acc:4 + Math.random()*3, t:now };
     updateMini(lat, lon, true);
     lean = v > 10 ? lean0(t) + (Math.random() - 0.5) * 1.5 : lean * 0.9;
@@ -5074,7 +5077,7 @@ function oemMove(intoOem) {
 function oemSize() {
   const v = $('oemView'), r = document.querySelector('.oarena'), bx = document.querySelector('.oringbox'); if (!v || !r || !r.clientHeight) return;
   // круг почти во всю ширину; по высоте оставляем место под данные сверху и снизу
-  const sz = Math.max(120, Math.floor(Math.min(r.clientWidth * 0.98, r.clientHeight - 94)));
+  const sz = Math.max(120, Math.floor(Math.min(r.clientWidth * 1.0, r.clientHeight * 0.99)));
   if (bx.offsetWidth !== sz) { bx.style.width = bx.style.height = sz + 'px'; }
   if (bx._rb !== sz) { bx._rb = sz; bx.style.setProperty('--rb', sz + 'px'); }
   // карта во весь экран под затемнением, её центр — в центре круга
