@@ -362,7 +362,7 @@
   .mgrid button i { font-style:normal; font-size:20px; line-height:1; }
   .mgrid button.on { border-color:var(--accent); color:var(--accent); }
   #app.port .mgrid { grid-template-columns:repeat(3,minmax(0,1fr)); }
-  #app.port .mgrid button { height:64px; }
+  #app.port .mgrid button { height:auto; min-height:64px; padding:6px 3px; white-space:normal; text-overflow:clip; letter-spacing:0; line-height:1.12; text-align:center; font-size:clamp(9.5px, 2.75vw, 12px); hyphens:none; overflow-wrap:normal; }
   button { background:var(--panel); color:var(--text); border:1px solid var(--border); border-radius:10px; font-size:14px; font-weight:400; font-family:inherit; letter-spacing:.5px; cursor:pointer; }
   button:active { opacity:.7; }
   .btn-acc { background:var(--accBg); border-color:var(--accent); color:var(--accent); }
@@ -889,7 +889,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v68' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v69' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
