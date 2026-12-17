@@ -770,6 +770,16 @@
   html:not(.oem) #oNav .ondist { font-size:24px; } html:not(.oem) #oNav .onetat { font-size:20px; }
   html:not(.oem) #oNav.on ~ #mmRoute, html:not(.oem).hasnav #mmRoute { display:none !important; }
   html:not(.oem) #oNoNav { display:none !important; }
+  html.noai .ride > .aiopen, html.noai .obot button[aria-label='Сказать Claude'] { display:none !important; }
+  html.noai .obot { grid-template-columns:1fr auto; }
+  .tc.lean .leanmm { text-align:center; font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:clip; margin-top:1px; letter-spacing:.3px; }
+  .tc.lean .leanmm b { font-size:11px; }
+  /* горизонталь: подписи кнопок внизу не обрезаются — мельче шрифт, без разрядки; совсем узкие — только значок */
+  #app:not(.port) .bottom .bb { font-size:clamp(10px, calc(3.2 * var(--vh)), 13px); letter-spacing:0; gap:4px; padding:0 3px; }
+  @container (max-width: 98px) { .bottom .bb:not(:first-child) .t { display:none; } .bottom .bb:not(:first-child) i { font-size:1.45em; } }
+  #app:not(.port) .ride { padding-top:40px; }
+  html:not(.oem) #app:not(.port) .ride > .ytopen, html:not(.oem) #app:not(.port) .ride > .musopen, html:not(.oem) #app:not(.port) .ride > .aiopen { width:32px; height:32px; top:4px; }
+  html:not(.oem) #app:not(.port) .ride > .musopen { right:42px; } html:not(.oem) #app:not(.port) .ride > .aiopen { right:78px; }
 </style>
 </head>
 <body>
@@ -879,11 +889,12 @@
 
 <div id="park" style="display:none">
   <div class="tc lean" data-t="lean">
-    <div class="wxtop"><div class="lbl">Наклон</div><div class="mini">L <b id="maxL">0°</b> R <b id="maxR">0°</b></div></div>
+    <div class="wxtop"><div class="lbl">Наклон</div></div>
     <div class="leanrow">
       <div class="leanpic"><img id="leanImg" src="bike_rear.webp" alt=""></div>
       <div id="leanVal">0°</div>
     </div>
+    <div class="mini leanmm">L <b id="maxL">0°</b> · R <b id="maxR">0°</b></div>
   </div>
   <div class="tc wx" data-t="rain">
     <div class="wxtop"><div class="lbl">Дождь</div><div class="mini"><span id="wxTemp">--°</span></div></div>
@@ -995,7 +1006,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v78' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v79' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -2616,6 +2627,21 @@ function stepText(st) {
 function tollTxt(st) { return st.toll ? ' (платная)' : ''; }
 function stepArrow(st) { return st.type === 'arrive' ? (st.via ? '📍' : '🏁') : /roundabout|rotary/.test(st.type) ? '⟳' : (MAN_AR[st.mod] || '⬆'); }
 function distTxt(km) { return km >= 1 ? fmt1(km) + ' км' : (Math.round(km * 1000 / 10) * 10) + ' м'; }
+// Один голос на всё приложение: тревога мотоцикла (3) > подсказка навигации (2) > ответ Claude (1).
+// Важное перебивает менее важное, менее важное ждёт своей очереди и не перебивает важное.
+const VQ = []; let vCur = null;
+function say(text, pri) {
+  if (!text || !('speechSynthesis' in window)) return;
+  pri = pri || 1;
+  if (vCur && Date.now() > vCur.until) vCur = null;   // страховка, если система не прислала «закончил»
+  if (vCur && vCur.pri >= pri) { if (pri === 2) { for (let k = VQ.length - 1; k >= 0; k--) if (VQ[k].pri === 2) VQ.splice(k, 1); } VQ.push({ text, pri }); VQ.sort((a, b) => b.pri - a.pri); if (VQ.length > 4) VQ.length = 4; return; }
+  try { speechSynthesis.cancel(); } catch(e) {}
+  if (vCur && vCur.pri < pri) VQ.length = 0;   // перебили менее важное — его хвост уже не актуален
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'ru-RU'; vCur = { pri, until:Date.now() + 2500 + text.length * 90 };
+  u.onend = u.onerror = () => { vCur = null; const n = VQ.shift(); if (n) setTimeout(() => say(n.text, n.pri), 250); };
+  try { speechSynthesis.speak(u); } catch(e) { vCur = null; }
+}
+function sayStop(pri) { if (!vCur || vCur.pri <= (pri || 1)) { VQ.length = 0; try { speechSynthesis.cancel(); } catch(e) {} vCur = null; } }
 function navSpeak(st, km) {
   const r = S.route; if (!S.set.voice || !r || !('speechSynthesis' in window)) return;
   r.said = r.said || {};
@@ -2623,10 +2649,10 @@ function navSpeak(st, km) {
   if (km >= 0.5 || r.said[k]) return;
   r.said[k] = 1;
   const t = km < 0.12 ? stepText(st) : `Через ${Math.round(km * 1000 / 50) * 50} метров ${stepText(st)}`;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ru-RU'; speechSynthesis.speak(u); } catch(e) {}
+  say(t, 2);
 }
 function toggleVoice() { S.set.voice = !S.set.voice; save(true); const b = $('voiceBtn'); if (b) b.innerText = S.set.voice ? '🔊 Голос вкл' : '🔇 Голос выкл';
-  if (S.set.voice && 'speechSynthesis' in window) { try { const u = new SpeechSynthesisUtterance('Голосовые подсказки включены'); u.lang = 'ru-RU'; speechSynthesis.speak(u); } catch(e) {} } }
+  if (S.set.voice) say('Голосовые подсказки включены', 2); }
 function curvPerKm(g) {
   if (!g || g.length < 3) return 0;
   const pts = [g[0]]; let acc = 0, km = 0;
@@ -3742,6 +3768,7 @@ function openSettings() {
     <div class="field">Кнопка SOS <input type="checkbox" id="cSos" ${S.set.sos ? 'checked' : ''}></div>
     <div class="field">Номер WhatsApp для SOS <input type="tel" id="cPhone" placeholder="+62…" value="${S.set.sosPhone}"></div>
     <div class="field">Разблокировка экрана <select id="cUnlock">${[['swipe', 'Свайп снизу вверх'], ['hold', 'Долгое нажатие 1,5 с'], ['both', 'Оба способа']].map(([v, t]) => `<option value="${v}"${(S.set.unlockMode || 'swipe') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+    <div class="field" style="display:flex;justify-content:space-between;align-items:center;text-transform:none">Показывать Claude (🎤 и пункт меню) <input type="checkbox" id="cAiShow" ${S.set.aiShow !== false ? 'checked' : ''}></div>
     <div class="field">Ключ Claude API (для «Спросить Claude») <input type="password" id="cAiKey" placeholder="sk-ant-…" value="${esc(S.set.aiKey || '')}" autocomplete="off"></div>
     ${NATIVE ? `<div class="field">GPS в фоне <span id="bgSt" class="muted">проверяю…</span></div>` : ''}
     ${NATIVE ? `<div class="field">Автоотправка SOS в WhatsApp <span id="sosAutoSt" class="muted">проверяю…</span></div>` : ''}
@@ -3779,6 +3806,7 @@ function saveSettings() {
   S.set.sosPhone = g('cPhone').value.trim();
   if (g('cAiKey')) S.set.aiKey = g('cAiKey').value.trim();
   if (g('cUnlock')) { S.set.unlockMode = g('cUnlock').value; lockLabel(); }
+  if (g('cAiShow')) { S.set.aiShow = g('cAiShow').checked; applyAiShow(); }
   save(true); closeModal(); renderRide(); renderSos(); applyScreen(); toast('Сохранено');
 }
 function resetMax() { S.maxL = 0; S.maxR = 0; save(true); renderLeanMax(); toast('MAX сброшен'); }
@@ -3826,6 +3854,8 @@ async function aiListen() {
 }
 // Без ключа API — через подписку: приложение Claude (ассистент по умолчанию → сразу голос; иначе передаём сказанное в новый чат)
 // Apple Music без MusicKit: сказать/написать, что включить → Apple Music сразу играет (или открывает поиск)
+function applyAiShow() { document.documentElement.classList.toggle('noai', S.set.aiShow === false); }
+applyAiShow();
 function amSearch() {
   showModal(`<h3>🔍 Найти в Apple Music</h3><div class="field">Исполнитель, песня или альбом<input id="amQ" placeholder="например: Linkin Park Numb" onkeydown="if(event.key==='Enter')amGo()"></div>
     <div class="btns"><button onclick="amVoice()">🎤 Сказать</button><button class="btn-acc" onclick="amGo()">Найти</button><button onclick="closeModal()">Отмена</button></div>`);
@@ -3856,7 +3886,7 @@ async function aiMic() {
   if (!S.set.aiKey) { aiViaApp(); return; }
   if (aiBusy) return;
   const b = document.querySelector('.aiopen');
-  try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch(e) {}
+  sayStop(1);
   let t = '';
   try { if (b) b.classList.add('on'); t = await aiListen(); } catch(e) { toast('🎤 ' + (e && e.message || e), 3000); }
   if (b) b.classList.remove('on');
@@ -3877,7 +3907,7 @@ async function aiSend(said) {
     if (!res.ok) throw new Error(j && j.error && j.error.message || ('HTTP ' + res.status));
     const a = (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim() || '…';
     AI.push({ role:'assistant', content:a });
-    if (S.set.aiVoice !== false && 'speechSynthesis' in window) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(a); u.lang = 'ru-RU'; speechSynthesis.speak(u); } catch(e) {} }
+    if (S.set.aiVoice !== false) say(a.replace(/[*#_`]/g, ''), 1);
   } catch(e) {
     AI.pop(); toast('Claude: ' + (navigator.onLine === false ? 'нет интернета' : (e && e.message || e)), 4000);
     const q2 = $('aiQ'); if (q2 && !q2.value) q2.value = t;
@@ -3911,7 +3941,7 @@ function cfNote(n) {
   if (kind === 'info') return;
   try { navigator.vibrate && navigator.vibrate(alarm ? [400, 150, 400, 150, 400] : [250, 120, 250]); } catch(e) {}
   try { const C = new (window.AudioContext || window.webkitAudioContext)(), o = C.createOscillator(), g = C.createGain(); o.frequency.value = alarm ? 1250 : 700; o.connect(g); g.connect(C.destination); g.gain.value = .25; o.start(); setTimeout(() => { o.stop(); C.close(); }, alarm ? 1200 : 600); } catch(e) {}
-  try { if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance((alarm ? 'Внимание! Мотоцикл: ' : 'Ошибка мотоцикла: ') + txt); u.lang = 'ru-RU'; speechSynthesis.speak(u); } } catch(e) {}
+  say((alarm ? 'Внимание! Мотоцикл: ' : 'Ошибка мотоцикла: ') + txt, 3);
   showModal(`<h3 style="color:${alarm ? '#ff3b30' : '#ffb300'}">${alarm ? '🚨 Мотоцикл: тревога' : '⚠️ Мотоцикл: ошибка'}</h3>
     <p style="text-transform:none;font-size:18px;line-height:1.35">${esc(txt)}</p>
     <p class="muted" style="text-transform:none">${new Date(n.t).toLocaleString('ru-RU')} · из CFMOTO Ride (T-Box)</p>
@@ -4524,7 +4554,7 @@ function openMenu() {
       ${mItem('📒', 'Журнал', 'openLog()')}
       ${mItem('📅', 'Отчёт за день', 'openDay(today())')}
       ${mItem('▶', 'YouTube', 'openYT()')}
-      ${mItem('🤖', 'Спросить Claude', 'openAi()')}
+      ${S.set.aiShow !== false ? mItem('🤖', 'Спросить Claude', 'openAi()') : ''}
       ${mItem('🚀', 'Тур по функциям', 'featureTour()')}
       ${MC ? mItem('🏍', 'CFMOTO', 'openCf()') : ''}
       ${mItem('↺', 'Сброс Trip A', 'askResetTrip()')}
