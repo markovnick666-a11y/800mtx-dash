@@ -889,7 +889,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v69' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v70' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -1444,9 +1444,20 @@ function gpsLostCheck() {
     nb.textContent = `Нет GPS · ${m ? m + ' мин' : Math.round(age / 1000) + ' с'} · показываю последнюю точку`;
   }
 }
+// Скорость, если GPS её не отдаёт (часть телефонов и WebView дают speed = null): считаем по двум последним точкам
+let spdPrev = null;
+function derivedSpeed(lat, lon, t, acc) {
+  let v = null;
+  if (spdPrev) { const dt = (t - spdPrev.t) / 1000, d = hav(spdPrev.lat, spdPrev.lon, lat, lon) * 1000;
+    if (dt >= 0.8 && dt <= 15 && d > Math.max(3, (acc || 10) * 0.3)) v = d / dt; else if (dt >= 0.8 && dt <= 15) v = 0; }
+  if (!spdPrev || (t - spdPrev.t) >= 800) spdPrev = { lat, lon, t };
+  return v;
+}
 function applyFix(p) {
-  const { latitude:lat, longitude:lon, speed, accuracy } = p.coords;
+  const { latitude:lat, longitude:lon, accuracy } = p.coords;
   const RP = !!p.replay, now = RP ? p.timestamp : Date.now();
+  let speed = p.coords.speed;
+  if (!RP && !(speed >= 0 && speed !== null)) { const dv = derivedSpeed(lat, lon, now, accuracy); if (dv !== null && dv < 70) { speed = dv; p = { ...p, coords:{ ...p.coords, speed:dv } }; } }
   cur = { lat, lon, acc:accuracy, t:now };
   if (!RP) tilesOnFix(p.coords, lat, lon);
   if (accuracy < 1500) S.lastPos = [+lat.toFixed(5), +lon.toFixed(5)];
@@ -2007,7 +2018,7 @@ function updateMini(lat, lon, good) {
   const now = Date.now();
   meFC();                                                    // обновляет курс и «в движении»
   if (S.route && !S.navGo) {                                 // поехал быстрее 20 км/ч и 10 с не нажал «В путь» — включаем сами
-    if (speedMs * 3.6 > 20) { if (!goFastT) goFastT = now; else if (now - goFastT > 10000) toggleGo(true); } else goFastT = 0;
+    if (speedMs * 3.6 > 12) { if (!goFastT) goFastT = now; else if (now - goFastT > 4000) toggleGo(true); } else goFastT = 0;
   }
   if (exploring && speedMs > 3 && now - exploreT > 12000) exploreOff();   // поехал — через 12 с карта снова следует за тобой
   if (now - styleChkT > 10000) { styleChkT = now; applyMiniStyle(false); }   // сменился остров — переключаем пакет
