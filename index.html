@@ -1040,7 +1040,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v101' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v103' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -1600,15 +1600,16 @@ let spdPrev = null;
 function derivedSpeed(lat, lon, t, acc) {
   let v = null;
   if (spdPrev) { const dt = (t - spdPrev.t) / 1000, d = hav(spdPrev.lat, spdPrev.lon, lat, lon) * 1000;
-    if (dt >= 0.8 && dt <= 15 && d > Math.max(3, (acc || 10) * 0.3)) v = d / dt; else if (dt >= 0.8 && dt <= 15) v = 0; }
+    if (dt >= 0.8 && dt <= 15 && d > Math.max(10, (acc || 10) * 0.9)) v = d / dt; else if (dt >= 0.8 && dt <= 15) v = 0; }
   if (!spdPrev || (t - spdPrev.t) >= 800) spdPrev = { lat, lon, t };
   return v;
 }
 function applyFix(p) {
   const { latitude:lat, longitude:lon, accuracy } = p.coords;
   const RP = !!p.replay, now = RP ? p.timestamp : Date.now();
+  const dopRaw = (p.coords.speed >= 0 && p.coords.speed !== null) ? p.coords.speed : null;   // доплеровская скорость устройства (надёжно показывает стоянку)
   let speed = p.coords.speed;
-  if (!RP && !(speed >= 0 && speed !== null)) { const dv = derivedSpeed(lat, lon, now, accuracy); if (dv !== null && dv < 70) { speed = dv; p = { ...p, coords:{ ...p.coords, speed:dv } }; } }
+  if (!RP && dopRaw === null) { const dv = derivedSpeed(lat, lon, now, accuracy); if (dv !== null && dv < 70) { speed = dv; p = { ...p, coords:{ ...p.coords, speed:dv } }; } }
   cur = { lat, lon, acc:accuracy, t:now };
   if (!RP) tilesOnFix(p.coords, lat, lon);
   if (accuracy < 1500) S.lastPos = [+lat.toFixed(5), +lon.toFixed(5)];
@@ -1653,23 +1654,34 @@ function applyFix(p) {
       toast(`⏸ Пауза записи ${Math.max(1, Math.round(gs / 60))} мин: добавил ${distTxt(gk)} по прямой`, 3500);
     }
   }
-  // пробег
+  // Пробег с защитой от дрейфа GPS на стоянке: «якорь» — точка, где стоим.
+  // Пока не уехали от якоря дальше порога точности, пробег и поездка НЕ копятся,
+  // даже если GPS «гуляет» и рисует скорость. Так ложный старт поездки на месте исключён.
+  let realMove = false;
   if (good) {
-    if (lastPt) {
-      const d = hav(lastPt.lat, lastPt.lon, lat, lon);
-      const still = speed != null && speed >= 0 && speed < 1.5;   // стоим: дрожание GPS в пробег не идёт
-      if (d > 0.005 && !still) {
-        if (d < 0.5) {
+    const accT = Math.max(16, accuracy * 2.5);
+    if (!moveAnchor || now - moveAnchor.t > 20 * 60000) moveAnchor = { lat, lon, t:now };
+    const da = hav(moveAnchor.lat, moveAnchor.lon, lat, lon) * 1000;
+    // едем, только если ушли от якоря дальше порога И это подтверждено: доплер-скорость > 1.2 м/с,
+    // либо (когда доплера нет) ушли совсем заметно далеко
+    realMove = da > accT && (dopRaw != null ? dopRaw > 1.2 : da > accT * 1.8);
+    if (realMove) {
+      if (lastPt) {
+        const d = hav(lastPt.lat, lastPt.lon, lat, lon);
+        if (d > 0.004 && d < 0.5) {
           S.odoKm += d; S.tripA += d; dKm = d;
           if (speedMs * 3.6 > (S.tripMax || 0) && speedMs * 3.6 < 300) S.tripMax = speedMs * 3.6;
           if (S.dayDate !== today()) { S.dayDate = today(); S.dayKm = 0; }
           S.dayKm += d;
         }
-        lastPt = { lat, lon };
       }
-    } else lastPt = { lat, lon };
+      lastPt = { lat, lon }; moveAnchor = { lat, lon, t:now };
+    } else {
+      speedMs = 0;   // стоим — скорость для поездки и наклона = 0, что бы ни показывал GPS
+      lastPt = lastPt || { lat, lon };
+    }
   }
-  if (speedMs * 3.6 > 5) S.tripMoving = (S.tripMoving || 0) + dtFix;
+  if (realMove && speedMs * 3.6 > 5) S.tripMoving = (S.tripMoving || 0) + dtFix;
   rideUpdate({ lat, lon, ele:p.coords.altitude, v:speedMs * 3.6, dKm, dt:dtFix, good, now });
   save();
   if (RP) return;
@@ -1679,7 +1691,7 @@ function applyFix(p) {
 
 /* ====== Поездки: автостарт, журнал, GPX ====== */
 const RIDE_IDLE = 30 * 60 * 1000;           // 30 мин без движения — поездка закрыта
-let track = [], trackSavedAt = 0, gapFlag = false;
+let track = [], trackSavedAt = 0, gapFlag = false, moveAnchor = null, moveConfirm = 0;
 function trkKey(id) { return 'trk_' + id; }
 // Треки хранятся в IndexedDB (место не ограничено 5 МБ, как у localStorage). Текущая поездка дублируется в localStorage на случай сбоя.
 const trkCache = {};
@@ -1734,7 +1746,11 @@ function startRide(now) {
   if (h >= 4 && h < 6) S.stat.early = (S.stat.early || 0) + 1;
 }
 function rideUpdate(f) {
-  if (!S.ride) { if (f.v > 10) startRide(f.now); else return; }
+  if (!S.ride) {
+    if (f.v > 8 && f.dKm > 0) { moveConfirm = (moveConfirm || 0) + 1; } else { moveConfirm = 0; return; }
+    if (moveConfirm < 2) return;   // два подтверждённых фикса подряд с реальным перемещением — только тогда старт
+    startRide(f.now);
+  }
   const r = S.ride;
   r.km += f.dKm;
   if (f.v > 5) {
@@ -3608,8 +3624,8 @@ function fuelCap(f) { return f && f.cap ? f.cap : S.set.tank + (S.set.aux || 0);
 // Свой расход: все литры, залитые между двумя заправками с пробегом с приборки (od), делим на пробег между ними.
 // Пробег приложения не годится: оно считает только то, что записано по GPS при включённом приложении (так выходило 9 л/100 и 313 км)
 function fuelStats() {
-  const f = S.fuel.filter(x => !x.est && x.l > 0);
-  const capMax = Math.max(S.set.tank + (S.set.aux || 0), ...f.map(x => x.l), 1);
+  const f = S.fuel.filter(x => !x.est && (x.l > 0 || x.set != null));
+  const capMax = Math.max(S.set.tank + (S.set.aux || 0), ...f.map(x => x.l || x.set || 0), 1);
   const odI = f.map((x, i) => x.od ? i : -1).filter(i => i >= 0);
   let own = null;
   if (odI.length >= 2) {
@@ -3625,14 +3641,16 @@ function fuelStats() {
   const avg = own || S.set.avgDef || 5;
   let inTank = null, lastOdo = null, left = null;
   for (const x of f) {
+    if (x.set != null) { inTank = Math.min(capMax, x.set); left = inTank; lastOdo = x.odo; continue; }   // «в баке сейчас N л» — задаёт уровень напрямую
     const was = inTank === null ? 0 : Math.max(0, inTank - avg * Math.max(0, x.odo - lastOdo) / 100);
     inTank = Math.min(capMax, was + x.l); left = Math.max(0, inTank - x.l); lastOdo = x.odo;
   }
   const last = f.length ? f[f.length - 1] : null;
   const since = last ? odo() - last.odo : null;
+  const addL = last ? (last.set != null ? null : last.l) : null;
   const rem = inTank === null ? null : Math.max(0, Math.min(capMax, inTank - avg * Math.max(0, odo() - lastOdo) / 100));
   const range = rem !== null ? rem / avg * 100 : null;
-  return { avg, own, since, rem, cap:capMax, range, frac: rem !== null ? rem / capMax : null, count:f.length, add: last ? last.l : null, left };
+  return { avg, own, since, rem, cap:capMax, range, frac: rem !== null ? rem / capMax : null, count:f.length, add:addL, left };
 }
 function cfRange() {   // запас хода из CFMOTO Ride, если читали не позже 3 ч назад
   const d = S.cf && S.cf.data; if (!d || !cfOn() || Date.now() - S.cf.t > 3 * 3600000) return null;
@@ -3656,17 +3674,19 @@ function renderFuel() {   // главное — свой расчёт (знае�
 }
 function openFuel() {
   const s = fuelStats();
-  const hist = S.fuel.slice(-8).reverse().map(f => `${new Date(f.t).toLocaleDateString('ru-RU')} · ${f.est ? 'старая отметка без литров' : f.l + ' л'}${f.ft ? ' · ' + esc(f.ft) : ''}${f.pr ? ' · ' + fmtInt(f.pr) + '/л = ' + fmtInt(f.pr * f.l) : ''} · ${fmtInt(f.odo)} км`).join('<br>') || 'Заправок пока нет';
+  const hist = S.fuel.slice(-8).reverse().map(f => `${new Date(f.t).toLocaleDateString('ru-RU')} · ${f.est ? 'старая отметка без литров' : f.set != null ? 'в баке ' + f.set + ' л' : f.l + ' л'}${f.ft ? ' · ' + esc(f.ft) : ''}${f.pr ? ' · ' + fmtInt(f.pr) + '/л = ' + fmtInt(f.pr * f.l) : ''} · ${fmtInt(f.odo)} км`).join('<br>') || 'Заправок пока нет';
   showModal(`
     <h3>⛽ Заправка</h3>
     <p>${s.rem !== null ? `В баке ~<b style="color:var(--strong)">${s.rem.toFixed(1)} л</b> (последний раз залил ${s.add} л${s.left >= 0.5 ? ', до этого оставалось ~' + s.left.toFixed(1) + ' л' : ''}) · запас хода ~<b style="color:var(--strong)">${fmtInt(s.range)} км</b>, заправиться через ~<b style="color:var(--strong)">${fmtInt(Math.max(0, s.range - (S.set.fuelWarnKm || 60)))} км</b><br>` : 'Запас хода появится после первой заправки: запиши, сколько литров залил.<br>'}${cfRange() !== null ? `CFMOTO Ride: <b style="color:var(--strong)">${fmtInt(cfRange())} км</b> — это только штатный бак, доп. баки приложение мотоцикла не знает<br>` : ''}Расход: <b style="color:var(--strong)">${s.avg.toFixed(1)} л/100 км</b> ${s.own ? '(по твоим заправкам с пробегом с приборки)' : '(из настроек ⚙. Вводи пробег с приборки при каждой заправке: после двух таких заправок посчитаю твой настоящий расход)'}</p>
     <div class="field">Литров залил <input type="number" id="fL" inputmode="decimal" step="0.01" placeholder="0.00"></div>
+    <div class="field" style="border-top:1px solid var(--border);padding-top:8px">…или задать, сколько сейчас в баке (л) <input type="number" id="fSet" inputmode="decimal" step="0.1" placeholder="например ${(S.set.tank + (S.set.aux || 0)).toFixed(0)}"></div>
     <div class="field">Топливо <select id="fType" style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px">${FUEL_TYPES.map(t => `<option${t === (S.set.fuelType || 'Pertamax') ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
     <div class="field">Цена за литр (необязательно) <input type="number" id="fPr" inputmode="decimal" step="1" placeholder="${S.set.fuelPrice || 'например 12500'}"></div>
     <div class="field">Пробег по приборке (необязательно) <input type="number" id="fOdo" inputmode="numeric" placeholder="${cfOdoNow() !== null ? fmtInt(cfOdoNow()) + ' — с мотоцикла' : fmtInt(odo())}"></div>
     <div class="list" style="margin-top:8px">${hist}</div>
     <div class="btns">
       <button class="btn-acc" onclick="saveFuel()">Сохранить</button>
+      <button onclick="setTank()">Задать остаток</button>
       <button onclick="undoFuel()">Удалить последнюю</button>
       <button onclick="closeModal()">Отмена</button>
     </div>`);
@@ -3683,6 +3703,15 @@ function saveFuel() {
   const e = { t:Date.now(), l, odo:+odo().toFixed(1), ft }; if (pr > 0) e.pr = pr; if (hasO) { e.od = true; e.odo = o; }
   S.fuel.push(e);
   save(true); closeModal(); renderRide(); toast(`Записал ${l} л${pr > 0 ? ' · ' + fmtInt(pr * l) : ''}`);
+}
+function setTank() {
+  const l = parseFloat(($('fSet').value || '').replace(',', '.'));
+  const cap = S.set.tank + (S.set.aux || 0);
+  if (!(l >= 0 && l <= cap + 1)) { toast('Введи литры в баке (0–' + cap.toFixed(0) + ')'); return; }
+  let o = parseFloat($('fOdo').value); if (!(o > 0)) { const c = cfOdoNow(); if (c !== null) o = c; }
+  if (o > 0 && o < 1e6) setOdo(o);
+  S.fuel.push({ t:Date.now(), set:+l.toFixed(1), odo:+odo().toFixed(1) });
+  save(true); closeModal(); renderRide(); toast(`В баке: ${l.toFixed(1)} л`);
 }
 function undoFuel() { if (S.fuel.length && confirm('Удалить последнюю заправку?')) { S.fuel.pop(); save(true); closeModal(); renderRide(); } }
 
