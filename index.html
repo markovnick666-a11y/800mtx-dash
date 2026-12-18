@@ -1040,7 +1040,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v103' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v104' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -1065,6 +1065,7 @@ var save = function(now) {
       try { Object.keys(localStorage).filter(k => k.startsWith('trk_') && (!S.ride || k !== 'trk_' + S.ride.id)).forEach(k => { const id = +k.slice(4); try { const v = JSON.parse(localStorage.getItem(k)); trkCache[id] = v; idbPut('trk', id, v).then(() => localStorage.removeItem(k)); } catch(e3) {} });
         localStorage.setItem(KEY, JSON.stringify(S)); } catch(e2) { toast('⚠ Память телефона заполнена — журнал может не сохраниться', 4000); } } };
   now ? w() : (saveT = setTimeout(w, 1500));
+  try { if (fbUser) fbPush(); } catch(e) {}   // облако: отложенный аплоад при логине
 }
 const odo = () => S.odoKm + S.odoOffset;
 const today = () => new Date().toLocaleDateString('sv');
@@ -3818,9 +3819,11 @@ holdable($('sosBtn'), 1500, () => sos(), () => toast('Держи SOS 1,5 сек�
 
 /* ====== Настройки ====== */
 function openSettings() {
+  try { if (!FB) fbInit().then(() => fbRenderAcc()); } catch(e) {}   // облако подгрузим сразу при открытии настроек
   const sel = 'style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px"';
   showModal(`
     <h3>⚙ Настройки</h3>
+    <div id="fbAcc">${fbAccHtml()}</div>
     <div class="field">Масштаб интерфейса
       <span style="display:flex;gap:6px;align-items:center">
         <button style="width:44px;height:40px;font-size:20px" onclick="setScale(-0.05)">−</button>
@@ -5228,6 +5231,179 @@ function applyLayout() {
   oemMove(on);
 }
 function toggleLayout() { S.set.layout = S.set.layout === 'oem' ? 'classic' : 'oem'; save(true); applyLayout(); }
+/* ====== Облако: аккаунт и синхронизация (Firebase) ====== */
+let FB = null, fbUser = null, fbUnsub = null, fbPushT = null, fbPulling = false, fbLoadP = null;
+const FBCFG = { apiKey:"AIzaSyBgnaLDO7bRup1nJheDuqccS0FEfoKchWg", authDomain:"mt-x-dash.firebaseapp.com", projectId:"mt-x-dash", storageBucket:"mt-x-dash.firebasestorage.app", messagingSenderId:"507318962783", appId:"1:507318962783:web:65224a393be0fa655769ea" };
+function fbLoad() {
+  if (window.firebase && firebase.firestore) return Promise.resolve();
+  if (fbLoadP) return fbLoadP;
+  const add = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  fbLoadP = add('lib/firebase-app-compat.js')
+    .then(() => Promise.all([add('lib/firebase-auth-compat.js'), add('lib/firebase-firestore-compat.js')]))
+    .catch(e => { fbLoadP = null; throw e; });
+  return fbLoadP;
+}
+async function fbInit() {
+  if (FB) return;
+  try { await fbLoad(); } catch(e) { return; }   // нет сети при первом запуске — попробуем позже (ниже слушатель online)
+  if (FB) return;
+  try {
+    firebase.initializeApp(FBCFG);
+    const db = firebase.firestore();
+    try { db.settings({ experimentalAutoDetectLongPolling:true, merge:true }); } catch(e) {}
+    try { await db.enablePersistence({ synchronizeTabs:false }); } catch(e) {}
+    FB = { auth: firebase.auth(), db };
+    FB.auth.onAuthStateChanged(u => {
+      fbUser = u || null;
+      try { fbRenderAcc(); } catch(e) {}
+      if (fbUnsub) { fbUnsub(); fbUnsub = null; }
+      if (u) fbStartSync();
+    });
+  } catch(e) {}
+}
+// Какие поля синхронизируем (без «сиюминутного» состояния: текущая поездка, видео и т.п.)
+function fbPayload() {
+  const p = {
+    v:1,
+    odoKm:S.odoKm||0, odoOffset:S.odoOffset||0,
+    rides:S.rides||[], fuel:S.fuel||[], marks:S.marks||[],
+    stat:S.stat||{}, ach:S.ach||{}, svcAt:(S.svcAt==null?null:S.svcAt),
+    packs:S.packs||{}, packIndex:(S.packIndex==null?null:S.packIndex),
+    tripMax:S.tripMax||0, tripMoving:S.tripMoving||0,
+    set:S.set||{}, rev:Date.now()
+  };
+  return JSON.parse(JSON.stringify(p));   // убираем undefined/NaN — Firestore их не принимает
+}
+// Слияние облачных данных в локальные. Возвращает true, если что-то изменилось.
+function fbMerge(r) {
+  if (!r) return false;
+  const before = JSON.stringify([S.odoKm, S.odoOffset, S.rides, S.fuel, S.marks, S.stat, S.ach, S.svcAt, S.tripMax, S.tripMoving]);
+  const fresh = !((S.rides && S.rides.length) || (S.fuel && S.fuel.length) || S.odoKm > 0);
+  // пробег: берём больший суммарный
+  const rTot = (r.odoKm||0) + (r.odoOffset||0), lTot = (S.odoKm||0) + (S.odoOffset||0);
+  if (rTot > lTot) { S.odoKm = r.odoKm||0; S.odoOffset = r.odoOffset||0; }
+  // поездки: объединяем по id, при совпадении берём более полную
+  if (Array.isArray(r.rides)) {
+    const m = new Map(); (S.rides||[]).forEach(x => x && m.set(x.id, x));
+    r.rides.forEach(x => { if (!x) return; const e = m.get(x.id); if (!e || (x.km||0) > (e.km||0) || (x.end||0) > (e.end||0)) m.set(x.id, x); });
+    S.rides = [...m.values()].sort((a, b) => (a.start||a.id||0) - (b.start||b.id||0));
+  }
+  // заправки: объединяем по времени t
+  if (Array.isArray(r.fuel)) {
+    const m = new Map(); (S.fuel||[]).forEach(x => x && m.set(x.t, x));
+    r.fuel.forEach(x => { if (x && !m.has(x.t)) m.set(x.t, x); });
+    S.fuel = [...m.values()].sort((a, b) => (a.t||0) - (b.t||0));
+  }
+  // метки на карте: объединяем по id/времени
+  if (Array.isArray(r.marks)) {
+    const key = x => x && (x.id != null ? x.id : x.t);
+    const m = new Map(); (S.marks||[]).forEach(x => { const k = key(x); if (k != null) m.set(k, x); });
+    r.marks.forEach(x => { const k = key(x); if (k != null && !m.has(k)) m.set(k, x); });
+    S.marks = [...m.values()];
+  }
+  // рекорды: по каждому полю берём максимум
+  if (r.stat) { S.stat = S.stat || {}; for (const k in r.stat) { const v = +r.stat[k]; if (!isNaN(v) && v > (+S.stat[k] || 0)) S.stat[k] = v; } }
+  // достижения: объединяем
+  if (r.ach) { S.ach = S.ach || {}; for (const k in r.ach) { if (r.ach[k] && !S.ach[k]) S.ach[k] = r.ach[k]; } }
+  if (r.svcAt != null && (S.svcAt == null || r.svcAt > S.svcAt)) S.svcAt = r.svcAt;
+  if ((r.tripMax||0) > (S.tripMax||0)) S.tripMax = r.tripMax;
+  if ((r.tripMoving||0) > (S.tripMoving||0)) S.tripMoving = r.tripMoving;
+  // настройки переносим только на «чистое» устройство (первый вход, данных ещё не было)
+  if (fresh && r.set) { S.set = Object.assign({}, S.set, r.set); try { S.set = Object.assign({}, DEF.set, S.set); } catch(e) {} }
+  if (fresh && r.packs) S.packs = r.packs;
+  if (fresh && r.packIndex != null) S.packIndex = r.packIndex;
+  return JSON.stringify([S.odoKm, S.odoOffset, S.rides, S.fuel, S.marks, S.stat, S.ach, S.svcAt, S.tripMax, S.tripMoving]) !== before;
+}
+function fbAfterSync() {
+  try { renderRide(); } catch(e) {}
+  try { if (document.documentElement.classList.contains('oem')) renderOem(); } catch(e) {}
+  try { if ($('modal').style.display === 'flex' && /Журнал|Заправк/.test($('sheet').textContent || '')) {} } catch(e) {}
+}
+async function fbPull() {
+  if (!fbUser || !FB) return;
+  fbPulling = true;
+  try {
+    const ref = FB.db.doc('users/' + fbUser.uid);
+    let snap; try { snap = await ref.get(); } catch(e) { snap = null; }
+    const changed = snap && snap.exists ? fbMerge(snap.data()) : false;
+    if (changed) { save(true); fbAfterSync(); }
+    await ref.set(fbPayload(), { merge:true });   // засеваем/обновляем облако объединёнными данными
+    S._lastSync = Date.now(); fbStat('ok');
+  } catch(e) { fbStat('err'); }
+  finally { fbPulling = false; }
+}
+async function fbStartSync() {
+  if (!fbUser || !FB) return;
+  await fbPull();
+  if (fbUnsub) fbUnsub();
+  try {
+    fbUnsub = FB.db.doc('users/' + fbUser.uid).onSnapshot(snap => {
+      if (!snap.exists || snap.metadata.hasPendingWrites || fbPulling) return;
+      if (fbMerge(snap.data())) { save(true); fbAfterSync(); fbPush(); }
+      S._lastSync = Date.now(); fbStat('ok'); try { fbRenderAcc(); } catch(e) {}
+    }, () => fbStat('err'));
+  } catch(e) {}
+}
+function fbPush(now) {
+  if (!fbUser || !FB) return;
+  clearTimeout(fbPushT);
+  const w = () => { if (!fbUser || !FB) return; FB.db.doc('users/' + fbUser.uid).set(fbPayload(), { merge:true }).then(() => { S._lastSync = Date.now(); fbStat('ok'); }).catch(() => fbStat('err')); };
+  now ? w() : (fbPushT = setTimeout(w, 4000));
+}
+function fbStat(s) { const el = $('fbSyncLbl'); if (!el) return; if (s === 'ok') el.textContent = '✅ синхронизировано ' + new Date().toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' }); else if (s === 'err') el.textContent = '⚠ нет связи — синхронизируется позже'; }
+/* UI аккаунта в настройках */
+function fbAccHtml() {
+  if (!FB) return '<div class="field" style="text-transform:none">Аккаунт и синхронизация <span class="muted">загрузка…</span></div>';
+  if (!fbUser) return '<div class="field" style="text-transform:none">Аккаунт и синхронизация <button class="btn-acc" onclick="fbAuthModal()">Войти / регистрация</button></div><p style="margin:2px 0 8px" class="muted">Войди, чтобы журнал поездок, заправки и пробег сохранялись в облаке и переносились на другие устройства (телефон, планшет).</p>';
+  const em = fbUser.email || 'аккаунт';
+  const sy = S._lastSync ? ('синхронизировано ' + new Date(S._lastSync).toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' })) : 'синхронизация…';
+  return `<div class="field" style="text-transform:none">☁ ${esc(em)} <button onclick="fbSignOut()">Выйти</button></div><p style="margin:2px 0 8px" class="muted" id="fbSyncLbl">✅ ${sy}</p>`;
+}
+function fbRenderAcc() { const el = $('fbAcc'); if (el) el.innerHTML = fbAccHtml(); }
+function fbAuthModal() {
+  const inp = 'style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:10px;font-size:16px;width:100%;box-sizing:border-box;margin-top:4px"';
+  showModal(`<h3>☁ Вход в аккаунт</h3>
+    <div class="field" style="display:block;text-transform:none">Эл. почта<input type="email" id="fbEmail" autocomplete="username" inputmode="email" ${inp}></div>
+    <div class="field" style="display:block;text-transform:none">Пароль<input type="password" id="fbPass" autocomplete="current-password" ${inp}></div>
+    <p id="fbErr" style="color:#ff6a6a;min-height:18px;margin:6px 0 2px"></p>
+    <div class="btns"><button class="btn-acc" onclick="fbSignIn()">Войти</button><button onclick="fbSignUp()">Создать аккаунт</button></div>
+    <p class="muted" style="margin-top:10px">Если аккаунта ещё нет — введи любую свою почту и придумай пароль (от 6 символов), затем «Создать аккаунт». Подтверждение почты не требуется.</p>`);
+  setTimeout(() => { const e = $('fbEmail'); if (e) e.focus(); }, 60);
+}
+function fbMsg(t) { const e = $('fbErr'); if (e) e.textContent = t || ''; }
+function fbCreds() { const em = (($('fbEmail') || {}).value || '').trim(), pw = (($('fbPass') || {}).value || ''); return { em, pw }; }
+function fbSignIn() {
+  if (!FB) { fbMsg('Облако ещё загружается, секунду…'); return; }
+  const { em, pw } = fbCreds(); if (!em || !pw) { fbMsg('Введи почту и пароль'); return; }
+  fbMsg('Входим…');
+  FB.auth.signInWithEmailAndPassword(em, pw).then(() => { closeModal(); toast('☁ Вошли — синхронизация включена', 2500); }).catch(e => fbMsg(fbErr(e)));
+}
+function fbSignUp() {
+  if (!FB) { fbMsg('Облако ещё загружается, секунду…'); return; }
+  const { em, pw } = fbCreds(); if (!em || !pw) { fbMsg('Введи почту и пароль'); return; }
+  if (pw.length < 6) { fbMsg('Пароль — минимум 6 символов'); return; }
+  fbMsg('Создаём аккаунт…');
+  FB.auth.createUserWithEmailAndPassword(em, pw).then(() => { closeModal(); toast('☁ Аккаунт создан — данные сохраняются в облаке', 2800); }).catch(e => fbMsg(fbErr(e)));
+}
+function fbSignOut() {
+  try { if (fbUnsub) { fbUnsub(); fbUnsub = null; } } catch(e) {}
+  try { FB.auth.signOut(); } catch(e) {}
+  toast('Вышли из аккаунта. Данные остаются на этом устройстве', 2800); try { fbRenderAcc(); } catch(e) {}
+}
+function fbErr(e) {
+  const c = (e && e.code) || '', m = (e && e.message) || '';
+  if (/email-already-in-use/.test(c)) return 'Эта почта уже зарегистрирована — нажми «Войти»';
+  if (/invalid-email/.test(c)) return 'Неверный формат почты';
+  if (/weak-password/.test(c)) return 'Пароль слишком простой (минимум 6 символов)';
+  if (/user-not-found/.test(c)) return 'Аккаунт не найден — нажми «Создать аккаунт»';
+  if (/wrong-password|invalid-credential|invalid-login/.test(c)) return 'Неверная почта или пароль';
+  if (/too-many-requests/.test(c)) return 'Слишком много попыток — подожди минуту';
+  if (/network-request-failed/.test(c)) return 'Нет связи с сервером — проверь интернет';
+  return 'Ошибка: ' + (m || c || 'неизвестно');
+}
+
+setTimeout(fbInit, 2500);
+window.addEventListener('online', () => { if (!FB) fbInit(); });
 tick(); setInterval(tick, 1000); setInterval(() => { if (!document.documentElement.classList.contains('oem')) { try { renderOemNav(); } catch(e) {} } }, 1000);
 applyLayout();
 renderMarks(); renderWeather(); renderSos(); renderLean(); renderCam();

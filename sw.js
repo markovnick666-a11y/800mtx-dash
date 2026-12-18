@@ -1,11 +1,12 @@
 // Офлайн-режим. Свои файлы: сначала сеть, без сети — кэш.
 // Куски карты (OpenStreetMap) и библиотека карты: сначала кэш — меньше трафика и батареи, знакомые места видны без связи.
-const CACHE = 'dash-1798540000';   // меняется с каждой версией приложения
+const CACHE = 'dash-1798560000';   // меняется с каждой версией приложения
 const TILES = 'tiles-v1';
 const MAX_TILES = 1500;
 const FILES = ['./', './index.html', './intro3.mp4', './intro3.jpg', './moto.mp4', './bike_rear.webp', './bike_side.webp', './start_bg.webp', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png',
   './fonts/plus-jakarta-sans-latin-wght-normal.woff2', './fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2',
   './lib/maplibre-gl.js', './lib/maplibre-gl.css', './lib/pmtiles.js', './lib/basemaps.js',
+  './lib/firebase-app-compat.js', './lib/firebase-auth-compat.js', './lib/firebase-firestore-compat.js',
   './assets/sprites/v4/dark.json', './assets/sprites/v4/dark.png', './assets/sprites/v4/dark@2x.json', './assets/sprites/v4/dark@2x.png',
   './assets/sprites/v4/light.json', './assets/sprites/v4/light.png', './assets/sprites/v4/light@2x.json', './assets/sprites/v4/light@2x.png',
   ...['Noto Sans Regular','Noto Sans Medium','Noto Sans Italic'].flatMap(f => ['0-255','256-511','768-1023','8192-8447'].map(r => `./assets/fonts/${encodeURIComponent(f)}/${r}.pbf`))];
