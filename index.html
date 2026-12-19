@@ -1045,7 +1045,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v105' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v106' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -1175,9 +1175,11 @@ function ytPlay(v) {
   if (v.list && !/^(WL|LL|LM|RD)/.test(v.list) && !(S.yt.lists || []).some(x => x.list === v.list)) setTimeout(() => ytListSave(v.list, v.t), 0);
   S.yt.recent = [S.yt.cur].concat((S.yt.recent || []).filter(r => r.id !== v.id || r.list !== v.list)).slice(0, 12);
   save(true); ytPaused = false;
-  const q = 'playsinline=1&enablejsapi=1&rel=0&modestbranding=1&autoplay=1&origin=' + encodeURIComponent(location.origin) + (v.list ? '&list=' + v.list : '') + (v.s > 0 ? '&start=' + Math.floor(v.s) : '');
+  const q = 'playsinline=1&enablejsapi=1&rel=0&modestbranding=1&autoplay=1&origin=' + encodeURIComponent(location.origin) + (ytLow() ? '&vq=tiny' : '') + (v.list ? '&list=' + v.list : '') + (v.s > 0 ? '&start=' + Math.floor(v.s) : '');
   const src = 'https://www.youtube.com/embed/' + (v.id || 'videoseries') + '?' + q;
   $('ytFrame').innerHTML = `<iframe id="ytIf" src="${src}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  ytQInit();
+  { const ifr = $('ytIf'); if (ifr) ifr.onload = () => { ytHandshake(); [300, 1200, 2500, 5000, 9000].forEach(t => setTimeout(ytApplyQ, t)); }; }
   renderYT();
   if (!v.t && v.id) fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + v.id)).then(r => r.json()).then(j => { if (j && j.title && S.yt.cur && S.yt.cur.id === v.id) { S.yt.cur.t = j.title; S.yt.recent[0].t = j.title; save(true); renderYT(); } }).catch(() => {});
 }
@@ -1349,8 +1351,21 @@ if (NATIVE) {
   setTimeout(() => ytResume(true), 2500);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => ytResume(true), 900); });
 }
-function ytCmd(f) { const i = $('ytIf'); if (i && i.contentWindow) i.contentWindow.postMessage(JSON.stringify({ event:'command', func:f, args:'' }), '*'); }
+function ytCmd(f, args) { const i = $('ytIf'); if (i && i.contentWindow) i.contentWindow.postMessage(JSON.stringify({ event:'command', func:f, args:(args === undefined ? '' : args) }), '*'); }
 function ytToggle() { ytPaused = !ytPaused; ytCmd(ytPaused ? 'pauseVideo' : 'playVideo'); $('ytPP').textContent = ytPaused ? '▶ Звук' : '⏸ Пауза'; }
+// На маленьком экране деталей не видно — по умолчанию крутим видео в низком качестве (экономия трафика). ⚙ можно выключить.
+function ytLow() { return S.set.ytLowQ !== false; }
+function ytApplyQ() { if (ytLow()) ytCmd('setPlaybackQuality', ['tiny']); }   // tiny ≈ 144p
+function ytHandshake() { const i = $('ytIf'); if (i && i.contentWindow) i.contentWindow.postMessage(JSON.stringify({ event:'listening' }), '*'); }
+let ytQListen = false;
+function ytQInit() {
+  if (ytQListen) return; ytQListen = true;
+  window.addEventListener('message', e => {
+    if (!ytLow() || !/youtube\.com/.test(e.origin || '')) return;
+    let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch(x) { return; }
+    if (d && (d.event === 'onStateChange' || d.event === 'onPlaybackQualityChange' || d.event === 'infoDelivery')) ytApplyQ();   // YouTube сбросил качество — снова просим низкое
+  });
+}
 function renderYT() {
   try { ytBigApply(); } catch(e) {}
   const p = $('ytPanel'), on = !!(S.yt && S.yt.open);
@@ -3851,6 +3866,7 @@ function openSettings() {
     <div class="field">Заставка при запуске <input type="checkbox" id="cSplash" ${S.set.splash!==false?'checked':''}></div>
     <div class="field">Мотоцикл в блоке Trip <input type="checkbox" id="cMoto" ${S.set.moto!==false?'checked':''}></div>
     <div class="field">Видео YouTube и в движении <input type="checkbox" id="cYtMove" ${S.set.ytMove !== false ? 'checked' : ''}></div>
+    <div class="field">Видео YouTube в низком качестве (экономия трафика) <input type="checkbox" id="cYtLowQ" ${S.set.ytLowQ !== false ? 'checked' : ''}></div>
     ${NATIVE ? `<div class="field">Мини-плеер музыки в Trip A <input type="checkbox" id="cMusic" ${S.set.music!==false?'checked':''}></div>` : ''}
     <div class="field">Дизайн
       <select id="cFx" ${sel}>
@@ -3897,6 +3913,7 @@ function saveSettings() {
   if (g('cLayout')) { S.set.layout = g('cLayout').value; applyLayout(); }
   if (g('cMusic')) { S.set.music = g('cMusic').checked; renderMus(); }
   S.set.ytMove = g('cYtMove').checked; ytMotion();
+  if (g('cYtLowQ')) { S.set.ytLowQ = g('cYtLowQ').checked; if (S.yt && S.yt.cur) ytApplyQ(); }
   const o = parseFloat(g('cOdo').value); if (o > 0) setOdo(o);
   S.set.theme = g('cTheme').value; renderSun();
   S.set.flip = g('cFlip').checked;
