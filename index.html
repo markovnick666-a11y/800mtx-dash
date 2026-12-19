@@ -584,6 +584,11 @@
   #app.ytbig #ytPanel { position:fixed; left:6px; right:6px; top:calc(var(--topH, 48px) + 4px); bottom:auto; height:58%; z-index:45; border:1px solid var(--border); border-radius:14px; box-shadow:0 8px 30px rgba(0,0,0,.5); }
   #app.ytbig:not(.port) #ytPanel { height:auto; bottom:6px; right:34%; }
   #ytPanel.mv #ytFrame { opacity:0; pointer-events:none; }
+  /* Обычный режим: видео в пропорции 16:9, прижато вправо, с отступами — не на весь блок Trip A, сам Trip A остаётся виден */
+  #app:not(.ytbig) #ytPanel { inset:auto; top:5px; bottom:5px; right:5px; left:auto; width:auto; max-width:calc(100% - 10px); background:transparent; border-radius:0; box-shadow:none; overflow:visible; }
+  #app:not(.ytbig) .ytbody { height:100%; width:auto; aspect-ratio:16 / 9; max-width:100%; flex:none; min-height:0; border-radius:12px; overflow:hidden; border:1px solid var(--border); box-shadow:0 6px 20px rgba(0,0,0,.55); }
+  #app:not(.ytbig) .ythead { position:absolute; top:0; left:0; right:0; z-index:3; padding:2px 6px; background:linear-gradient(180deg, rgba(0,0,0,.6), rgba(0,0,0,0)); }
+  #app:not(.ytbig) .ride.yton .row2, #app:not(.ytbig) .ride.yton .tripsub { visibility:hidden; }
   html.mtx .panel, html.mtx .tile { background:linear-gradient(180deg, #0b0c0c 0%, #000 70%); border-color:#2a2d2f; box-shadow:inset 0 1px 0 rgba(255,255,255,.10); }
   html.mtx .panel.ride { border-color:#4a4e50; box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), inset 0 -14px 22px -18px rgba(255,43,43,.55); }
   html.mtx .lbl { color:#c9cdcf; letter-spacing:1.2px; font-weight:500; }
@@ -1040,7 +1045,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v104' + (NATIVE ? ' · Android' : '');
+const APP_VER = '17.12 · v105' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
