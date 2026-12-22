@@ -1057,7 +1057,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '22.12 · v109' + (NATIVE ? ' · Android' : '');
+const APP_VER = '22.12 · v110' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -2341,6 +2341,7 @@ const _applyNight = applyNight;
 applyNight = function(x) { _applyNight(x); if (miniMap) applyMiniStyle(false); };
 
 /* ====== Маршруты и поиск без сети (lib/router.js в отдельном потоке) ====== */
+let avoidR = null;   // участок, который объезжаем: { pts, till }
 let offW = null, offN = 0; const offQ = {};
 function offCall(op, a, ms) {
   return new Promise((ok, no) => { try { if (!offW) { offW = new Worker('lib/router.js'); offW.onmessage = e => { const q = offQ[e.data.n]; if (!q) return; delete offQ[e.data.n]; clearTimeout(q.t); e.data.err ? q.no(new Error(e.data.err)) : q.ok(e.data.r); };
@@ -2351,8 +2352,8 @@ function offCall(op, a, ms) {
 function offId(...pts) { const all = [{ id:'bali-lombok', bbox:[114.40,-8.95,116.75,-8.05] }].concat(Object.values(S.packs || {}).filter(p => p.graph && p.id !== 'bali-lombok'));
   const r = all.find(p => pts.every(q => q && q.lon >= p.bbox[0] && q.lon <= p.bbox[2] && q.lat >= p.bbox[1] && q.lat <= p.bbox[3])); return r ? r.id : null; }
 async function offRoute(f, d, type) { const pts = [f].concat(d.via || [], [d]).map(p => ({ lat:+p.lat, lon:+p.lon })), id = offId(...pts); if (!id) return null;
-  try { return await offCall('route', { id, pts, o:{ type, off:S.mode === 'off', hdg:speedMs > 2 && meB != null ? meB : null } }); } catch(e) { return null; } }
-async function offPlaces(q) { const id = cur ? offId(cur) : 'bali-lombok'; if (!id) return []; try { return (await offCall('find', { id, q, near:cur ? { lat:cur.lat, lon:cur.lon } : null, lim:10 })).map(x => ({ name:x.name, lat:x.lat, lon:x.lon, km:cur ? x.km : null, label:(OFFK[x.kind] || 'место') + ' · без интернета' })); } catch(e) { return []; } }
+  try { return await offCall('route', { id, pts, o:{ type, off:S.mode === 'off', hdg:speedMs > 2 && meB != null ? meB : null, avoid:avoidR && Date.now() < avoidR.till ? avoidR.pts : null } }); } catch(e) { return null; } }
+async function offPlaces(q) { const id = cur ? offId(cur) : 'bali-lombok'; if (!id) return []; try { return (await offCall('find', { id, q, near:cur ? { lat:cur.lat, lon:cur.lon } : null, lim:10 })).map(x => ({ name:x.name, lat:x.lat, lon:x.lon, ex:x.ex, km:cur ? x.km : null, label:(OFFK[x.kind] || 'место') + ' · без интернета' })); } catch(e) { return []; } }
 const OFFK = { place:'населённый пункт', street:'улица', fuel:'АЗС', restaurant:'ресторан', cafe:'кафе', hotel:'отель', guest_house:'гостевой дом', peak:'вершина', attraction:'достопримечательность', supermarket:'супермаркет', hospital:'больница', clinic:'клиника', beach:'пляж', bank:'банк', atm:'банкомат' };
 async function offFuel(lat, lon, km) { const id = offId({ lat, lon }); if (!id) return null; try { const l = await offCall('fuel', { id, near:{ lat, lon }, km }); return l && l.length ? { elements:l.map(x => ({ lat:x.lat, lon:x.lon, tags:{ name:x.name } })) } : null; } catch(e) { return null; } }
 setTimeout(() => { if (cur && offId(cur)) offCall('load', { id:offId(cur) }).catch(() => {}); }, 20000);   // греем граф заранее, чтобы перестроение было мгновенным
@@ -2781,7 +2782,7 @@ function stepArrow(st) { return st.type === 'arrive' ? (st.via ? '📍' : '🏁'
 function distTxt(km) { return km >= 1 ? fmt1(km) + ' км' : (Math.round(km * 1000 / 10) * 10) + ' м'; }
 // Один голос на всё приложение: тревога мотоцикла (3) > подсказка навигации (2) > ответ Claude (1).
 // Важное перебивает менее важное, менее важное ждёт своей очереди и не перебивает важное.
-const VQ = []; let vCur = null;
+const VQ = []; let vCur = null, lastSaid = '';
 function say(text, pri) {
   if (!text || !('speechSynthesis' in window)) return;
   pri = pri || 1;
@@ -2789,7 +2790,7 @@ function say(text, pri) {
   if (vCur && vCur.pri >= pri) { if (pri === 2) { for (let k = VQ.length - 1; k >= 0; k--) if (VQ[k].pri === 2) VQ.splice(k, 1); } VQ.push({ text, pri }); VQ.sort((a, b) => b.pri - a.pri); if (VQ.length > 4) VQ.length = 4; return; }
   try { speechSynthesis.cancel(); } catch(e) {}
   if (vCur && vCur.pri < pri) VQ.length = 0;   // перебили менее важное — его хвост уже не актуален
-  const u = new SpeechSynthesisUtterance(text); u.lang = 'ru-RU'; vCur = { pri, until:Date.now() + 2500 + text.length * 90 };
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'ru-RU'; u.volume = S.set.sayVol != null ? S.set.sayVol : 1; lastSaid = text; vCur = { pri, until:Date.now() + 2500 + text.length * 90 };
   u.onend = u.onerror = () => { vCur = null; const n = VQ.shift(); if (n) setTimeout(() => say(n.text, n.pri), 250); };
   try { speechSynthesis.speak(u); } catch(e) { vCur = null; }
 }
@@ -2976,7 +2977,7 @@ function renderProg(r, bi, left) {
   $('mmProg').classList.toggle('hasfs', !!(r.fstops && r.fstops.length));
   if (!r.fsAt && !fsBusy) setTimeout(() => planFuelStops(false), 1500);
 }
-function clearRoute() {
+function clearRoute() { avoidR = null;
   setTimeout(() => { try { renderOemNav(); } catch(e) {} }, 0); S.route = null; S.navGo = false; routeCum = null; save(true); drawRoute(); camKick(); }
 // Изменить цель: окно маршрута с текущим адресом в строке — можно стереть, вставить ссылку или адрес
 function editRoute() {
@@ -4048,29 +4049,102 @@ async function amGo() {
   if (P && P.amPlay) { try { const r = await P.amPlay({ q }); toast(r && r.how === 'play' ? '🎵 Apple Music: ' + q : '🔍 Apple Music: поиск «' + q + '»', 2500); return; } catch(e) { toast(e && e.message || String(e), 3000); return; } }
   location.href = 'https://music.apple.com/search?term=' + encodeURIComponent(q);
 }
+// ===== Голосовые команды: список, выключатели, проверка =====
+const vcOn = id => !(S.set.vcOff || {})[id];
+function vcToggle(id, on) { const o = Object.assign({}, S.set.vcOff); if (on) delete o[id]; else o[id] = true; S.set.vcOff = o; save(true); vcCount(); }
+function vcAll(on) { S.set.vcOff = on ? {} : Object.fromEntries(Core.VC.map(x => [x.id, true])); save(true); document.querySelectorAll('#vcList input').forEach(i => { i.checked = on; }); vcCount(); }
+function vcCount() { const e = $('vcN'); if (e) e.textContent = `Включено ${Core.VC.filter(x => vcOn(x.id)).length} из ${Core.VC.length}`; }
+function openVoice() {
+  let g = ''; const L = Core.VC.map(x => { const h = x.g !== g ? `<h4 style="margin:12px 0 4px;color:var(--accent)">${x.g}</h4>` : ''; g = x.g;
+    return h + `<label class="field" style="cursor:pointer;gap:12px"><span style="flex:1;min-width:0"><b>${x.n}</b><br><span class="muted" style="font-size:13px;text-transform:none">${x.ex.map(e => '«' + e + '»').join(' · ')}</span></span><input type="checkbox" ${vcOn(x.id) ? 'checked' : ''} onchange="vcToggle('${x.id}',this.checked)"></label>`; }).join('');
+  showModal(`<h3>🎤 Голосовые команды</h3><p>Нажми 🎤 на главном экране и скажи фразу. Можно своими словами: важны ключевые слова из примеров. Галочка — команда работает.${S.set.aiShow === false ? ' <b>Сейчас кнопка 🎤 скрыта: включи «Показывать Claude» в ⚙.</b>' : ''}</p>
+    <div class="btns"><button class="btn-acc" onclick="vcTest()">🎤 Проверить фразу</button><button onclick="vcAll(true)">Включить все</button><button onclick="vcAll(false)">Выключить все</button></div>
+    <div id="vcRes" style="min-height:22px;margin:6px 0;text-transform:none"></div><p id="vcN" class="muted"></p><div id="vcList">${L}</div>
+    <div class="btns"><button onclick="closeModal()">Закрыть</button></div>`); vcCount();
+}
+// Проверка без выполнения: видно, что услышал микрофон (например, Cardo) и какая команда сработала бы
+async function vcTest() {
+  const el = $('vcRes'); if (!el) return; el.textContent = 'Слушаю…'; sayStop(1); let t = '';
+  try { t = await aiListen(); } catch(e) { if ($('vcRes')) $('vcRes').textContent = String(e && e.message || e); return; }
+  const o = $('vcRes'); if (!o) return; if (!t) { o.textContent = 'Ничего не услышал'; return; }
+  const v = Core.voiceCmd(t), x = v && Core.VC.find(i => i.id === v.c);
+  o.innerHTML = `Услышал: <b>«${esc(t)}»</b><br>${x ? `Команда: <b style="color:var(--accent)">${x.n}</b>${v.q ? ' · ' + esc(v.q) : ''}${v.l ? ' · ' + v.l + ' л' : ''}${vcOn(x.id) ? '' : ' (выключена)'}` : vcOn('claude') ? 'Такой команды нет, фраза ушла бы Claude' : 'Такой команды нет'}`;
+}
+// SOS голосом: 15 секунд, чтобы отменить касанием или словом «отмена»
+function vcSos() {
+  if (crashT || DEMO) return; if (!(S.set.sosPhone || '').trim()) { toast('Укажи номер для SOS в ⚙', 3000); say('Номер для сигнала не задан', 3); return; }
+  const end = Date.now() + 15000, html = n => `<h3 style="color:#ff3b30;font-size:26px">🆘 Отправляю SOS</h3><p style="font-size:18px;text-transform:none">Нажми кнопку или скажи «отмена», если это ошибка.</p><div id="crN" style="font-size:80px;text-align:center;line-height:1.1">${n}</div><button class="btn-acc" style="width:100%;height:110px;font-size:26px" onclick="crashCancel()">Отмена</button>`;
+  showModal(html(15)); say('Отправляю SOS. Скажи отмена, если это ошибка', 3);
+  const my = crashT = setInterval(() => { const n = Math.ceil((end - Date.now()) / 1000), el = $('crN'); if (n > 0) { if (el) el.textContent = n; else showModal(html(n)); return; }
+    clearInterval(crashT); crashT = null; closeModal(); sos(); }, 500);
+  setTimeout(async () => { if (crashT !== my) return; let t = ''; try { t = await aiListen(); } catch(e) {} if (crashT === my && Core.isCancel(t)) { crashCancel(); say('SOS отменён', 3); } }, 4200);
+}
+// Места рядом: с маршрутом — только впереди и не дальше 1,5 км от дороги
+async function vcNear(kinds, ahead) {
+  if (!cur) return []; const at = { lat:cur.lat, lon:cur.lon }, id = offId(at); if (!id) return [];
+  let l = []; try { l = await offCall('near', { id, kinds, at, km:ahead ? 60 : 30, lim:ahead ? 400 : 8 }); } catch(e) { return []; }
+  if (ahead) l = l.map(x => { const k = routeKmTo(x.lat, x.lon); return k && k.ahead && k.off <= 1.5 ? Object.assign(x, { d:k.along }) : null; }).filter(Boolean).sort((a, b) => a.d - b.d).slice(0, 8);
+  return l;
+}
+let vcL = [];
+function vcPick(i, via) { const x = vcL[i]; if (!x) return; closeModal(); const p = { name:x.name, lat:x.lat, lon:x.lon }; if (via && S.route) addVia(p); else setRoute(p); }
+function vcList(title, l) { vcL = l; showModal(`<h3>🔍 ${esc(title)}</h3><div style="display:flex;flex-direction:column;gap:6px">${l.map((x, i) => `<div class="logitem" style="text-transform:none"><div style="flex:1;min-width:0"><b>${esc(x.name)}</b><br><span class="muted" style="font-size:13px">${distTxt(x.d != null ? x.d : x.km || 0)}</span></div><span style="display:flex;gap:6px">${S.route ? `<button onclick="vcPick(${i},true)">По пути</button>` : ''}<button class="btn-acc" onclick="vcPick(${i})">Ехать</button></span></div>`).join('')}</div><div class="btns"><button onclick="closeModal()">Закрыть</button></div>`); }
+// Место по названию: точное совпадение на встроенной карте, иначе интернет
+async function vcPlace(q) { const o = await offPlaces(q), e = o.find(x => x.ex); if (e) return e; let l = []; try { l = (await placeSearch(q)).list; } catch(x) {} return l[0] || o[0] || null; }
+const sayKm = k => k < 1 ? `${Math.max(50, Math.round(k * 20) * 50)} метров` : `${(k < 10 ? k.toFixed(1) : String(Math.round(k))).replace('.', ',').replace(',0', '')} км`;
 // Команды, которые приборка выполняет сама — без Claude и без оплаты
 async function vcRun(v) {
-  const ans = (t, ic) => { toast((ic || '🎤') + ' ' + t, 4000); say(t, 2); }, fs = fuelStats(), go = async (d, n) => { if (!cur) return ans('Жду GPS'); say('Строю маршрут ' + n, 2); await setRoute(d); if (S.route && !S.navGo) toggleGo(); };
+  const ans = (t, ic) => { toast((ic || '🎤') + ' ' + t, 4000); say(t, 2); }, fs = fuelStats(), nav = S.route && S.route._nav;
+  const go = async (d, n) => { if (!cur) return ans('Жду GPS'); say('Строю маршрут ' + n, 2); await setRoute(d); if (S.route && !S.navGo) toggleGo(); };
+  const x0 = Core.VC.find(i => i.id === v.c); if (x0 && !vcOn(x0.id)) return ans(`Команда «${x0.n}» выключена`);
   switch (v.c) {
-    case 'fuel': if (v.via || !S.route) { const j = await offFuel(cur ? cur.lat : 0, cur ? cur.lon : 0, S.route ? 80 : 25); let l = j ? j.elements.map(e => ({ lat:e.lat, lon:e.lon, name:e.tags.name, d:hav(cur.lat, cur.lon, e.lat, e.lon) })) : [];
+    case 'fuel': if (v.via || !S.route) { const j = await offFuel(cur ? cur.lat : 0, cur ? cur.lon : 0, S.route ? 80 : 25); let l = j && cur ? j.elements.map(e => ({ lat:e.lat, lon:e.lon, name:e.tags.name, d:hav(cur.lat, cur.lon, e.lat, e.lon) })) : [];
         if (S.route) { l = l.map(x => { const k = routeKmTo(x.lat, x.lon); return k && k.ahead && k.off <= 1.2 ? Object.assign(x, { d:k.along }) : null; }).filter(Boolean).sort((a, b) => a.d - b.d); }
-        if (l.length) { const x = l[0]; if (S.route) { addVia({ name:'⛽ ' + x.name, lat:x.lat, lon:x.lon }); ans(`${x.name}, через ${distTxt(x.d)}. Добавил в маршрут`, '⛽'); } else go({ name:'⛽ ' + x.name, lat:x.lat, lon:x.lon }, `на заправку ${x.name}, ${distTxt(x.d)}`); return; } }
+        if (l.length) { const x = l[0]; if (S.route) { addVia({ name:'⛽ ' + x.name, lat:x.lat, lon:x.lon }); ans(`${x.name}, через ${sayKm(x.d)}. Добавил в маршрут`, '⛽'); } else go({ name:'⛽ ' + x.name, lat:x.lat, lon:x.lon }, `на заправку ${x.name}, ${sayKm(x.d)}`); return; } }
       findFuel(); return;
+    case 'find': { let l = v.kind ? await vcNear(v.kind.kinds, false) : []; if (!l.length) { try { l = (await placeSearch(v.q)).list.slice(0, 8); } catch(e) {} } if (!l.length) return ans(`Не нашёл: ${v.kind ? v.kind.name : v.q}`, '🔍'); vcList(v.kind ? v.kind.name : v.q, l); const x = l[0]; return say(`Ближе всего ${x.name}, ${sayKm(x.d != null ? x.d : x.km || 0)}`, 2); }
+    case 'via': { let x = null; if (v.kind) x = (await vcNear(v.kind.kinds, !!S.route))[0]; else x = await vcPlace(v.q); if (!x) return ans(`Не нашёл ${v.kind ? v.kind.name + ' по пути' : v.q}`, '🔍'); const p = { name:x.name, lat:+x.lat, lon:+x.lon }; if (!S.route) return go(p, 'до ' + x.name); addVia(p); return ans(`Добавил по пути: ${x.name}`, '📍'); }
+    case 'route': { const x = v.kind ? (await vcNear(v.kind.kinds, false))[0] || null : await vcPlace(v.q); if (!x) return ans(`Не нашёл ${v.q}`, '🔍'); const d = x.d != null ? x.d : x.km; return go({ name:x.name, lat:+x.lat, lon:+x.lon }, `до ${x.name}${d != null ? ', ' + sayKm(d) : ''}`); }
     case 'mark': mark(); say('Метка поставлена', 2); return;
     case 'homeSet': if (!cur) return ans('Жду GPS'); S.set.home = { name:'Дом', lat:+cur.lat.toFixed(6), lon:+cur.lon.toFixed(6) }; save(true); return ans('Запомнил это место как дом', '🏠');
     case 'home': if (!S.set.home) return ans('Дом не задан. Скажи дома: запомни дом', '🏠'); return go(Object.assign({}, S.set.home), 'домой');
+    case 'go': if (!S.route) return ans('Сначала скажи, куда едем'); if (!S.navGo) toggleGo(); return say('В путь', 2);
+    case 'over': if (!S.route) return ans('Маршрута нет'); if (S.navGo) toggleGo(); else { meFollow = false; ovwPending = true; camKick(); } return;
+    case 'next': return ans(nav && nav.dn != null ? (nav.dn < 0.05 ? `Сейчас ${nav.txt}` : `Через ${sayKm(nav.dn)} ${nav.txt}`) : S.route ? 'Прямо до финиша' : 'Маршрута нет', '🧭');
+    case 'eta': return ans(nav ? `Осталось ${sayKm(nav.left)}, приедем около ${clk(Date.now() + nav.mins * 60000)}` : 'Маршрута нет', '🏁');
+    case 'detour': { const r = S.route; if (!r || !routeCum || !cur) return ans('Маршрута нет'); if (!offId(cur, r)) return ans('Объезд работает только на встроенных картах');
+      const a = (r.along || 0) + 0.15, b = a + 1.5, pts = []; for (let i = 1; i < r.geom.length; i++) { if (routeCum[i] < a || routeCum[i-1] > b) continue; const n = Math.max(1, Math.ceil((routeCum[i] - routeCum[i-1]) / 0.06)); for (let k = 0; k < n; k++) { const f = (k + .5) / n, d = routeCum[i-1] + (routeCum[i] - routeCum[i-1]) * f; if (d >= a && d <= b) pts.push([r.geom[i-1][0] + (r.geom[i][0] - r.geom[i-1][0]) * f, r.geom[i-1][1] + (r.geom[i][1] - r.geom[i-1][1]) * f]); } }
+      const was = r.left != null ? r.left : r.km, go0 = S.navGo; avoidR = { pts, till:Date.now() + 40 * 60000 }; const ok = await fetchRoute(r, cur.lat, cur.lon, true); if (!ok) { avoidR = null; return ans('Объезда не нашёл'); }
+      S.navGo = go0; routeCum || routeProgress(cur.lat, cur.lon); const same = pts.length && pts.every(q => Core.onRoute(S.route.geom, routeCum, q[0], q[1], 0).d < 0.02); if (same) { avoidR = null; return ans('Другой дороги тут нет'); }
+      const df = S.route.km - was; return ans(`Построил объезд${df > 0.3 ? ', длиннее на ' + sayKm(df) : ''}`, '↪️'); }
+    case 'rtype': await setRType(v.v); return ans(`${RT[v.v].n} маршрут${S.route ? ', ' + sayKm(S.route.km) : ''}`, RT[v.v].i);
+    case 'tolls': S.set.tolls = v.v; save(true); if (S.route && cur) await fetchRoute(S.route, cur.lat, cur.lon); return ans(v.v === 'avoid' ? 'Еду без платных дорог' : 'Платные дороги разрешены', '💰');
     case 'routeOff': if (!S.route) return ans('Маршрута нет'); clearRoute(); return ans('Маршрут отменён', '🧭');
-    case 'range': return ans(fs.rem === null ? 'Остаток не задан. Скажи, сколько литров залил' : `Топлива на ${Math.round(fs.range)} километров, в баке около ${Math.round(fs.rem)} литров`, '⛽');
-    case 'eta': { const n = S.route && S.route._nav; return ans(n ? `Осталось ${n.left < 10 ? n.left.toFixed(1).replace('.', ',') : Math.round(n.left)} километров, приедем около ${clk(Date.now() + n.mins * 60000)}` : 'Маршрута нет', '🏁'); }
-    case 'rain': { const m = rainWorst(); return ans(m ? (m.p >= 40 ? `Дождь ${m.p} процентов через ${Math.round(m.km)} километров, около ${clk(m.t)}` : `По маршруту сухо, вероятность до ${m.p} процентов`) : `Дождь здесь: ${$('wxProb').innerText.replace(/[↑↓→]/g, '').trim()}, ${$('wxRain').innerText.trim()}`, '🌧'); }
-    case 'sun': return ans(`Закат в ${$('sunT').innerText.trim()}`, '🌅');
-    case 'mus': { const pl = musSt && musSt.playing; if (v.k === 'pause' ? pl !== false : v.k === 'play' ? !pl : true) musKey(v.k === 'pause' || v.k === 'play' ? 'toggle' : v.k); return; }
-    case 'view': if (v.to ? S.set.layout !== v.to : true) toggleLayout(); return;
-    case 'rideStop': if (S.ride) { endRide(); ans('Поездка завершена'); } else ans('Поездка не идёт'); return;
+    case 'where': { if (!cur) return ans('Жду GPS'); const at = { lat:cur.lat, lon:cur.lon }, id = offId(at); let w = null; if (id) try { w = await offCall('where', { id, at }); } catch(e) {} if (!w || (!w.road && !w.place)) return ans(`Координаты ${cur.lat.toFixed(4)}, ${cur.lon.toFixed(4)}`, '📍'); return ans([w.road && `Ты на ${w.road}`, w.place && (w.place.d < 0.7 ? w.place.name : `до ${w.place.name} ${sayKm(w.place.d)}`)].filter(Boolean).join(', '), '📍'); }
+    case 'range': return ans(fs.rem === null ? 'Остаток не задан. Скажи, сколько литров залил' : `Топлива на ${Math.round(fs.range)} км, в баке около ${Math.round(fs.rem)} л`, '⛽');
     case 'fuelAdd': if (!(v.l > 0 && v.l < 60)) return ans('Не понял, сколько литров'); S.fuel.push({ t:Date.now(), l:v.l, odo:+odo().toFixed(1), ft:S.set.fuelType, gk:S.odoKm, dv:S.dev }); save(true); renderRide(); return ans(`Записал ${String(v.l).replace('.', ',')} литров`, '⛽');
-    case 'route': { let l = []; try { l = (await placeSearch(v.q)).list; } catch(e) {} if (!l.length) return ans(`Не нашёл ${v.q}`, '🔍'); const x = l[0]; return go({ name:x.name, lat:+x.lat, lon:+x.lon }, `до ${x.name}${x.km != null ? ', ' + distTxt(x.km) : ''}`); }
+    case 'svcAsk': { const L = svcAll(), x = v.id ? L.find(i => i.id === v.id) : Core.svcTop(L); return ans(!x ? 'ТО ещё не отмечено' : x.set ? `${x.n}: ${svcTxt(x)}` : `${x.n}: не отмечено`, '🔧'); }
+    case 'svcDone': { const x = svcAll().find(i => i.id === v.id); if (!x) return; S.svc[v.id] = Object.assign({}, S.svc[v.id], { at:+odo().toFixed(1), t:Date.now(), u:Date.now() }); svcWarned = false; save(true); renderService(); return ans(`Отметил: ${x.n}, пробег ${fmtInt(odo())}`, '🔧'); }
+    case 'rideStart': if (S.ride) return ans('Поездка уже идёт'); toggleRide(); return say('Поездка началась', 2);
+    case 'rideStop': if (S.ride) { endRide(); ans('Поездка завершена'); } else ans('Поездка не идёт'); return;
+    case 'dist': return ans(`${S.ride ? `За поездку ${sayKm(S.ride.km || 0)}, за` : 'За'} сегодня ${sayKm(S.dayKm || 0)}`, '🏍');
+    case 'alt': return ans(altM == null ? 'Высоты пока нет' : `Высота ${Math.round(altM)} метров`, '⛰');
+    case 'lean': return ans(S.maxL || S.maxR ? `Максимум влево ${Math.round(S.maxL)}, вправо ${Math.round(S.maxR)} градусов` : 'Наклонов в этой поездке ещё не было', '🏍');
+    case 'trip0': askResetTrip(); return say('Подтверди сброс на экране', 2);
+    case 'rain': { const m = rainWorst(); return ans(m ? (m.p >= 40 ? `Дождь ${m.p} процентов через ${sayKm(m.km)}, около ${clk(m.t)}` : `По маршруту сухо, вероятность до ${m.p} процентов`) : `Дождь здесь: ${$('wxProb').innerText.replace(/[↑↓→]/g, '').trim()}, ${$('wxRain').innerText.trim()}`, '🌧'); }
+    case 'sun': return ans(`Закат в ${$('sunT').innerText.trim()}`, '🌅');
+    case 'zoom': miniZoom(v.d); return;
+    case 'layer': S.set.layer = v.v; save(true); applyLayer(); return ans(LAYERS[v.v].n, LAYERS[v.v].i);
+    case 'view': if (v.to ? S.set.layout !== v.to : true) toggleLayout(); return;
+    case 'mode': if ((S.mode === 'off') !== (v.v === 'off')) toggleMode(); return say(v.v === 'off' ? 'Режим офроуд' : 'Режим асфальт', 2);
+    case 'lock': setLock(true); return say('Экран заблокирован', 2);
+    case 'mus': { const pl = musSt && musSt.playing; if (v.k === 'pause' ? pl !== false : v.k === 'play' ? !pl : true) musKey(v.k === 'pause' || v.k === 'play' ? 'toggle' : v.k); return; }
+    case 'vol': S.set.sayVol = Math.max(0.2, Math.min(1, +((S.set.sayVol != null ? S.set.sayVol : 1) + v.d * 0.2).toFixed(1))); save(true); return ans(`Громкость голоса ${Math.round(S.set.sayVol * 100)} процентов`, '🔊');
+    case 'repeat': return ans(vcPrev || 'Повторять пока нечего');
+    case 'sos': vcSos(); return;
   }
 }
+let vcPrev = '';
 async function aiViaApp(said) {
   const P = window.Capacitor && nativePlugin('Sys');
   if (P && P.claudeInfo) {
@@ -4088,13 +4162,14 @@ async function aiViaApp(said) {
 async function aiMic() {
   if (aiBusy) return;
   const b = document.querySelector('.aiopen');
-  sayStop(1);
+  sayStop(1); vcPrev = lastSaid;
   let t = '';
   try { if (b) b.classList.add('on'); t = await aiListen(); } catch(e) { toast('🎤 ' + (e && e.message || e), 3000); }
   if (b) b.classList.remove('on');
   if (!t) return;
   toast('🎤 ' + t, 2500);
   const vc = Core.voiceCmd(t); if (vc && vc.c !== 'claude') { vcRun(vc); return; }
+  if (!vcOn('claude')) { toast('🎤 Не понял команду: «' + t + '»', 3000); say('Не понял команду', 2); return; }
   if (vc && vc.q) t = vc.q;
   if (!S.set.aiKey) { aiViaApp(vc && !vc.q ? null : t); return; }
   const a = await aiSend(t);
@@ -4795,6 +4870,7 @@ function openMenu() {
       ${mItem('📅', 'Отчёт за день', 'openDay(today())')}
       ${mItem('▶', 'YouTube', 'openYT()')}
       ${S.set.aiShow !== false ? mItem('🤖', 'Спросить Claude', 'openAi()') : ''}
+      ${mItem('🎤', 'Голосовые команды', 'openVoice()')}
       ${mItem('🚀', 'Тур по функциям', 'featureTour()')}
       ${MC ? mItem('🏍', 'CFMOTO', 'openCf()') : ''}
       ${mItem('↺', 'Сброс Trip A', 'askResetTrip()')}
