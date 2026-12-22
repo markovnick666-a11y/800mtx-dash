@@ -1057,7 +1057,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '22.12 · v108' + (NATIVE ? ' · Android' : '');
+const APP_VER = '22.12 · v109' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -1712,7 +1712,10 @@ function applyFix(p) {
     // после минуты стоянки (дом, гараж) требуем уйти дальше и три точки подряд: в помещении GPS сам рисует и сдвиг, и скорость
     const parked = now - moveAnchor.t > 60000, thr = parked ? Math.max(45, accuracy * 3) : accT;
     realMove = da > thr && (dopRaw != null ? dopRaw > (parked ? 2 : 1.2) : da > thr * 1.8);
-    if (parked && !RP) { parkMv = realMove ? parkMv + 1 : 0; if (realMove && parkMv < 3) realMove = false; } else parkMv = 0;
+    if (parked && !RP) {   // удаление должно расти от точки к точке; сам «прыжок» GPS в пробег не идёт
+      if (realMove && accuracy < 25 && (!parkMv || da > parkDa + 2)) { if (!parkMv) parkPt = { lat, lon }; parkMv++; parkDa = da; } else { parkMv = realMove && parkMv && da > parkDa - 3 ? parkMv : 0; realMove = false; }
+      if (parkMv < 4) realMove = false; else if (realMove) lastPt = parkPt;
+    } else parkMv = 0;
     if (realMove) {
       if (lastPt) {
         const d = hav(lastPt.lat, lastPt.lon, lat, lon);
@@ -1739,7 +1742,7 @@ function applyFix(p) {
 
 /* ====== Поездки: автостарт, журнал, GPX ====== */
 const RIDE_IDLE = 30 * 60 * 1000;           // 30 мин без движения — поездка закрыта
-let track = [], trackSavedAt = 0, gapFlag = false, moveAnchor = null, moveConfirm = 0, parkMv = 0;
+let track = [], trackSavedAt = 0, gapFlag = false, moveAnchor = null, moveConfirm = 0, parkMv = 0, parkDa = 0, parkPt = null;
 function trkKey(id) { return 'trk_' + id; }
 // Треки хранятся в IndexedDB (место не ограничено 5 МБ, как у localStorage). Текущая поездка дублируется в localStorage на случай сбоя.
 const trkCache = {};
@@ -2208,7 +2211,9 @@ function routeOverview() {
   const m = miniMap, r = S.route; ovwPending = false; if (!m || !r || !r.geom || !r.geom.length) return;
   const pts = r.geom.concat(cur ? [[cur.lat, cur.lon]] : []), la = pts.map(g => g[0]), lo = pts.map(g => g[1]);
   camFlat(false);
-  try { m.fitBounds([[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]], { padding:30, maxZoom:16, duration:600 }); } catch (e) {}
+  let pd = 30;   // в круглом виде маршрут целиком помещаем внутрь круга
+  if (document.documentElement.classList.contains('oem')) { const c = m.getContainer(), q = (document.querySelector('.oringbox').offsetWidth || 300) * 0.3, x = Math.max(10, c.clientWidth / 2 - q), y = Math.max(10, c.clientHeight / 2 - q); pd = { left:x, right:x, top:y, bottom:y }; }
+  try { m.fitBounds([[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]], { padding:pd, maxZoom:16, duration:600 }); } catch (e) {}
 }
 function renderGoBtn() {
   const b = $('goBtn'); if (!b) return;
