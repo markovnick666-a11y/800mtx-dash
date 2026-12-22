@@ -1057,7 +1057,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '22.12 · v107' + (NATIVE ? ' · Android' : '');
+const APP_VER = '22.12 · v108' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -1085,13 +1085,14 @@ if (!S.set.musMini45) { S.set.musMini = true; S.set.musMini45 = true; }
 if (!S.set.motoOff45) { S.set.moto = false; S.set.motoOff45 = true; }   // мотоцикл в Trip A пока скрыт (мешал плееру); вернуть — ⚙ «Мотоцикл в блоке Trip»
 let saveT = null;
 var save = function(now) {
-  clearTimeout(saveT);
+  if (now) { clearTimeout(saveT); saveT = null; }
   try { bkMark(now); } catch(e) {}
-  const w = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  const w = () => { saveT = null; try { localStorage.setItem(KEY, JSON.stringify(S)); }
     catch(e) { // память переполнена: переносим треки в IndexedDB и пробуем ещё раз, журнал важнее
       try { Object.keys(localStorage).filter(k => k.startsWith('trk_') && (!S.ride || k !== 'trk_' + S.ride.id)).forEach(k => { const id = +k.slice(4); try { const v = JSON.parse(localStorage.getItem(k)); trkCache[id] = v; idbPut('trk', id, v).then(() => localStorage.removeItem(k)); } catch(e3) {} });
         localStorage.setItem(KEY, JSON.stringify(S)); } catch(e2) { toast('⚠ Память телефона заполнена — журнал может не сохраниться', 4000); } } };
-  now ? w() : (saveT = setTimeout(w, 1500));
+  // уже запланированную запись не откладываем: точки GPS идут раз в секунду, и раньше запись на ходу не наступала никогда
+  if (now) w(); else if (!saveT) saveT = setTimeout(w, 3000);
   try { if (fbUser) fbPush(); } catch(e) {}   // облако: отложенный аплоад при логине
 }
 const odo = () => S.odoKm + S.odoOffset;
@@ -1703,11 +1704,15 @@ function applyFix(p) {
   let realMove = false;
   if (good) {
     const accT = Math.max(16, accuracy * 2.5);
-    if (!moveAnchor || now - moveAnchor.t > 20 * 60000) moveAnchor = { lat, lon, t:now };
+    if (!moveAnchor) moveAnchor = { lat, lon, t:now };
+    else if (now - (moveAnchor.r || moveAnchor.t) > 20 * 60000 && speedMs < 1) { moveAnchor.lat = lat; moveAnchor.lon = lon; moveAnchor.r = now; }   // долгая стоянка: раз в 20 мин уточняем точку
     const da = hav(moveAnchor.lat, moveAnchor.lon, lat, lon) * 1000;
     // едем, только если ушли от якоря дальше порога И это подтверждено: доплер-скорость > 1.2 м/с,
     // либо (когда доплера нет) ушли совсем заметно далеко
-    realMove = da > accT && (dopRaw != null ? dopRaw > 1.2 : da > accT * 1.8);
+    // после минуты стоянки (дом, гараж) требуем уйти дальше и три точки подряд: в помещении GPS сам рисует и сдвиг, и скорость
+    const parked = now - moveAnchor.t > 60000, thr = parked ? Math.max(45, accuracy * 3) : accT;
+    realMove = da > thr && (dopRaw != null ? dopRaw > (parked ? 2 : 1.2) : da > thr * 1.8);
+    if (parked && !RP) { parkMv = realMove ? parkMv + 1 : 0; if (realMove && parkMv < 3) realMove = false; } else parkMv = 0;
     if (realMove) {
       if (lastPt) {
         const d = hav(lastPt.lat, lastPt.lon, lat, lon);
@@ -1734,7 +1739,7 @@ function applyFix(p) {
 
 /* ====== Поездки: автостарт, журнал, GPX ====== */
 const RIDE_IDLE = 30 * 60 * 1000;           // 30 мин без движения — поездка закрыта
-let track = [], trackSavedAt = 0, gapFlag = false, moveAnchor = null, moveConfirm = 0;
+let track = [], trackSavedAt = 0, gapFlag = false, moveAnchor = null, moveConfirm = 0, parkMv = 0;
 function trkKey(id) { return 'trk_' + id; }
 // Треки хранятся в IndexedDB (место не ограничено 5 МБ, как у localStorage). Текущая поездка дублируется в localStorage на случай сбоя.
 const trkCache = {};
@@ -5342,7 +5347,7 @@ function applyLayout() {
 }
 function toggleLayout() { S.set.layout = S.set.layout === 'oem' ? 'classic' : 'oem'; save(true); applyLayout(); }
 /* ====== Облако: аккаунт и синхронизация (Firebase) ====== */
-let FB = null, fbUser = null, fbUnsub = null, fbPushT = null, fbPulling = false, fbLoadP = null;
+let FB = null, fbUser = null, fbUnsub = null, fbPushT = null, fbPushAt = 0, fbPulling = false, fbLoadP = null;
 const FBCFG = { apiKey:"AIzaSyBgnaLDO7bRup1nJheDuqccS0FEfoKchWg", authDomain:"mt-x-dash.firebaseapp.com", projectId:"mt-x-dash", storageBucket:"mt-x-dash.firebasestorage.app", messagingSenderId:"507318962783", appId:"1:507318962783:web:65224a393be0fa655769ea" };
 function fbLoad() {
   if (window.firebase && firebase.firestore) return Promise.resolve();
@@ -5455,9 +5460,8 @@ async function fbStartSync() {
 }
 function fbPush(now) {
   if (!fbUser || !FB || DEMO) return;
-  clearTimeout(fbPushT);
-  const w = () => { if (!fbUser || !FB || DEMO) return; FB.db.doc('users/' + fbUser.uid).set(fbPayload(), { merge:true }).then(() => { S._lastSync = Date.now(); fbStat('ok'); }).catch(() => fbStat('err')); };
-  now ? w() : (fbPushT = setTimeout(w, 4000));
+  const w = () => { fbPushT = null; fbPushAt = Date.now(); if (!fbUser || !FB || DEMO) return; FB.db.doc('users/' + fbUser.uid).set(fbPayload(), { merge:true }).then(() => { S._lastSync = Date.now(); fbStat('ok'); }).catch(() => fbStat('err')); };
+  if (now) { clearTimeout(fbPushT); w(); } else if (!fbPushT) fbPushT = setTimeout(w, Math.max(4000, 60000 - (Date.now() - fbPushAt)));   // не чаще раза в минуту, но обязательно
 }
 function fbStat(s) { const el = $('fbSyncLbl'); if (!el) return; if (s === 'ok') el.textContent = '✅ синхронизировано ' + new Date().toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' }); else if (s === 'err') el.textContent = '⚠ нет связи — синхронизируется позже'; }
 /* UI аккаунта в настройках */
