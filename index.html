@@ -748,7 +748,18 @@
   .omus .omt { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; text-transform:none; color:var(--o-txt); }
   .omus button { width:46px; height:38px; min-height:0; padding:0; border-radius:10px; background:#0d1215; border:1px solid #2b3236; color:var(--o-txt); font-size:18px; }
 
-  .obot { grid-template-columns:1fr auto auto; }
+  .obot, #app:not(.port) .obot { grid-template-columns:1fr repeat(4, auto); }
+  html.noai .obot { grid-template-columns:1fr repeat(3, auto); }
+  html.oem .ocrn { pointer-events:auto; cursor:pointer; }
+  .ocrn .orow { white-space:nowrap; flex-wrap:nowrap; }
+  #oLSos { padding:4px 14px; }
+  #mmRain { font-size:14px; padding:3px 2px 5px; cursor:pointer; text-transform:none; }
+  .logitem > button, .logitem > span > button { min-height:42px; min-width:92px; padding:8px 14px; flex:none; }
+  .logitem:has(> button), .logitem:has(> span > button) { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  /* v107: верхняя строка всегда в один ряд — раньше SOS уезжал вниз на всю ширину */
+  #app.port .top { flex-wrap:nowrap; }
+  #app.port .top > .chip { flex:0 1 auto; min-width:0; overflow:hidden; white-space:nowrap; }
+  #app.port .top > #fuelChip { flex:1 1 auto; } #app.port .top > #sosBtn, #app.port .top > #lockChip, #app.port .top > #clock { flex:none; }
   .obot button:not(:first-child) { width:64px; padding:0; }
 
 
@@ -823,13 +834,13 @@
 <div id="oemView">
   <div id="oShade"></div>
   <div class="otop">
-    <div class="olamps"><span class="oClk" id="oClock">00:00</span><span id="oLGps" class="olamp">GPS</span><span id="oLFuel" class="olamp">⛽</span><span id="oLSvc" class="olamp">🔧</span></div>
-    <div class="olamps"><span id="oLRain" class="olamp">🌧</span><span id="oLSos" class="olamp" onclick="sos()">SOS</span><span class="oBt" id="oBatt"></span></div>
+    <div class="olamps"><span class="oClk" id="oClock">00:00</span><span id="oLGps" class="olamp">GPS</span><span id="oLFuel" class="olamp" onclick="openFuel()">⛽</span><span id="oLSvc" class="olamp" onclick="openService()">🔧</span></div>
+    <div class="olamps"><span id="oLRain" class="olamp" onclick="openRain()">🌧</span><span id="oLLock" class="olamp" onclick="setLock(true)">🔒</span><span id="oLSos" class="olamp hold">SOS</span><span class="oBt" id="oBatt"></span></div>
   </div>
   <div id="oNav">
     <div class="onv1"><div class="onarr" id="oNArr">↑</div><div class="onmid"><div class="ondist" id="oNDist">—</div><div class="ontxt" id="oNTxt"></div></div>
       <div class="oneta"><div class="onetat" id="oNEta">--:--</div><div class="onleft" id="oNLeft">— км</div></div></div>
-    <div class="onbar"><i id="oNFill"></i><span id="oNFs"></span></div>
+    <div class="onbar"><i id="oNFill"></i><span id="oNFs"></span></div><div id="mmRain" onclick="openRain()" style="display:none"></div>
     <div class="onv2"><div class="onact"><button onclick="toggleGo()" id="oNGo" aria-label="Обзор маршрута">◱</button><button onclick="openFuelStops()" aria-label="Заправки по маршруту">⛽</button><button onclick="openRoute(true)" aria-label="Добавить точку">＋</button><button onclick="editRoute()" aria-label="Изменить цель">✎</button><button onclick="askClearRoute()" aria-label="Отменить маршрут">✕</button></div><div class="ondest" id="oNDest"></div></div>
   </div>
   <button id="oNoNav" onclick="openRoute()">🔍 Куда едем?</button>
@@ -840,18 +851,18 @@
       <svg viewBox="0 0 400 400" id="oArcSvg"></svg>
       <div class="onomap"><b style="font-size:30px">🗺</b><span>Карта выключена</span></div>
     </div>
-    <div class="ocrn tl"><div class="olbl">Trip A</div><div class="obig" id="oTrip">0.0<small>km</small></div>
+    <div class="ocrn tl" onclick="openLog()"><div class="olbl">Trip A</div><div class="obig" id="oTrip">0.0<small>km</small></div>
       <div class="orow"><span>макс</span><b id="oMax">0</b><span>ср</span><b id="oAvg">0</b><small>км/ч</small></div>
-      <div class="orow"><span>поездка</span><b id="oRide">—</b><span>одо</span><b id="oOdo">0</b></div></div>
-    <div class="ocrn tr"><div class="olbl">Погода</div><div class="oval" id="oWx">--°</div><div class="osub" id="oRain">—</div><div class="osub" id="oSun">—</div><div class="osub" id="oSvc2">—</div></div>
-    <div class="ocrn bl"><div class="olbl" id="oFuelLbl">Топливо</div><div class="oval" id="oFuel">—</div><div class="osub" id="oFuelL">—</div>
-      <div class="orow"><span>сегодня</span><b id="oDay">0.0</b><span>в движ.</span><b id="oMov">0:00</b></div></div>
-    <div class="ocrn br"><div class="olbl" id="oLeanLbl">Наклон</div><div class="oval" id="oLean">0°</div><div class="orow r" id="oLeanRow"><span>макс L</span><b id="oML">0°</b><span>R</span><b id="oMR">0°</b></div><div class="osub" id="oAlt">—</div></div>
+      <div class="orow"><span>поездка</span><b id="oRide">—</b></div><b id="oOdo" style="display:none"></b></div>
+    <div class="ocrn tr" onclick="openRain()"><div class="olbl">Погода</div><div class="oval" id="oWx">--°</div><div class="osub" id="oRain">—</div><div class="osub" id="oSun">—</div><div class="osub" id="oSvc2">—</div></div>
+    <div class="ocrn bl" onclick="openFuel()"><div class="olbl" id="oFuelLbl">Топливо</div><div class="oval" id="oFuel">—</div><div class="osub" id="oFuelL">—</div>
+      <div class="orow"><span>сегодня</span><b id="oDay">0.0</b></div><div class="orow"><span>в движ.</span><b id="oMov">0:00</b></div></div>
+    <div class="ocrn br" onclick="tapLean()"><div class="olbl" id="oLeanLbl">Наклон</div><div class="oval" id="oLean">0°</div><div class="orow r" id="oLeanRow"><span>макс L</span><b id="oML">0°</b><span>R</span><b id="oMR">0°</b></div><div class="osub" id="oAlt">—</div></div>
     <div class="octrl"><button onclick="centerMe()" aria-label="Отцентровать" title="Отцентровать">⌖</button><button onclick="miniZoom(1)" aria-label="Приблизить">+</button><button onclick="miniZoom(-1)" aria-label="Отдалить">−</button><button onclick="cycleLayer()" aria-label="Слой карты">🗺</button><button onclick="openYT()" aria-label="YouTube" title="YouTube">▶</button><button onclick="musToggle()" aria-label="Музыка" title="Музыка">🎵</button></div>
   </div>
   <div class="obadgerow"><div class="obadge" id="oBadge"></div></div>
   <div class="omus" id="oMus" style="display:none"><span class="omt" id="oMusT" onclick="musToggle(true)">🎵</span><button onclick="musKey('prev')" aria-label="Назад">⏮</button><button id="oMusPP" onclick="musKey('toggle')" aria-label="Пауза или play">⏸</button><button onclick="musKey('next')" aria-label="Вперёд">⏭</button></div>
-  <div class="obot"><button onclick="openMenu()">☰ Меню</button><button onclick="aiMic()" aria-label="Сказать Claude">🎤</button><button onclick="openSettings()">⚙</button></div>
+  <div class="obot"><button onclick="openMenu()">☰ Меню</button><button onclick="openLog()" aria-label="Поездки">📒</button><button onclick="findFuel()" aria-label="АЗС">⛽</button><button onclick="aiMic()" aria-label="Сказать Claude">🎤</button><button onclick="openSettings()" aria-label="Настройки">⚙</button></div>
 </div>
 <div id="splash"><video id="introVid" src="intro3.mp4" poster="intro3.jpg" muted playsinline webkit-playsinline preload="auto"></video></div>
 
@@ -1005,6 +1016,7 @@
 <div id="probe"></div>
 <div id="probe2" style="position:fixed;visibility:hidden;pointer-events:none;padding:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)) max(env(safe-area-inset-right,0px),var(--safe-area-inset-right,0px)) max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)) max(env(safe-area-inset-left,0px),var(--safe-area-inset-left,0px))"></div>
 <div id="dim"></div>
+<script src="lib/core.js"></script>
 <script>window.__alive = 1;
 
 var NERR = []; window.addEventListener('error', e => { try { NERR.push((e.message || '') + ' @' + (e.lineno || '')); if (NERR.length > 40) NERR.shift(); } catch(x) {} }); window.addEventListener('unhandledrejection', e => { try { NERR.push('promise: ' + (e.reason && (e.reason.message || e.reason)) ); if (NERR.length > 40) NERR.shift(); } catch(x) {} });
@@ -1045,7 +1057,7 @@ const $ = id => document.getElementById(id);
 const gpsTxt = { set innerText(v) { $('gpsDot').title = 'GPS ' + v; } };
 const KEY = 'dash2';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-const APP_VER = '17.12 · v106' + (NATIVE ? ' · Android' : '');
+const APP_VER = '22.12 · v107' + (NATIVE ? ' · Android' : '');
 // Первый запуск после установки (данных ещё нет): предложим вернуть их из автокопии, а пустое не сохраняем поверх
 if (NATIVE && !localStorage.getItem(KEY) && !localStorage.getItem('bkHold')) localStorage.setItem('bkHold', '1');
 const DEF = {
@@ -1059,6 +1071,16 @@ let S;
 try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); S.set = Object.assign({}, DEF.set, S.set || {}); S.stat = Object.assign({}, DEF.stat, S.stat || {}); S.ach = S.ach || {}; }
 catch(e) { S = JSON.parse(JSON.stringify(DEF)); }
 if (S.set.tank === 18.5) S.set.tank = 22.5;
+S.dev = localStorage.getItem('dashDev') || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)); try { localStorage.setItem('dashDev', S.dev); } catch(e) {}
+if (/netlify\.app/.test(S.set.mapsBase || '')) S.set.mapsBase = '';   // старый сервер карт больше не работает
+// v107: до этой версии «Симуляция» могла через облако записать тестовые заправки (дата 1970 г.) и отметку ТО в настоящие данные — убираем их
+(function () {
+  const bad = (S.fuel || []).filter(f => !(f.t > 1e12));
+  if (bad.length) { const d = bad.find(f => f.l === 17.8);
+    if (d && S.svcAt != null && Math.abs(d.odo - 4060 - S.svcAt) < 2) S.svcAt = null;
+    Core.drop(S, 'fuel', bad); S.fuel = S.fuel.filter(f => f.t > 1e12); }
+  if (!S.svc) { S.svc = {}; if (S.svcAt != null) S.svc.oil = { at:S.svcAt, km:S.set.interval || 5000, u:1 }; }
+})();
 if (!S.set.musMini45) { S.set.musMini = true; S.set.musMini45 = true; }
 if (!S.set.motoOff45) { S.set.moto = false; S.set.motoOff45 = true; }   // мотоцикл в Trip A пока скрыт (мешал плееру); вернуть — ⚙ «Мотоцикл в блоке Trip»
 let saveT = null;
@@ -1733,6 +1755,7 @@ function loadTrack(id) {
 async function loadTrackA(id) {
   const v = loadTrack(id); if (v.length) return v;
   try { const x = await idbGet('trk', id); if (x) { trkCache[id] = x; return x; } } catch(e) {}
+  try { if (fbUser && FB && !DEMO) { const d = await fbTrk(id).get(); if (d.exists) { const x = await trkUnzip(d.data().z); trkCache[id] = x; idbPut('trk', id, x).catch(() => {}); return x; } } } catch(e) {}
   return [];
 }
 // Переезд старых треков из localStorage в IndexedDB; сегодняшние и вчерашние сразу в память для карты
@@ -1797,7 +1820,7 @@ function endRide() {
   saveTrack(true);
   const end = r.lastMove;
   const marks = S.marks.filter(m => m.t >= r.start && m.t <= end + RIDE_IDLE).length;
-  if (r.km >= 0.1) {
+  if (r.km >= 0.1 && (r.moving >= 20 || r.km > 3)) {   // «поездка» без движения — это дрейф GPS на стоянке
     S.rides.push({ id:r.id, start:r.start, end, km:+r.km.toFixed(2), moving:Math.round(r.moving), maxV:Math.round(r.maxV),
       maxL:Math.round(r.maxL), maxR:Math.round(r.maxR), turns:r.turns || null, marks, trk:!DEMO && track.length > 1, gaps:r.gaps || null });
     if (S.rides.length > 3000) S.rides.shift();
@@ -1913,7 +1936,7 @@ function navZoom() {
 function followZ() { const t = navZoom(), d = t - miniZ; miniZ = Math.abs(d) <= 0.5 ? t : miniZ + Math.sign(d) * 0.5; return miniZ; }
 let miniMap = null, miniInit = false, miniZ = 16.5, miniStyleKey = '', miniReady = false;
 let trackCoords = [], trackDirty = false, fuelPts = [];
-const MAPS_BASE = () => (S.set.mapsBase || 'https://markov-800mtx-maps.netlify.app').replace(/\/+$/, '');
+const MAPS_BASE = () => (S.set.mapsBase || 'https://raw.githubusercontent.com/markovnick666-a11y/800mtx-dash/maps').replace(/\/+$/, '');
 let vecP = null;
 function loadVector() {
   if (window.maplibregl && window.pmtiles && window.basemaps) return Promise.resolve();
@@ -2307,15 +2330,30 @@ window.addEventListener('resize', () => setTimeout(() => { if (miniMap) miniMap.
 const _applyNight = applyNight;
 applyNight = function(x) { _applyNight(x); if (miniMap) applyMiniStyle(false); };
 
+/* ====== Маршруты и поиск без сети (lib/router.js в отдельном потоке) ====== */
+let offW = null, offN = 0; const offQ = {};
+function offCall(op, a, ms) {
+  return new Promise((ok, no) => { try { if (!offW) { offW = new Worker('lib/router.js'); offW.onmessage = e => { const q = offQ[e.data.n]; if (!q) return; delete offQ[e.data.n]; clearTimeout(q.t); e.data.err ? q.no(new Error(e.data.err)) : q.ok(e.data.r); };
+      offW.onerror = () => { offW = null; Object.keys(offQ).forEach(k => { offQ[k].no(new Error('поток')); delete offQ[k]; }); }; }
+    const n = ++offN; offQ[n] = { ok, no, t:setTimeout(() => { delete offQ[n]; no(new Error('долго')); }, ms || 25000) }; offW.postMessage(Object.assign({ n, op, base:baseUrl() + 'assets/graph/' }, a)); } catch(e) { no(e); } });
+}
+// Бали и Ломбок встроены в приложение, остальные острова — вместе с их офлайн-картой
+function offId(...pts) { const all = [{ id:'bali-lombok', bbox:[114.40,-8.95,116.75,-8.05] }].concat(Object.values(S.packs || {}).filter(p => p.graph && p.id !== 'bali-lombok'));
+  const r = all.find(p => pts.every(q => q && q.lon >= p.bbox[0] && q.lon <= p.bbox[2] && q.lat >= p.bbox[1] && q.lat <= p.bbox[3])); return r ? r.id : null; }
+async function offRoute(f, d, type) { const pts = [f].concat(d.via || [], [d]).map(p => ({ lat:+p.lat, lon:+p.lon })), id = offId(...pts); if (!id) return null;
+  try { return await offCall('route', { id, pts, o:{ type, off:S.mode === 'off', hdg:speedMs > 2 && meB != null ? meB : null } }); } catch(e) { return null; } }
+async function offPlaces(q) { const id = cur ? offId(cur) : 'bali-lombok'; if (!id) return []; try { return (await offCall('find', { id, q, near:cur ? { lat:cur.lat, lon:cur.lon } : null, lim:10 })).map(x => ({ name:x.name, lat:x.lat, lon:x.lon, km:cur ? x.km : null, label:(OFFK[x.kind] || 'место') + ' · без интернета' })); } catch(e) { return []; } }
+const OFFK = { place:'населённый пункт', street:'улица', fuel:'АЗС', restaurant:'ресторан', cafe:'кафе', hotel:'отель', guest_house:'гостевой дом', peak:'вершина', attraction:'достопримечательность', supermarket:'супермаркет', hospital:'больница', clinic:'клиника', beach:'пляж', bank:'банк', atm:'банкомат' };
+async function offFuel(lat, lon, km) { const id = offId({ lat, lon }); if (!id) return null; try { const l = await offCall('fuel', { id, near:{ lat, lon }, km }); return l && l.length ? { elements:l.map(x => ({ lat:x.lat, lon:x.lon, tags:{ name:x.name } })) } : null; } catch(e) { return null; } }
+setTimeout(() => { if (cur && offId(cur)) offCall('load', { id:offId(cur) }).catch(() => {}); }, 20000);   // греем граф заранее, чтобы перестроение было мгновенным
+const lim = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('долго')), ms))]);
 /* ====== Офлайн-карты: пакеты по островам ====== */
 let pmDl = null, packIndex = null;
 const PACKS_EMBED = { packs:[
   { id:'bali-lombok', name:'Бали + Ломбок', bbox:[114.40,-8.95,116.75,-8.05], maxzoom:15, size:84324603, chunks:21, chunk:4194304 },
-  { id:'sumbawa', name:'Сумбава', bbox:[116.75,-9.15,119.25,-8.05], maxzoom:14, size:6687890, chunks:2, chunk:4194304 },
-  { id:'flores-sumba', name:'Флорес + Сумба', bbox:[118.85,-10.40,123.10,-8.05], maxzoom:14, size:20541861, chunks:5, chunk:4194304 },
-  { id:'java', name:'Ява', bbox:[105.00,-8.85,114.65,-5.80], maxzoom:13, size:117913362, chunks:29, chunk:4194304 },
-  { id:'sumatra', name:'Суматра', bbox:[95.00,-6.00,106.50,6.00], maxzoom:13, size:135504510, chunks:33, chunk:4194304 },
-  { id:'sulawesi', name:'Сулавеси', bbox:[118.70,-6.20,125.30,2.00], maxzoom:13, size:35947296, chunks:9, chunk:4194304 }
+  { id:'sumbawa', name:'Сумбава', bbox:[116.75,-9.15,119.25,-8.05], maxzoom:14, size:6687890, chunks:2, chunk:4194304, graph:true },
+  { id:'flores-sumba', name:'Флорес + Сумба', bbox:[118.85,-10.40,123.10,-8.05], maxzoom:14, size:20541861, chunks:5, chunk:4194304, graph:true },
+  { id:'java', name:'Ява', bbox:[105.00,-8.85,114.65,-5.80], maxzoom:13, size:117913362, chunks:29, chunk:4194304, graph:true }
 ]};
 // Импорт пакета из файла (Файлы iPhone, Google Диск, Telegram…) — без интернета и без сервера
 async function importPackFiles(files) {
@@ -2364,7 +2402,7 @@ async function openOffline() {
   const rows = idx.packs.map(p => {
     const have = S.packs && S.packs[p.id];
     const st = pmDl && pmDl.id === p.id ? `⬇ ${Math.round(pmDl.n / p.chunks * 100)}%` : have && have.done ? '✅ скачано' : have ? `частично ${Math.round((have.got || 0) / p.chunks * 100)}%` : '';
-    return `<div class="logitem"><div><b>${esc(p.name)}</b> · ${mb(p.size)} МБ <span style="color:var(--muted)">${st}</span></div>
+    return `<div class="logitem" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b>${esc(p.name)}</b> · ${mb(p.size)} МБ <span style="color:var(--muted)">${st}</span></div>
       <span style="display:flex;gap:6px">${have && have.done ? `<button onclick="deletePack('${p.id}')">Удалить</button>` : `<button class="btn-acc" ${pmDl ? 'disabled' : ''} onclick="downloadPack('${p.id}')">Скачать</button>`}</span></div>`;
   }).join('');
   showModal(`<h3>🗺 Офлайн-карты</h3>
@@ -2372,7 +2410,7 @@ async function openOffline() {
     <p><b>Способ 1 — из файла:</b> положи файлы <b>.pmtiles</b> (папка «800mtx-maps» на компьютере) в Google Диск или Telegram «Избранное», затем нажми кнопку ниже и выбери файл в «Файлах». Можно сразу несколько.</p>
     <div class="btns" style="margin:0 0 8px"><button class="btn-acc" ${pmDl ? 'disabled' : ''} onclick="$('pmFile').click()">📂 Импорт карты из файла</button></div>
     <input type="file" id="pmFile" multiple style="display:none" onchange="importPackFiles([...this.files]); this.value=''">
-    <p><b>Способ 2 — скачать с сервера карт</b> (если он настроен в ⚙):</p>
+    <p><b>Способ 2 — скачать:</b> маршруты и поиск без интернета по Бали и Ломбоку уже встроены, для других островов они скачаются вместе с картой.</p>
     <div id="pmList">${rows}</div>
     <p id="offProg" style="margin-top:8px">${pmDl ? `Качаю ${esc(pmDl.name)}: ${pmDl.n} из ${pmDl.total}` : ''}</p>
     <div class="btns">${pmDl ? '<button onclick="pmDl.stop=true">Остановить</button>' : ''}<button onclick="closeModal()">Закрыть</button></div>
@@ -2398,8 +2436,9 @@ async function downloadPack(id) {
     const el = $('offProg'); if (el) el.innerText = `Качаю ${p.name}: ${pmDl.n} из ${pmDl.total} (${mb(Math.min(p.size, (n + 1) * p.chunk))} из ${mb(p.size)} МБ)`;
   }
   const done = !pmDl.stop && !pmDl.fail && pmDl.n === p.chunks;
+  if (done && p.graph) { try { for (const k of ['graph', 'poi']) { const r = await fetch(`${MAPS_BASE()}/maps/${id}/${k}`); if (!r.ok) throw 0; await c.put(`https://pm.local/${id}/${k}`, new Response(await r.arrayBuffer())); } S.packs[id].graph = true; } catch(e) {} }
   S.packs[id].done = done; save(true);
-  toast(done ? `🗺 ${p.name} — сохранено офлайн` : pmDl.fail ? 'Обрыв связи — нажми «Скачать» ещё раз, докачает' : 'Загрузка остановлена', 2500);
+  toast(done ? `🗺 ${p.name} — сохранено офлайн` : pmDl.fail ? 'Не скачалось: ' + (navigator.onLine === false ? 'нет интернета' : 'сервер карт не ответил') + '. Нажми ещё раз — докачает с этого места' : 'Загрузка остановлена', 2500);
   pmDl = null; delete pmAdded[id];
   if (miniMap) applyMiniStyle(true);
   if ($('pmList')) openOffline();
@@ -2428,7 +2467,7 @@ let autoFuel = { pts:[], at:0, lat:null, lon:null, busy:false };
 async function autoFuelCheck() {
   const s = fuelStats();
   if (s.range === null || s.range >= 100) { if (autoFuel.pts.length) { autoFuel.pts = []; if (Date.now() > fuelViewUntil) { fuelPts = []; refreshOverlays(true); } } return; }
-  if (!cur || autoFuel.busy || !navigator.onLine) return;
+  if (!cur || autoFuel.busy) return;
   if (S.route && S.route.fstops && S.route.fstops.length) return;   // на маршруте АЗС уже отмечены планом заправок
   const moved = autoFuel.lat === null ? 99 : hav(autoFuel.lat, autoFuel.lon, cur.lat, cur.lon);
   if (Date.now() - autoFuel.at < 10 * 60000 && moved < 5) return;
@@ -2457,7 +2496,7 @@ async function planFuelStops(force) {
   try {
     const g = r.geom.slice(bi), step = Math.max(1, Math.ceil(g.length / 150)), line = g.filter((_, i) => i % step === 0 || i === g.length - 1);
     const q = `[out:json][timeout:30];nwr["amenity"="fuel"](around:1500,${line.map(p => p[0].toFixed(5) + ',' + p[1].toFixed(5)).join(',')});out center 200;`;
-    const j = navigator.onLine === false ? null : await overpassQ(q, 20000);
+    const j = (await overpassQ(q, 20000)) || (await offFuel(cur.lat, cur.lon, 400));
     const st = ((j && j.elements) || []).map(e => { const la = e.lat || (e.center && e.center.lat), lo = e.lon || (e.center && e.center.lon), t = e.tags || {};
       const k = la && routeKmTo(la, lo); return k && k.ahead && k.off <= 1.6 ? { lat:la, lon:lo, name:t.name || t.brand || t.operator || 'АЗС', along:k.along } : null; }).filter(Boolean).sort((a, b) => a.along - b.along);
     const f = fuelStats(), full = f.avg ? fuelCap() / f.avg * 100 : rng;
@@ -2491,6 +2530,7 @@ setInterval(() => planFuelStops(false), 60000);
 
 // Overpass с таймаутом на каждое зеркало (раньше зависший сервер держал поиск минутами)
 async function overpassQ(q, ms) {
+  if (navigator.onLine === false) return null;
   const servers = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
   for (const u of servers) {
     const ac = window.AbortController ? new AbortController() : null, tm = ac && setTimeout(() => ac.abort(), ms || 9000);
@@ -2503,6 +2543,7 @@ async function overpassQ(q, ms) {
 }
 // Запасной поиск АЗС без Overpass: Photon (komoot), тоже данные OpenStreetMap
 async function photonFuel(lat, lon) {
+  const of = await offFuel(lat, lon, 25); if (of) return of;   // заправки из встроенной карты
   const out = [];
   for (const q of ['fuel', 'SPBU', 'Pertamina', 'Shell', 'BP']) {
     try { const ac = window.AbortController ? new AbortController() : null, tm = ac && setTimeout(() => ac.abort(), 7000);
@@ -2528,6 +2569,7 @@ async function findFuel() {
   const q = ahead ? `[out:json][timeout:25];nwr["amenity"="fuel"](around:1500,${ahead.line.map(p => p[0].toFixed(5) + ',' + p[1].toFixed(5)).join(',')});out center 80;`
     : `[out:json][timeout:20];nwr["amenity"="fuel"](around:20000,${cur.lat.toFixed(5)},${cur.lon.toFixed(5)});out center 60;`;
   let j = await overpassQ(q, ahead ? 14000 : 9000);
+  if (!j && ahead) j = await offFuel(cur.lat, cur.lon, 300);
   if (!j) j = await photonFuel(cur.lat, cur.lon);
   if (!j) { toast(navigator.onLine === false ? 'Нет интернета — заправки не найти' : 'Сервисы заправок не ответили, попробуй ещё раз', 3000); return; }
   try {
@@ -2565,7 +2607,7 @@ function fuelGo(i, gmaps) {
 }
 
 /* ====== Маршрут (OpenStreetMap: поиск Nominatim, дорога OSRM) ====== */
-let routeLine = null, destPin = null, routeCum = null, lastReroute = 0;
+let routeLine = null, destPin = null, routeCum = null, lastReroute = 0, offCnt = 0, reBusy = false;
 function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
 function parseCoords(q) {
   let t = q; try { t = decodeURIComponent(q.replace(/\+/g, ' ')); } catch(e) {}
@@ -2643,8 +2685,8 @@ function mergePlaces(lists, q) {
   return out.sort((a, b) => b.score - a.score).slice(0, 10);
 }
 async function placeSearch(q) {
-  const [a, b] = await Promise.all([geoNom(q).catch(() => null), geoPhoton(q).catch(() => null)]);
-  if (a === null && b === null) throw new Error('offline');
+  const no = navigator.onLine === false, [a, b] = no ? [null, null] : await Promise.all([lim(geoNom(q), 7000).catch(() => null), lim(geoPhoton(q), 7000).catch(() => null)]);
+  if (a === null && b === null) { const o = await offPlaces(q); if (o.length) return { list:o, relaxed:null }; throw new Error('offline'); }
   let list = mergePlaces([a || [], b || []], q);
   if (list.length) return { list, relaxed:null };
   for (const v of queryVariants(q)) {
@@ -2652,7 +2694,7 @@ async function placeSearch(q) {
     list = mergePlaces([c, d], q);
     if (list.length) return { list, relaxed:v };
   }
-  return { list:[], relaxed:null };
+  return { list:await offPlaces(q), relaxed:null };
 }
 function noPlaceHtml(q) {
   return `<p>«${esc(q)}» нет на карте OpenStreetMap, по которой я ищу. Самый надёжный способ: в Google Maps нажми и подержи палец на нужном месте, сверху появятся координаты (например -8.50705, 115.26290). Скопируй их и вставь сюда. Полная ссылка Google Maps из браузера тоже подойдёт.</p>`;
@@ -2682,7 +2724,7 @@ async function setRoute(dest) {
   toast('Строю маршрут…', 1200);
   const ok = await fetchRoute(dest, cur.lat, cur.lon);
   if (ok) { closeModal(); toast(`🧭 ${RT[S.route.type].i} ${Math.round(S.route.km)} км · ~${Math.round(S.route.min)} мин`, 2000); }
-  else toast('Не удалось построить маршрут', 2000);
+  else toast(navigator.onLine === false ? 'Без интернета маршрут есть только по скачанным островам и без паромов' : 'Не удалось построить маршрут', 4000);
 }
 // Маршрут для мотоцикла: Valhalla (OpenStreetMap, профиль motorcycle), запасной — OSRM.
 // Быстрый — по главным дорогам; короткий — меньше км; извилистый — без трасс, из вариантов берём с наибольшим числом поворотов на км.
@@ -2792,7 +2834,7 @@ async function vhChunks(locs, mo) {
   return [out];
 }
 async function vhCall(q) {
-  const j = await (await fetch(`${VALHALLA}?json=${encodeURIComponent(JSON.stringify(q))}`)).json();
+  const j = await (await lim(fetch(`${VALHALLA}?json=${encodeURIComponent(JSON.stringify(q))}`), 7000)).json();
   if (!j.trip) throw new Error(j.error || 'нет маршрута');
   return [j.trip].concat((j.alternates || []).map(a => a.trip).filter(Boolean)).map(t => {
     const geom = [], steps = [];
@@ -2807,7 +2849,7 @@ async function vhCall(q) {
 }
 async function osrmRoute(f, d) {
   const pts = [f].concat(d.via || [], [d]).map(p => `${p.lon},${p.lat}`).join(';');
-  const j = await (await fetch(`https://router.project-osrm.org/route/v1/driving/${pts}?overview=full&geometries=geojson&steps=true&exclude=motorway,toll&alternatives=${(d.via || []).length ? 'false' : '3'}`)).json();
+  const j = await (await lim(fetch(`https://router.project-osrm.org/route/v1/driving/${pts}?overview=full&geometries=geojson&steps=true&exclude=motorway,toll&alternatives=${(d.via || []).length ? 'false' : '3'}`), 6000)).json();
   if (!j.routes || !j.routes[0]) throw new Error(j.code || 'нет маршрута');
   return j.routes.map(rt => { const geom = rt.geometry.coordinates.map(c => [+c[1].toFixed(5), +c[0].toFixed(5)]), steps = [];
     const L = (rt.legs || []).length;
@@ -2822,8 +2864,10 @@ function pickRoute(list, type) {
   if (type === 'twisty') { const tmin = Math.min(...list.map(x => x.sec || 1e9)); return list.filter(x => x.sec <= tmin * 1.7).reduce((a, b) => b.curv > a.curv ? b : a); }
   return list[0];
 }
-async function computeRoute(f, dest, type) {
+async function computeRoute(f, dest, type, re) {
   let list = null;
+  // Без сети и при съезде с маршрута считаем на устройстве: это доли секунды
+  if (re || navigator.onLine === false) { const o = await offRoute(f, dest, type); if (o) { o.curv = curvPerKm(o.geom); return o; } if (navigator.onLine === false) return null; }
   // Платные дороги: «избегать» — никогда; «авто» — только если мотоциклам по ней можно и она экономит 10+ минут
   const tollMode = S.set.tolls === 'avoid' ? 'avoid' : 'auto';
   try {
@@ -2833,19 +2877,20 @@ async function computeRoute(f, dest, type) {
     else if (free && free.length) list = free;
     else list = null;
   } catch(e) { list = null; }
+  if (!list || !list.length) { const o = await offRoute(f, dest, type); if (o) { o.curv = curvPerKm(o.geom); return o; } }
   if (!list || !list.length) { try { list = await osrmRoute(f, dest); } catch(e) { list = null; } }
   if (!list || !list.length) return null;
   return pickRoute(list, type);
 }
-async function fetchRoute(dest, lat, lon) {
+async function fetchRoute(dest, lat, lon, re) {
   const type = rtype();
-  const rt = await computeRoute({ lat, lon }, dest, type);
+  const rt = await computeRoute({ lat, lon }, dest, type, re);
   if (!rt) return false;
   let g = rt.geom, steps = (rt.steps || []).slice(0, 400);
   if (g.length > 3000) { const k = Math.ceil(g.length / 3000); g = g.filter((_, i) => i % k === 0 || i === g.length - 1); steps = steps.map(x => Object.assign({}, x, { i:Math.min(g.length - 1, Math.round(x.i / k)) })); }
   const old = S.route, same = old && hav(old.lat, old.lon, dest.lat, dest.lon) < 0.05;
   const base = same ? (old.base || 0) + (old.gkm && old.left != null ? Math.max(0, old.gkm - old.left) : 0) : 0;   // сколько уже проехано к этой цели до перестроения
-  S.route = { name:dest.name, lat:dest.lat, lon:dest.lon, via:(dest.via || []).slice(), geom:g, steps, km:rt.km, min:rt.sec / 60, type, curv:Math.round(rt.curv || 0), src:rt.src, toll:!!rt.toll, said:{}, base, chain:same && !!(old && old.chain) };
+  S.route = { name:dest.name, lat:dest.lat, lon:dest.lon, via:(dest.via || []).slice(), geom:g, steps, km:rt.km, min:rt.sec / 60, type, curv:Math.round(rt.curv || 0), src:rt.src, toll:!!rt.toll, said:{}, rain:null, base, chain:same && !!(old && old.chain) };
   if (rt.toll) toast('💰 В маршруте платная дорога: по ней можно на мотоцикле, и она сокращает путь на 10+ мин', 3500);
   lastReroute = Date.now(); routeCum = null;
   if (!same) { S.navGo = false; ovwPending = true; meFollow = false; goFastT = 0; }
@@ -2875,34 +2920,30 @@ function drawRoute() {
 function routeProgress(lat, lon) {
   const r = S.route; if (!r || !r.geom || r.geom.length < 2) return;
   if (!routeCum) { routeCum = [0]; for (let i = 1; i < r.geom.length; i++) routeCum.push(routeCum[i-1] + hav(r.geom[i-1][0], r.geom[i-1][1], r.geom[i][0], r.geom[i][1])); }
-  let best = 1e9, bi = 0;
-  for (let i = 0; i < r.geom.length; i++) { const d = hav(lat, lon, r.geom[i][0], r.geom[i][1]); if (d < best) { best = d; bi = i; } }
-  // Прогресс только вперёд: если дорога проходит рядом сама с собой (петля, туда-обратно), не «перепрыгиваем» в конец маршрута
-  const pi = r.pi || 0;
-  if (bi > pi + 3 && routeCum[bi] - routeCum[pi] > 1.5) {
-    let fb = 1e9, fi = pi;
-    for (let i = Math.max(0, pi - 3); i < r.geom.length && routeCum[i] - routeCum[pi] < 1.5; i++) { const d = hav(lat, lon, r.geom[i][0], r.geom[i][1]); if (d < fb) { fb = d; fi = i; } }
-    if (fb < 0.12) { best = fb; bi = fi; }
-  }
-  r.pi = Math.max(pi, bi);
-  const left = routeCum[routeCum.length - 1] - routeCum[bi] + best;
+  const pr = Core.onRoute(r.geom, routeCum, lat, lon, r.pi || 0), best = pr.d, bi = pr.i;
+  r.pi = bi;
+  const left = Math.max(0, routeCum[routeCum.length - 1] - pr.along);
   const mins = r.km > 0 ? left / r.km * r.min : 0;
-  r.gkm = routeCum[routeCum.length - 1]; r.left = left;
+  r.gkm = routeCum[routeCum.length - 1]; r.left = left; r.along = pr.along;
   renderProg(r, bi, left);
   $('mmRoute').style.display = 'block'; const el = $('mmRt');
-  const ns = (r.steps || []).find(x => x.i > bi);
+  const ns = (r.steps || []).find(x => routeCum[Math.min(x.i, routeCum.length - 1)] > pr.along + 0.008);
+  const dn = ns ? Math.max(0, routeCum[Math.min(ns.i, routeCum.length - 1)] - pr.along) : null;
   if (ns) {
-    const dn = Math.max(0, routeCum[ns.i] - routeCum[bi] - best * 0.5);
     el.innerHTML = `<span class="mn"><b>${stepArrow(ns)}</b> ${distTxt(dn)} · ${esc(stepText(ns) + tollTxt(ns))}${r.toll ? ' 💰' : ''}</span><span class="lt">${left < 10 ? left.toFixed(1) : Math.round(left)} км · ${Math.round(mins)} мин</span>`;
     navSpeak(ns, dn); nextManKm = dn;
   } else { nextManKm = null; }
-  r._nav = { left, mins, arrow:ns ? stepArrow(ns) : null, dn:ns ? Math.max(0, routeCum[ns.i] - routeCum[bi] - best * 0.5) : null, txt:ns ? stepText(ns) : '' };
+  r._nav = { left, mins, arrow:ns ? stepArrow(ns) : null, dn, txt:ns ? stepText(ns) : '' };
   if (!ns) el.innerHTML = `<span class="mn">${RT[r.type] ? RT[r.type].i + ' ' : ''}${esc(r.name)}</span><span class="lt">${left < 10 ? left.toFixed(1) : Math.round(left)} км · ${Math.round(mins)} мин</span>`;
   if (r.via && r.via.length && hav(lat, lon, r.via[0].lat, r.via[0].lon) < 0.2) { const v = r.via.shift(); save(true); refreshOverlays(true); renderViaChips(); toast('📍 ' + v.name + ' — пройдена', 2000); }
   // Финиш: в 10 м от точки назначения. Если точка стоит в стороне от дороги (дом, кафе) — когда дорога по маршруту закончилась (<15 м) и до точки <50 м
   const dDest = hav(lat, lon, r.lat, r.lon), leftRoad = routeCum[routeCum.length - 1] - routeCum[bi];
-  if (dDest < 0.01 || (leftRoad < 0.015 && dDest < 0.05)) { toast('🏁 Приехали', 2500); clearRoute(); return; }
-  if (best > 0.3 && Date.now() - lastReroute > 60000) { lastReroute = Date.now(); fetchRoute(r, lat, lon); }   // ушёл с маршрута — перестраиваем
+  if (dDest < 0.01 || (leftRoad < 0.03 && dDest < 0.06)) { toast('🏁 Приехали', 2500); clearRoute(); return; }
+  // Съехал: дальше 60 м от линии три раза подряд — перестраиваем (без сети тоже)
+  const lim60 = Math.max(0.06, Math.min(0.15, (cur ? cur.acc : 20) * 2.5 / 1000));
+  offCnt = best > lim60 && speedMs > 2 ? offCnt + 1 : 0;
+  if (offCnt >= 3 && !reBusy && Date.now() - lastReroute > (offId({ lat, lon }, r) ? 8000 : 30000)) { reBusy = true; lastReroute = Date.now(); offCnt = 0; fetchRoute(r, lat, lon, true).then(ok => { if (ok) say('Маршрут перестроен', 2); }).finally(() => { reBusy = false; }); }
+  rainCheck();
 }
 // Линия прогресса: старт слева, финиш справа, ползунок — доля пройденного пути, чёрточки — точки по пути
 function renderProg(r, bi, left) {
@@ -2932,6 +2973,30 @@ function editRoute() {
   openRoute();
   setTimeout(() => { const i = $('rq'); if (i && S.route) { i.value = S.route.name; i.focus(); i.select(); } }, 160);
 }
+/* ====== Дождь по маршруту: прогноз в точках дороги на время, когда ты там будешь ====== */
+let rainBusy = false, rainFail = 0;
+const clk = t => new Date(t).toTimeString().slice(0, 5);
+async function rainCheck(force) {
+  const r = S.route; if (!r || !routeCum || r.left == null || rainBusy || DEMO || navigator.onLine === false) return;
+  if (!force && ((r.rain && Date.now() - r.rain.t < 20 * 60000) || Date.now() - rainFail < 120000)) return;
+  const P = Core.rainPoints(r.geom, routeCum, r.along || 0, r._nav ? r._nav.mins : r.min); if (!P.length) return;
+  rainBusy = true;
+  try { const d = await (await lim(fetch(`https://api.open-meteo.com/v1/forecast?latitude=${P.map(p => p.lat.toFixed(3)).join(',')}&longitude=${P.map(p => p.lon.toFixed(3)).join(',')}&hourly=precipitation_probability,precipitation&timezone=auto&forecast_days=2`), 9000)).json(), D = Array.isArray(d) ? d : [d], now = Date.now();
+    if (S.route === r) { const L = Core.rainPlan(P, D, now, 0).map(x => ({ at:(r.along || 0) + x.km, t:x.t, p:x.p, mm:x.mm })); r.rain = { t:now, L, best:Core.rainBest(P, D, now) }; save(); renderRain();
+      const m = rainWorst(); if (m && m.p >= 60 && !r.rainSaid) { r.rainSaid = true; const a = `Дождь по маршруту: ${m.p}% через ${Math.round(m.km)} километров, около ${clk(m.t)}`; toast('🌧 ' + a, 5000); if (S.set.voice) say(a, 2); } } }
+  catch(e) { rainFail = Date.now(); } rainBusy = false;
+}
+function rainWorst() { const r = S.route; if (!r || !r.rain) return null; const L = r.rain.L.map(x => Object.assign({ km:x.at - (r.along || 0) }, x)).filter(x => x.km > 0 && x.p != null); return Core.rainMax(L); }
+function rainShort() { const m = rainWorst(); return m ? (m.p >= 40 ? `${m.p}% через ${Math.round(m.km)} км · ${clk(m.t)}` : `по пути сухо, до ${m.p}%`) : ''; }
+function renderRain() { const el = $('mmRain'); if (!el) return; const m = rainWorst(); el.style.display = m ? '' : 'none'; if (m) { el.textContent = '🌧 ' + rainShort(); el.style.color = m.p >= 60 ? 'var(--rain)' : m.p >= 40 ? 'var(--warn)' : 'var(--muted)'; } }
+function openRain() {
+  const r = S.route; if (!r) { refreshWeather(true); toast('Построй маршрут — покажу дождь по пути', 2500); return; } if (!r.rain) { rainCheck(true); toast(navigator.onLine === false ? 'Для прогноза нужен интернет' : 'Загружаю прогноз по маршруту…', 2000); return; }
+  const b = r.rain.best;
+  showModal(`<h3>🌧 Дождь по маршруту</h3><p>Вероятность в каждой точке на то время, когда ты там будешь. Прогноз от ${clk(r.rain.t)}.</p>
+    ${r.rain.L.filter(x => x.at > (r.along || 0)).map(x => `<div style="display:flex;align-items:center;gap:10px;padding:5px 0;text-transform:none"><span style="width:62px">${Math.round(x.at - (r.along || 0))} км</span><span class="muted" style="width:50px">${clk(x.t)}</span><span style="flex:1;height:10px;border-radius:5px;background:var(--input);overflow:hidden"><i style="display:block;height:100%;width:${x.p || 0}%;background:${x.p >= 60 ? '#3aa0ff' : x.p >= 40 ? '#ffb300' : '#00b8a6'}"></i></span><b style="width:46px;text-align:right">${x.p == null ? '—' : x.p + '%'}</b></div>`).join('')}
+    ${b ? `<p style="color:var(--accent)">Если выехать на ${b.h} ч позже, максимум будет ${b.p}%.</p>` : ''}<div class="btns"><button onclick="closeModal();rainCheck(true)">⟳ Обновить</button><button onclick="closeModal()">Закрыть</button></div>`);
+}
+setInterval(() => { renderRain(); }, 15000);
 /* ====== Планер поездки ====== */
 function planDraft() { if (!S.plan) S.plan = { name:'', pts:[], type:rtype(), fromMe:true }; return S.plan; }
 function fmtDur(min) { min = Math.round(min); return min < 60 ? `${min} мин` : `${Math.floor(min / 60)} ч ${min % 60} мин`; }
@@ -3349,7 +3414,7 @@ async function shareMarks(onlyToday) {
   try { if (navigator.share) { await navigator.share({ text }); return; } } catch(e) { return; }
   try { await navigator.clipboard.writeText(text); toast('Скопировано'); } catch(e) { alert(text); }
 }
-function clearMarks() { if (confirm('Удалить все метки?')) { S.marks = []; save(true); renderMarks(); closeModal(); } }
+function clearMarks() { if (confirm('Удалить все метки?')) { Core.drop(S, 'marks', S.marks); S.marks = []; save(true); renderMarks(); closeModal(); } }
 function openInsta() {
   location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(S.set.shortcut || 'Insta360');
 }
@@ -3359,9 +3424,13 @@ function openInsta() {
 // Акселерометр в повороте «обманывается», а гироскоп + GPS-скорость — нет.
 let g0 = S.cal, yaw = 0, lean = 0, latG = 0, calBuf = null, motionOn = false;
 let motionN = 0;
+const GB = Core.gyroBias(), UPT = Core.upTracker(), PKL = Core.peakHold(400), PKR = Core.peakHold(400), CRD = Core.crashDetector();
 function onMotion(e) {
   if (DEMO) return;
   motionN++;
+  { const r = e.accelerationIncludingGravity; if (r && r.x !== null && S.set.crash) { const m = Math.hypot(r.x, r.y, r.z) || 1; let tl = 0;
+      if (g0) tl = Math.acos(Math.max(-1, Math.min(1, (r.x * g0[0] + r.y * g0[1] + r.z * g0[2]) * ACC_S / m))) * 180 / Math.PI;
+      const hit = CRD.feed(Date.now(), m / 9.81, (cur && Date.now() - cur.t < 5000 ? speedMs : 0) * 3.6, tl); if (hit) crashAlarm(hit); } }
   const moving = cur && Date.now() - cur.t < 3000 && speedMs > 3;
   if (!calBuf && !acBuf && (moving ? motionN % 2 : motionN % 8)) return;   // в движении ~30 Гц, на месте ~8 Гц
   const a0 = e.accelerationIncludingGravity, rr = e.rotationRate;
@@ -3369,20 +3438,25 @@ function onMotion(e) {
   const a = { x:a0.x * ACC_S, y:a0.y * ACC_S, z:a0.z * ACC_S };   // Android отдаёт вектор с обратным знаком
   if (calBuf) { calBuf.push([a.x, a.y, a.z]); }
   if (acBuf) { acBuf.push([a.x, a.y, a.z]); }
+  if (!g0 && moving) { const nu = UPT.feed([a.x, a.y, a.z], speedMs * 3.6, 0, gLong); if (nu) setCal(nu); }
   if (!g0 || leanOff) return;
   if (!rr || rr.alpha === null) return;
   // угловая скорость вокруг вертикали мотоцикла (deg/s)
-  const w = (rr.beta * g0[0] + rr.gamma * g0[1] + rr.alpha * g0[2]);
+  const w0 = (rr.beta * g0[0] + rr.gamma * g0[1] + rr.alpha * g0[2]);
+  if (!moving) GB.still(w0);
+  const w = w0 - GB.v; if (Math.abs(w) > 120) return;
   yaw = yaw * 0.8 + w * 0.2;
+  { const nu = UPT.feed([a.x, a.y, a.z], speedMs * 3.6, yaw, gLong); if (nu) { g0 = nu; S.cal = nu; S.calConv = 'ios'; } }
   const fresh = cur && Date.now() - cur.t < 3000;
   const v = fresh ? speedMs : 0;
   if (v > 3) {
-    latG = v * (yaw * Math.PI / 180) / 9.81;
-    lean = Math.atan(latG) * 180 / Math.PI * (S.set.flip ? -1 : 1);
+    const ld = Core.leanDeg(v, yaw);          // арксинус: гироскоп наклоняется вместе с мотоциклом
+    latG = Math.tan(ld * Math.PI / 180);
+    lean = lean * 0.6 + ld * (S.set.flip ? -1 : 1) * 0.4;
     countTurn(lean, v * 3.6);
     if (v > 5 && Math.abs(lean) < 65 && !leanOff) {
-      if (lean < 0 && -lean > S.maxL) { S.maxL = -lean; save(); }
-      if (lean > 0 && lean > S.maxR) { S.maxR = lean; save(); }
+      const nT = Date.now(), L0 = S.maxL, R0 = S.maxR; S.maxL = PKL.feed(lean < 0 ? -lean : 0, nT, S.maxL); S.maxR = PKR.feed(lean > 0 ? lean : 0, nT, S.maxR);
+      if (S.maxL !== L0 || S.maxR !== R0) save();
     }
   } else {
     // на месте: показываем статический крен относительно калибровки (проверка датчика / угол на подножке)
@@ -3441,17 +3515,12 @@ function autoCalTry() {
     const sd = Math.sqrt(b.reduce((s, v) => { const k = Math.hypot(...v) || 1, d = [v[0]/k - u[0], v[1]/k - u[1], v[2]/k - u[2]]; return s + d[0]*d[0] + d[1]*d[1] + d[2]*d[2]; }, 0) / b.length);
     const moving = cur && Date.now() - cur.t < 3000 && speedMs > 1.5;
     if (sd > 0.03 || moving) { if (++acTries < 40) setTimeout(autoCalTry, 8000); return; }   // трясётся или едем: попробуем позже
-    if (!g0) { setCal(u); toast('🎯 Наклон откалиброван автоматически', 2200); return; }
+    if (!g0) { setCal(u); toast('🎯 Наклон готов', 2200); return; }
     const ang = Math.acos(Math.max(-1, Math.min(1, u[0]*g0[0] + u[1]*g0[1] + u[2]*g0[2]))) * 180 / Math.PI;
-    if (ang >= 12 && $('modal').style.display !== 'flex') askCal(ang);
+    if (ang >= 12) setCal(u);   // крепление сдвинули — берём новое положение, точную ось приложение найдёт само на первой прямой
   }, 2000);
 }
 function setCal(u) { g0 = u; S.cal = u; S.calConv = 'ios'; leanOff = false; save(true); }
-function askCal(ang) {
-  showModal(`<h3>🎯 Откалибровать наклон?</h3>
-    <p>Телефон стоит иначе, чем при прошлой калибровке (разница ${Math.round(ang)}°). Похоже, крепление сдвинули. Мотоцикл может стоять на подножке.</p>
-    <div class="btns"><button class="btn-acc" onclick="closeModal();calibrate()">Да, откалибровать</button><button onclick="noLean()">Ехать без наклона</button><button onclick="closeModal()">Оставить старую</button></div>`);
-}
 function noLean() { leanOff = true; closeModal(); renderLean(); toast('Едем без наклона. Включить: нажми на блок наклона', 2600); }
 function tapLean() { if (leanOff || !g0) calibrate(); }
 
@@ -3644,42 +3713,14 @@ function fuelCap(f) { return f && f.cap ? f.cap : S.set.tank + (S.set.aux || 0);
 // «Полного бака» нет: в баке = сколько оставалось (по расходу и пробегу) + сколько залил, но не больше основного бака с доп. баками.
 // Свой расход: все литры, залитые между двумя заправками с пробегом с приборки (od), делим на пробег между ними.
 // Пробег приложения не годится: оно считает только то, что записано по GPS при включённом приложении (так выходило 9 л/100 и 313 км)
-function fuelStats() {
-  const f = S.fuel.filter(x => !x.est && (x.l > 0 || x.set != null));
-  const capMax = Math.max(S.set.tank + (S.set.aux || 0), ...f.map(x => x.l || x.set || 0), 1);
-  const odI = f.map((x, i) => x.od ? i : -1).filter(i => i >= 0);
-  let own = null;
-  if (odI.length >= 2) {
-    const b = odI[odI.length - 1];
-    for (const a of odI) {
-      if (a >= b) break;
-      const dist = f[b].odo - f[a].odo; let liters = 0;
-      for (let i = a + 1; i <= b; i++) liters += f[i].l;
-      const c = dist > 0 ? liters / dist * 100 : 0;
-      if (dist >= 100 && dist < 20000 && c >= 2 && c <= 15) { own = c; break; }
-    }
-  }
-  const avg = own || S.set.avgDef || 5;
-  let inTank = null, lastOdo = null, left = null;
-  for (const x of f) {
-    if (x.set != null) { inTank = Math.min(capMax, x.set); left = inTank; lastOdo = x.odo; continue; }   // «в баке сейчас N л» — задаёт уровень напрямую
-    const was = inTank === null ? 0 : Math.max(0, inTank - avg * Math.max(0, x.odo - lastOdo) / 100);
-    inTank = Math.min(capMax, was + x.l); left = Math.max(0, inTank - x.l); lastOdo = x.odo;
-  }
-  const last = f.length ? f[f.length - 1] : null;
-  const since = last ? odo() - last.odo : null;
-  const addL = last ? (last.set != null ? null : last.l) : null;
-  const rem = inTank === null ? null : Math.max(0, Math.min(capMax, inTank - avg * Math.max(0, odo() - lastOdo) / 100));
-  const range = rem !== null ? rem / avg * 100 : null;
-  return { avg, own, since, rem, cap:capMax, range, frac: rem !== null ? rem / capMax : null, count:f.length, add:addL, left };
-}
+function fuelStats() { return Core.fuelState(S); }   // расчёт — в lib/core.js, от одометра больше не зависит
 function cfRange() {   // запас хода из CFMOTO Ride, если читали не позже 3 ч назад
-  const d = S.cf && S.cf.data; if (!d || !cfOn() || Date.now() - S.cf.t > 3 * 3600000) return null;
+  const d = S.cf && S.cf.data; if (!d || !cfOn() || Date.now() - (S.cf.rt || 0) > 3 * 3600000) return null;
   const v = parseFloat(String(d.oil_box_percent || '').replace(/[^\d.]/g, ''));
   return v > 0 && v < 2000 ? v : null;
 }
 function renderFuel() {   // главное — свой расчёт (знает про доп. баки); CFMOTO видит только штатный бак, показываем его отдельно с пометкой
-  const s = fuelStats(), c = $('fuelChip'), cr = cfRange(), cfTag = cr !== null ? `<small style="opacity:.7;margin-left:6px">CFMOTO ${fmtInt(cr)}</small>` : '';
+  const s = fuelStats(), c = $('fuelChip'), cr = cfRange();
   if (!s.count || s.rem === null) {
     if (cr !== null) {
       const col = cr > 150 ? '#2ecc71' : cr > 70 ? '#ffb300' : '#ff3b30';
@@ -3689,7 +3730,7 @@ function renderFuel() {   // главное — свой расчёт (знае�
     c.className = 'chip fuel warn'; c.style.borderColor = ''; c.innerHTML = '<span>⛽ Отметь заправку</span>'; return;
   }
   const col = s.frac > 0.5 ? '#2ecc71' : s.frac > 0.25 ? '#ffb300' : '#ff3b30';
-  c.innerHTML = `<div class="fbar" style="width:${Math.round(s.frac * 100)}%;background:${col}"></div><span>⛽ ${fmtInt(s.range)} км · ${s.rem.toFixed(1)} л${cfTag}</span>`;
+  c.innerHTML = `<div class="fbar" style="width:${Math.round(s.frac * 100)}%;background:${col}"></div><span>⛽ ${fmtInt(s.range)} км · ${s.rem.toFixed(1)} л</span>`;
   c.style.borderColor = col;
   c.className = 'chip fuel' + (s.range <= (S.set.fuelWarnKm || 60) ? ' fuelblink' : '');
 }
@@ -3698,7 +3739,7 @@ function openFuel() {
   const hist = S.fuel.slice(-8).reverse().map(f => `${new Date(f.t).toLocaleDateString('ru-RU')} · ${f.est ? 'старая отметка без литров' : f.set != null ? 'в баке ' + f.set + ' л' : f.l + ' л'}${f.ft ? ' · ' + esc(f.ft) : ''}${f.pr ? ' · ' + fmtInt(f.pr) + '/л = ' + fmtInt(f.pr * f.l) : ''} · ${fmtInt(f.odo)} км`).join('<br>') || 'Заправок пока нет';
   showModal(`
     <h3>⛽ Заправка</h3>
-    <p>${s.rem !== null ? `В баке ~<b style="color:var(--strong)">${s.rem.toFixed(1)} л</b> (последний раз залил ${s.add} л${s.left >= 0.5 ? ', до этого оставалось ~' + s.left.toFixed(1) + ' л' : ''}) · запас хода ~<b style="color:var(--strong)">${fmtInt(s.range)} км</b>, заправиться через ~<b style="color:var(--strong)">${fmtInt(Math.max(0, s.range - (S.set.fuelWarnKm || 60)))} км</b><br>` : 'Запас хода появится после первой заправки: запиши, сколько литров залил.<br>'}${cfRange() !== null ? `CFMOTO Ride: <b style="color:var(--strong)">${fmtInt(cfRange())} км</b> — это только штатный бак, доп. баки приложение мотоцикла не знает<br>` : ''}Расход: <b style="color:var(--strong)">${s.avg.toFixed(1)} л/100 км</b> ${s.own ? '(по твоим заправкам с пробегом с приборки)' : '(из настроек ⚙. Вводи пробег с приборки при каждой заправке: после двух таких заправок посчитаю твой настоящий расход)'}</p>
+    <p>${s.rem !== null ? `В баке ~<b style="color:var(--strong)">${s.rem.toFixed(1)} л</b> (${s.add != null ? `последний раз залил ${s.add} л${s.left >= 0.5 ? ', до этого оставалось ~' + s.left.toFixed(1) + ' л' : ''}` : `остаток задан вручную: ${s.left.toFixed(1)} л`}, с тех пор ${fmtInt(s.since || 0)} км) · запас хода ~<b style="color:var(--strong)">${fmtInt(s.range)} км</b>, заправиться через ~<b style="color:var(--strong)">${fmtInt(Math.max(0, s.range - (S.set.fuelWarnKm || 60)))} км</b><br>` : 'Запас хода появится после первой заправки: запиши, сколько литров залил.<br>'}${cfRange() !== null ? `CFMOTO Ride: <b style="color:var(--strong)">${fmtInt(cfRange())} км</b> — это только штатный бак, доп. баки приложение мотоцикла не знает<br>` : ''}Расход: <b style="color:var(--strong)">${s.avg.toFixed(1)} л/100 км</b> ${s.own ? '(по твоим заправкам с пробегом с приборки)' : '(из настроек ⚙. Вводи пробег с приборки при каждой заправке: после двух таких заправок посчитаю твой настоящий расход)'}</p>
     <div class="field">Литров залил <input type="number" id="fL" inputmode="decimal" step="0.01" placeholder="0.00"></div>
     <div class="field" style="border-top:1px solid var(--border);padding-top:8px">…или задать, сколько сейчас в баке (л) <input type="number" id="fSet" inputmode="decimal" step="0.1" placeholder="например ${(S.set.tank + (S.set.aux || 0)).toFixed(0)}"></div>
     <div class="field">Топливо <select id="fType" style="background:var(--input);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:16px">${FUEL_TYPES.map(t => `<option${t === (S.set.fuelType || 'Pertamax') ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
@@ -3721,7 +3762,7 @@ function saveFuel() {
   if (hasO) setOdo(o);
   const ft = $('fType').value, pr = parseFloat(($('fPr').value || '').replace(',', '.'));
   S.set.fuelType = ft; if (pr > 0) S.set.fuelPrice = pr;
-  const e = { t:Date.now(), l, odo:+odo().toFixed(1), ft }; if (pr > 0) e.pr = pr; if (hasO) { e.od = true; e.odo = o; }
+  const e = { t:Date.now(), l, odo:+odo().toFixed(1), ft, gk:S.odoKm, dv:S.dev }; if (pr > 0) e.pr = pr; if (hasO) { e.od = true; e.odo = o; }
   S.fuel.push(e);
   save(true); closeModal(); renderRide(); toast(`Записал ${l} л${pr > 0 ? ' · ' + fmtInt(pr * l) : ''}`);
 }
@@ -3731,53 +3772,45 @@ function setTank() {
   if (!(l >= 0 && l <= cap + 1)) { toast('Введи литры в баке (0–' + cap.toFixed(0) + ')'); return; }
   let o = parseFloat($('fOdo').value); if (!(o > 0)) { const c = cfOdoNow(); if (c !== null) o = c; }
   if (o > 0 && o < 1e6) setOdo(o);
-  S.fuel.push({ t:Date.now(), set:+l.toFixed(1), odo:+odo().toFixed(1) });
+  S.fuel.push({ t:Date.now(), set:+l.toFixed(1), odo:+odo().toFixed(1), gk:S.odoKm, dv:S.dev });
   save(true); closeModal(); renderRide(); toast(`В баке: ${l.toFixed(1)} л`);
 }
-function undoFuel() { if (S.fuel.length && confirm('Удалить последнюю заправку?')) { S.fuel.pop(); save(true); closeModal(); renderRide(); } }
+function undoFuel() { if (S.fuel.length && confirm('Удалить последнюю заправку?')) { Core.drop(S, 'fuel', [S.fuel.pop()]); save(true); closeModal(); renderRide(); } }
 
 /* ====== ТО ====== */
-function svcLeft() { return S.svcAt === null ? null : S.svcAt + S.set.interval - odo(); }
-function renderService() {
-  const left = svcLeft(), c = $('svcChip');
-  c.style.display = '';     // плашка ТО видна всегда
-  if (left === null) { c.textContent = '🔧 ТО ?'; c.className = 'chip'; return; }
-  if (left < 0) { c.innerHTML = `🔧 ТО −${fmtInt(-left)}<span class="u"> км</span>`; c.className = 'chip bad'; }
-  else { c.innerHTML = `🔧 ТО ${fmtInt(left)}<span class="u"> км</span>`; c.className = 'chip' + (left <= 500 ? ' warn' : ''); }
-}
+function svcAll() { return Core.svcList(S, odo()); }
+function svcTopItem() { return Core.svcTop(svcAll()); }
+function svcLeft() { const a = svcAll().filter(x => x.lk !== null).map(x => x.lk); return a.length ? Math.min(...a) : null; }
+function svcTxt(x, short) { if (!x) return short ? 'ТО ?' : 'не отмечено'; const n = short ? x.n.split(/[ :]/)[0] : '';
+  const km = x.lk !== null ? (x.lk < 0 ? `−${fmtInt(-x.lk)} км` : `${fmtInt(x.lk)} км`) : '', dd = x.ld !== null ? (x.ld < 0 ? `−${-x.ld} дн` : `${x.ld} дн`) : '';
+  if (short) return `${n} ${x.lk !== null && (x.ld === null || x.lk < 0 || x.ld >= 30) ? km : dd}`; return [km && (x.lk < 0 ? 'просрочено на ' + km.slice(1) : 'через ' + km), dd && (x.ld < 0 ? 'просрочено на ' + dd.slice(1) : 'через ' + dd)].filter(Boolean).join(' или ') || 'не отмечено'; }
+function renderService() { const x = svcTopItem(), c = $('svcChip'); c.style.display = ''; c.textContent = '🔧 ' + svcTxt(x, true); c.className = 'chip' + (x && x.bad ? ' bad' : x && x.warn ? ' warn' : ''); }
 let svcWarned = false;
-function checkServiceAlert() {
-  const left = svcLeft();
-  if (left !== null && left <= 300 && !svcWarned) {
-    svcWarned = true;
-    banner(left < 0 ? `🔧 ТО просрочено на ${fmtInt(-left)} км` : `🔧 До ТО осталось ${fmtInt(left)} км`);
-    setTimeout(() => banner(null), 8000);
-  }
-}
+function checkServiceAlert() { const x = svcTopItem(); if (x && x.warn && !svcWarned) { svcWarned = true; banner(`🔧 ${x.n}: ${svcTxt(x)}`); setTimeout(() => banner(null), 8000); } }
 function openService() {
-  const left = svcLeft();
-  showModal(`
-    <h3>🔧 Техобслуживание</h3>
-    <p>${left === null ? 'ТО ещё не отмечено.' : left < 0 ? `Просрочено на ${fmtInt(-left)} км.` : `Следующее ТО через ${fmtInt(left)} км (на ${fmtInt(S.svcAt + S.set.interval)} км).`}</p>
-    <div class="field">Интервал, км <input type="number" id="sInt" inputmode="numeric" value="${S.set.interval}"></div>
-    <div class="field">Пробег по приборке сейчас (необязательно) <input type="number" id="sOdo" inputmode="numeric" placeholder="${fmtInt(odo())}"></div>
-    <div class="field">Последнее ТО было на, км <input type="number" id="sLast" inputmode="numeric" placeholder="${S.svcAt !== null ? fmtInt(S.svcAt) : 'например 10000'}"></div>
-    <div class="btns">
-      <button class="btn-acc" onclick="serviceDone()">ТО сделано сейчас</button>
-      <button onclick="saveInterval()">Сохранить</button>
-      <button onclick="closeModal()">Закрыть</button>
-    </div>`);
+  const L = svcAll();
+  showModal(`<h3>🔧 Техобслуживание</h3><p>Пробег сейчас ${fmtInt(odo())} км. Нажми на узел, чтобы указать, когда его делали, и поменять интервал. <b>✓</b> — интервал из руководства 800MT-X.</p>
+    <div style="display:flex;flex-direction:column;gap:6px">${L.map(x => `<div class="logitem" style="text-transform:none"><div style="flex:1;cursor:pointer" onclick="editService('${x.id}')"><b>${x.n}</b>${x.m ? ' ✓' : ''}<br><span style="font-size:12px;color:${x.bad ? 'var(--danger)' : x.warn ? 'var(--warn)' : 'var(--muted)'}">${x.set ? svcTxt(x) : 'не отмечено'} · каждые ${[x.km ? fmtInt(x.km) + ' км' : '', x.mo ? x.mo + ' мес' : ''].filter(Boolean).join(' или ')}${x.note ? ' · ' + x.note : ''}</span></div>
+      <button class="btn-acc" onclick="serviceDone('${x.id}',this)">Сделано</button></div>`).join('')}</div>
+    <div class="btns"><button onclick="closeModal()">Закрыть</button></div>`);
 }
-function saveInterval() {
-  const v = parseInt($('sInt').value); if (v > 0) S.set.interval = v;
-  const o = parseFloat($('sOdo').value); if (o > 0) setOdo(o);
-  const L = parseFloat(($('sLast') || {}).value); if (L >= 0 && $('sLast').value !== '') { S.svcAt = L; svcWarned = false; }
-  save(true); renderService(); closeModal(); toast('Сохранил');
+function editService(id) {
+  const x = svcAll().find(i => i.id === id); if (!x) return;
+  showModal(`<h3>🔧 ${x.n}</h3><p>${x.m ? 'Интервал по умолчанию взят из руководства 800MT-X.' : 'Интервал по умолчанию не из руководства — поставь свой.'} При езде по пыли, грязи и воде руководство советует сокращать интервалы вдвое.</p>
+    <div class="field">Последний раз делали на, км <input type="number" id="svA" inputmode="numeric" value="${x.at != null ? Math.round(x.at) : ''}" placeholder="например ${Math.round(odo())}"></div>
+    <div class="field">Дата <input type="date" id="svD" value="${x.t ? new Date(x.t).toLocaleDateString('sv') : ''}"></div>
+    <div class="field">Интервал, км (0 — не по пробегу) <input type="number" id="svK" inputmode="numeric" value="${x.km}"></div>
+    <div class="field">Интервал, месяцев (0 — не по времени) <input type="number" id="svM" inputmode="numeric" value="${x.mo}"></div>
+    <div class="btns"><button class="btn-acc" onclick="saveService('${id}')">Сохранить</button><button onclick="openService()">Назад</button></div>`);
 }
-function serviceDone() {
-  const v = parseInt($('sInt').value); if (v > 0) S.set.interval = v;
-  const o = parseFloat($('sOdo').value); if (o > 0) setOdo(o);
-  S.svcAt = odo(); svcWarned = false; save(true); closeModal(); renderRide(); toast('ТО отмечено');
+function saveService(id) {
+  const n = i => { const v = parseFloat($(i).value); return v >= 0 ? v : null; }, o = Object.assign({}, S.svc[id]), a = n('svA'), k = n('svK'), m = n('svM');
+  if (a !== null) o.at = a; else delete o.at; if ($('svD').value) o.t = new Date($('svD').value + 'T12:00').getTime(); else delete o.t; if (k !== null) o.km = k; if (m !== null) o.mo = m;
+  o.u = Date.now(); S.svc[id] = o; svcWarned = false; save(true); renderService(); openService();
+}
+function serviceDone(id, b) {
+  if (b && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Точно?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Сделано'; } }, 3000); return; }
+  S.svc[id] = Object.assign({}, S.svc[id], { at:+odo().toFixed(1), t:Date.now(), u:Date.now() }); svcWarned = false; save(true); renderService(); openService(); toast('Отмечено');
 }
 
 /* ====== SOS ====== */
@@ -3835,7 +3868,24 @@ function sosAutoHelp() {
     <div class="btns"><button class="btn-acc" onclick="closeModal();SOSP&&SOSP.openA11y()">Открыть настройки</button></div>`);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sosAutoRender(); });
+holdable($('oLSos'), 1500, () => sos(), () => toast('Держи SOS 1,5 секунды', 1500), 1400);
 holdable($('sosBtn'), 1500, () => sos(), () => toast('Держи SOS 1,5 секунды', 1500), 1400);
+
+/* ====== Падение: 30 секунд на отмену, потом SOS ====== */
+let crashT = null;
+function crashAlarm(h, test) {
+  if (crashT || DEMO) return; let n = test ? 10 : 30;
+  showModal(`<h3 style="color:#ff3b30;font-size:26px">🆘 ${test ? 'Проверка' : 'Похоже на падение'}</h3><p style="font-size:18px;text-transform:none">${test ? 'Так выглядит тревога. SOS не отправится.' : 'Если всё в порядке, нажми кнопку. Иначе отправлю SOS с координатами.'}</p>
+    <div id="crN" style="font-size:80px;text-align:center;line-height:1.1">${n}</div><button class="btn-acc" style="width:100%;height:110px;font-size:26px" onclick="crashCancel()">Я в порядке</button>`);
+  if (h) glog(`Падение? удар ${h.g.toFixed(1)} G, скорость ${Math.round(h.v)}, угол ${Math.round(h.tilt)}°`);
+  say(test ? 'Проверка тревоги' : 'Похоже на падение. Если всё в порядке, нажми на экран', 3);
+  crashT = setInterval(() => { n--; const el = $('crN'); if (!el) { crashShow(n); } else el.textContent = n; try { navigator.vibrate && navigator.vibrate(300); } catch(e) {}
+    if (n > 0 && n % 10 === 0) say(`Отправлю сигнал через ${n} секунд`, 3);
+    if (!test && speedMs * 3.6 > 20) { crashCancel(); return; }
+    if (n <= 0) { clearInterval(crashT); crashT = null; closeModal(); if (!test) sos(); else toast('Проверка окончена', 1500); } }, 1000);
+}
+function crashShow(n) { showModal(`<h3 style="color:#ff3b30;font-size:26px">🆘 Отправляю SOS</h3><div id="crN" style="font-size:80px;text-align:center">${n}</div><button class="btn-acc" style="width:100%;height:110px;font-size:26px" onclick="crashCancel()">Я в порядке</button>`); }
+function crashCancel() { clearInterval(crashT); crashT = null; CRD.reset(); closeModal(); toast('Отменено', 1500); }
 
 /* ====== Настройки ====== */
 function openSettings() {
@@ -3882,6 +3932,8 @@ function openSettings() {
     <div class="field">Наклон L/R перепутаны <input type="checkbox" id="cFlip" ${S.set.flip ? 'checked' : ''}></div>
     <div class="field">Спросить о завершении поездки после стоянки, мин <input type="number" id="cIdle" inputmode="numeric" value="${S.set.idleMin || 15}"></div>
     <div class="field">Кнопка SOS <input type="checkbox" id="cSos" ${S.set.sos ? 'checked' : ''}></div>
+    <div class="field">SOS при падении (удар, остановка, мотоцикл лежит) <input type="checkbox" id="cCrash" ${S.set.crash ? 'checked' : ''}></div>
+    <p style="margin:2px 0 6px">Перед отправкой 30 секунд на отмену. Работает, пока приборка открыта на экране. <button onclick="crashAlarm(null,true)">Проверить</button></p>
     <div class="field">Номер WhatsApp для SOS <input type="tel" id="cPhone" placeholder="+62…" value="${S.set.sosPhone}"></div>
     <div class="field">Разблокировка экрана <select id="cUnlock">${[['swipe', 'Свайп снизу вверх'], ['hold', 'Долгое нажатие 1,5 с'], ['both', 'Оба способа']].map(([v, t]) => `<option value="${v}"${(S.set.unlockMode || 'swipe') === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
     <div class="field" style="display:flex;justify-content:space-between;align-items:center;text-transform:none">Показывать Claude (🎤 и пункт меню) <input type="checkbox" id="cAiShow" ${S.set.aiShow !== false ? 'checked' : ''}></div>
@@ -3921,6 +3973,7 @@ function saveSettings() {
   { const im = parseInt(g('cIdle').value, 10); if (im >= 3 && im <= 29) S.set.idleMin = im; }
   S.set.sos = g('cSos').checked;
   S.set.sosPhone = g('cPhone').value.trim();
+  if (g('cCrash')) { S.set.crash = g('cCrash').checked; if (S.set.crash && !S.set.sosPhone) toast('Для SOS при падении укажи номер', 3000); }
   if (g('cAiKey')) S.set.aiKey = g('cAiKey').value.trim();
   if (g('cUnlock')) { S.set.unlockMode = g('cUnlock').value; lockLabel(); }
   if (g('cAiShow')) { S.set.aiShow = g('cAiShow').checked; applyAiShow(); }
@@ -3985,22 +4038,44 @@ async function amGo() {
   if (P && P.amPlay) { try { const r = await P.amPlay({ q }); toast(r && r.how === 'play' ? '🎵 Apple Music: ' + q : '🔍 Apple Music: поиск «' + q + '»', 2500); return; } catch(e) { toast(e && e.message || String(e), 3000); return; } }
   location.href = 'https://music.apple.com/search?term=' + encodeURIComponent(q);
 }
-async function aiViaApp() {
+// Команды, которые приборка выполняет сама — без Claude и без оплаты
+async function vcRun(v) {
+  const ans = (t, ic) => { toast((ic || '🎤') + ' ' + t, 4000); say(t, 2); }, fs = fuelStats(), go = async (d, n) => { if (!cur) return ans('Жду GPS'); say('Строю маршрут ' + n, 2); await setRoute(d); if (S.route && !S.navGo) toggleGo(); };
+  switch (v.c) {
+    case 'fuel': if (v.via || !S.route) { const j = await offFuel(cur ? cur.lat : 0, cur ? cur.lon : 0, S.route ? 80 : 25); let l = j ? j.elements.map(e => ({ lat:e.lat, lon:e.lon, name:e.tags.name, d:hav(cur.lat, cur.lon, e.lat, e.lon) })) : [];
+        if (S.route) { l = l.map(x => { const k = routeKmTo(x.lat, x.lon); return k && k.ahead && k.off <= 1.2 ? Object.assign(x, { d:k.along }) : null; }).filter(Boolean).sort((a, b) => a.d - b.d); }
+        if (l.length) { const x = l[0]; if (S.route) { addVia({ name:'⛽ ' + x.name, lat:x.lat, lon:x.lon }); ans(`${x.name}, через ${distTxt(x.d)}. Добавил в маршрут`, '⛽'); } else go({ name:'⛽ ' + x.name, lat:x.lat, lon:x.lon }, `на заправку ${x.name}, ${distTxt(x.d)}`); return; } }
+      findFuel(); return;
+    case 'mark': mark(); say('Метка поставлена', 2); return;
+    case 'homeSet': if (!cur) return ans('Жду GPS'); S.set.home = { name:'Дом', lat:+cur.lat.toFixed(6), lon:+cur.lon.toFixed(6) }; save(true); return ans('Запомнил это место как дом', '🏠');
+    case 'home': if (!S.set.home) return ans('Дом не задан. Скажи дома: запомни дом', '🏠'); return go(Object.assign({}, S.set.home), 'домой');
+    case 'routeOff': if (!S.route) return ans('Маршрута нет'); clearRoute(); return ans('Маршрут отменён', '🧭');
+    case 'range': return ans(fs.rem === null ? 'Остаток не задан. Скажи, сколько литров залил' : `Топлива на ${Math.round(fs.range)} километров, в баке около ${Math.round(fs.rem)} литров`, '⛽');
+    case 'eta': { const n = S.route && S.route._nav; return ans(n ? `Осталось ${n.left < 10 ? n.left.toFixed(1).replace('.', ',') : Math.round(n.left)} километров, приедем около ${clk(Date.now() + n.mins * 60000)}` : 'Маршрута нет', '🏁'); }
+    case 'rain': { const m = rainWorst(); return ans(m ? (m.p >= 40 ? `Дождь ${m.p} процентов через ${Math.round(m.km)} километров, около ${clk(m.t)}` : `По маршруту сухо, вероятность до ${m.p} процентов`) : `Дождь здесь: ${$('wxProb').innerText.replace(/[↑↓→]/g, '').trim()}, ${$('wxRain').innerText.trim()}`, '🌧'); }
+    case 'sun': return ans(`Закат в ${$('sunT').innerText.trim()}`, '🌅');
+    case 'mus': { const pl = musSt && musSt.playing; if (v.k === 'pause' ? pl !== false : v.k === 'play' ? !pl : true) musKey(v.k === 'pause' || v.k === 'play' ? 'toggle' : v.k); return; }
+    case 'view': if (v.to ? S.set.layout !== v.to : true) toggleLayout(); return;
+    case 'rideStop': if (S.ride) { endRide(); ans('Поездка завершена'); } else ans('Поездка не идёт'); return;
+    case 'fuelAdd': if (!(v.l > 0 && v.l < 60)) return ans('Не понял, сколько литров'); S.fuel.push({ t:Date.now(), l:v.l, odo:+odo().toFixed(1), ft:S.set.fuelType, gk:S.odoKm, dv:S.dev }); save(true); renderRide(); return ans(`Записал ${String(v.l).replace('.', ',')} литров`, '⛽');
+    case 'route': { let l = []; try { l = (await placeSearch(v.q)).list; } catch(e) {} if (!l.length) return ans(`Не нашёл ${v.q}`, '🔍'); const x = l[0]; return go({ name:x.name, lat:+x.lat, lon:+x.lon }, `до ${x.name}${x.km != null ? ', ' + distTxt(x.km) : ''}`); }
+  }
+}
+async function aiViaApp(said) {
   const P = window.Capacitor && nativePlugin('Sys');
   if (P && P.claudeInfo) {
     let inf = {}; try { inf = await P.claudeInfo(); } catch(e) {}
-    if (inf.assistant) { try { await P.assist(); return; } catch(e) {} }
+    if (inf.assistant && !said) { try { await P.assist(); return; } catch(e) {} }
     if (!inf.installed) { toast('Установи приложение Claude из Google Play — 🎤 будет работать через твою подписку', 5000); return; }
   }
-  let t = '';
-  try { t = await aiListen(); } catch(e) { toast('🎤 ' + (e && e.message || e), 3000); return; }
+  let t = said || '';
+  if (!t) { try { t = await aiListen(); } catch(e) { toast('🎤 ' + (e && e.message || e), 3000); return; } }
   if (!t) return;
   const c = aiContext(), ctx = `[Я на мотоцикле CFMOTO 800MT-X, Бали. Скорость ${c.скорость_кмч ?? '?'} км/ч${c.место ? ', координаты ' + c.место.lat + ',' + c.место.lon : ''}${c.топливо && c.топливо.запас_км_с_доп_баками ? ', запас хода ' + c.топливо.запас_км_с_доп_баками + ' км' : ''}. Ответь коротко.] `;
   if (P && P.toClaude) { try { await P.toClaude({ text: ctx + t }); return; } catch(e) { toast(e && e.message || String(e), 4000); return; } }
   location.href = 'https://claude.ai/new?q=' + encodeURIComponent(ctx + t);
 }
 async function aiMic() {
-  if (!S.set.aiKey) { aiViaApp(); return; }
   if (aiBusy) return;
   const b = document.querySelector('.aiopen');
   sayStop(1);
@@ -4009,6 +4084,9 @@ async function aiMic() {
   if (b) b.classList.remove('on');
   if (!t) return;
   toast('🎤 ' + t, 2500);
+  const vc = Core.voiceCmd(t); if (vc && vc.c !== 'claude') { vcRun(vc); return; }
+  if (vc && vc.q) t = vc.q;
+  if (!S.set.aiKey) { aiViaApp(vc && !vc.q ? null : t); return; }
   const a = await aiSend(t);
   if (a && !$('aiLog')) toast('🤖 ' + a, Math.min(20000, 4000 + a.length * 60));
 }
@@ -4042,8 +4120,10 @@ async function cfPoll() {
     S.cfInfo = { a11y:r.a11y, installed:r.installed };
     if (r.at && (!S.cf || r.at > S.cf.t)) { let d = {}; try { d = JSON.parse(r.data || '{}'); } catch(e) {}
       if (Object.keys(d).length) { const old = (S.cf && S.cf.data) || {};
-        if (old._veh && d._veh && /Напряжение|Voltage/.test(old._veh) && !/Напряжение|Voltage/.test(d._veh)) d._veh = old._veh;   // страница не успела догрузиться — оставляем прошлую полную
-        S.cf = { t:r.at, data:Object.assign({}, old, d) }; cfApplyOdo(); save(); renderFuel(); } }
+        const vOk = d._veh && /Напряжение|Voltage/.test(d._veh), pv = S.cf || {};
+        if (!vOk) delete d._veh;   // страница не догрузилась — прошлые данные остаются, но свежими не считаются
+        S.cf = { t:r.at, vt:vOk ? r.at : (pv.vt || 0), rt:d.oil_box_percent ? r.at : (pv.rt || 0), st:d._seq ? r.at : (pv.st || 0), data:Object.assign({}, old, d) };
+        cfApplyOdo(); save(); renderFuel(); } }
   } catch(e) {}
   if (S.set.cfAlarm !== false && SOSP.cfNotes) {
     try { const r = await SOSP.cfNotes({ since:S.cfNoteT || (Date.now() - 600000) }); let a = []; try { a = JSON.parse(r && r.data || '[]'); } catch(e) {}
@@ -4077,29 +4157,28 @@ function cfOpenApp() { try { if (SOSP && SOSP.cfScan) SOSP.cfScan({ ms:600000 })
     const sinceReal = (S.rides || []).filter(r => r.start > last.t).reduce((a, r) => a + (r.km || 0), 0) + (S.ride ? S.ride.km || 0 : 0);
     if (last.od && Math.abs((now - last.odo) - sinceReal) > 50) {   // пробег от заправки не сходится с пройденными поездками — заправка в старой шкале
       const since = (S.rides || []).filter(r => r.start > last.t).reduce((a, r) => a + (r.km || 0), 0) + (S.ride ? S.ride.km || 0 : 0);
-      const d = (now - since) - last.odo;
-      S.fuel.forEach(f => { if (f.od) f.odo = +(f.odo + d).toFixed(1); });
     }
     S.mig87 = S.mig88 = true; save();
   } catch (e) {}
 })();
-function cfOdoNow() {
+// Пробег с мотоцикла — только если прочитан в последние 10 минут и из того же источника, что раньше
+function cfOdoRead() {
   if (!cfOn() || S.set.cfOdo === false || !S.cf) return null;
-  const P = cfParse(S.cf.data), v = parseFloat(String(P['Пробег (ODO)'] || P['Всего по T-Box'] || '').replace(/[^\d.]/g, ''));
-  return v > 0 && v < 1e6 ? v : null;
+  const P = cfParse(S.cf.data), r = Core.tboxPick(P, S.cfOdoSrc); if (!r) return null;
+  r.t = (r.src === 'odo' ? S.cf.st : S.cf.vt) || 0; return r;
 }
+function cfOdoNow() { const r = cfOdoRead(); return r && Date.now() - r.t < 10 * 60000 ? r.v : null; }
 function cfApplyOdo() {
-  const v = cfOdoNow(); if (v === null || v < 300 || speedMs > 1) return;
-  if (!S.cf || Date.now() - S.cf.t > 10 * 60000 || S.cfOdoAt === S.cf.t) return;   // только свежее показание и один раз на каждое
-  if (S.cfOdoLast && v < S.cfOdoLast - 0.5) return;   // пробег назад не идёт — значит, прочитали не то
-  S.cfOdoAt = S.cf.t;
-  const d = v - odo();
+  const r = cfOdoRead(); if (!r || Date.now() - r.t > 10 * 60000 || S.cfOdoAt === r.t || r.v < 300 || speedMs > 1) return;
+  if (S.cfOdoLast && r.v < S.cfOdoLast - 0.5) return;   // пробег назад не идёт — значит, прочитали не то
+  S.cfOdoAt = r.t; S.cfOdoSrc = r.src;
+  S.tbLog = (S.tbLog || []).concat([{ t:r.t, v:r.v, src:r.src, gk:S.odoKm }]).slice(-40);
+  const d = r.v - odo();
   if (Math.abs(d) >= 0.5) {
-    const first = !S.cfOdoLast;
-    if (first) { if (S.svcAt) S.svcAt = +(S.svcAt + d).toFixed(1); S.fuel.forEach(f => { if (f.od) f.odo = +(f.odo + d).toFixed(1); }); S.mig87 = true; }   // первая сверка: «до ТО» и заправки сдвигаем в новую шкалу
-    setOdo(v); toast(`ODO по T-Box: ${fmtInt(v)} км`, 2500);
+    if (!S.cfOdoLast) Object.values(S.svc || {}).forEach(x => { if (x.at != null) x.at = +(x.at + d).toFixed(1); });   // первая сверка: отметки ТО переезжают в шкалу мотоцикла
+    setOdo(r.v); toast(`ODO по T-Box: ${fmtInt(r.v)} км`, 2500);
   }
-  S.cfOdoLast = v; save();
+  S.cfOdoLast = r.v; save();
 }
 let cfScanT = 0;
 async function cfScan(manual) {
@@ -4112,7 +4191,8 @@ async function cfScan(manual) {
     if (h < 1 || h > 5 || S.cfNight === night) return;
     S.cfNight = night; save(); }
   cfScanT = Date.now();
-  try { await SOSP.cfScan({ ms:16000 }); toast('CFMOTO Ride: собираю данные мотоцикла…', 2500); setTimeout(cfPoll, 17500); setTimeout(cfPoll, 22000); }
+  try { await SOSP.cfScan({ ms:16000 }); toast('CFMOTO Ride: собираю данные мотоцикла…', 2500); setTimeout(cfPoll, 17500); setTimeout(cfPoll, 22000);
+    if (manual) setTimeout(() => { if (!S.cf || !(S.cf.vt > cfScanT)) toast('CFMOTO Ride не отдал данные. Открой его: возможно, просит войти или принять новые условия', 6000); }, 23500); }
   catch(e) { if (manual) toast(String(e && e.message || e), 3000); }
 }
 function cfParse(d) {   // понятные поля из экрана CFMOTO Ride
@@ -4156,7 +4236,7 @@ function openCf() {
   const rows = ks.map(k => `<div class="logitem" style="display:flex;justify-content:space-between;gap:10px;text-transform:none"><span class="muted">${esc(k)}</span><b>${esc(d[k])}</b></div>`).join('');
   const inf = S.cfInfo || {};
   showModal(`<h3>🏍 CFMOTO Ride</h3>
-    <p class="muted" style="text-transform:none">${S.cf ? 'Обновлено ' + new Date(S.cf.t).toLocaleString('ru-RU') : 'Данных ещё нет.'} ${inf.installed === false ? '· CFMOTO Ride не установлен' : ''}${inf.a11y === false ? '· нужна служба спецвозможностей 800MT-X Dash' : ''}</p>
+    <p class="muted" style="text-transform:none">${S.cf ? 'Данные мотоцикла от ' + new Date(S.cf.vt || S.cf.t).toLocaleString('ru-RU') + (Date.now() - (S.cf.vt || S.cf.t) > 864e5 ? ' — устарели, пробег по ним не ставлю' : '') : 'Данных ещё нет.'} ${inf.installed === false ? '· CFMOTO Ride не установлен' : ''}${inf.a11y === false ? '· нужна служба спецвозможностей 800MT-X Dash' : ''}</p>
     <div class="list">${rows || '<p class="muted">Открой CFMOTO Ride с подключённым мотоциклом или нажми «Обновить сейчас».</p>'}</div>
     ${(S.cfLog || []).length ? `<div class="list" style="margin-top:6px">${S.cfLog.slice(0, 6).map(l => `<div class="logitem" style="text-transform:none">${l.kind === 'alarm' ? '🚨' : l.kind === 'fault' ? '⚠️' : 'ℹ️'} ${new Date(l.t).toLocaleString('ru-RU', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })} · ${esc(l.txt)}</div>`).join('')}</div>` : ''}
     ${[['cfOn', 'Синхронизация с T-Box (CFMOTO Ride)'], ['cfAuto', 'Обновлять автоматически ночью (раз за ночь, 01:00–06:00)'], ['cfOdo', 'Брать пробег (ODO) с мотоцикла'], ['cfAlarm', 'Тревоги и ошибки мотоцикла — на экран и голосом']].map(([k, t]) => `<div class="field" style="display:flex;justify-content:space-between;align-items:center;text-transform:none${k !== 'cfOn' && !cfOn() ? ';opacity:.4;pointer-events:none' : ''}">${t} <input type="checkbox" ${S.set[k] !== false ? 'checked' : ''} onchange="S.set.${k}=this.checked;save(true);${k === 'cfOn' ? 'openCf();renderFuel()' : ''}"></div>`).join('')}
@@ -4196,8 +4276,8 @@ function startDemo() {
   $('demoChip').style.display = '';
   // отдельные демо-данные: реальные пробег/заправки/метки не трогаем
   S = JSON.parse(JSON.stringify(DEF));
-  Object.assign(S, { started:true, odoKm:12480, dayDate:today(), dayKm:31.2, svcAt:7950,
-    fuel:[{t:1,l:17.8,full:true,odo:12010},{t:2,l:14.9,full:true,odo:12290}], set:Object.assign({}, DEF.set, { sos:true, layout:JSON.parse(backup).set.layout || 'classic', theme:JSON.parse(backup).set.theme || DEF.set.theme }) });
+  Object.assign(S, { started:true, odoKm:12480, dayDate:today(), dayKm:31.2, dev:'demo', svc:{ oil:{ at:7950 }, chain:{ at:11900 } },
+    fuel:[{t:Date.now()-9e6,gk:12010,dv:'demo',l:17.8,full:true,odo:12010},{t:Date.now()-6e6,gk:12290,dv:'demo',l:14.9,full:true,odo:12290}], set:Object.assign({}, DEF.set, { sos:true, layout:JSON.parse(backup).set.layout || 'classic', theme:JSON.parse(backup).set.theme || DEF.set.theme }) });
   const realSave = save; save = () => {};             // в демо ничего не пишем в память
   // маршрут: Убуд → Тегаллаланг → Кинтамани
   // реальная дорога Убуд → Кинтамани (OSRM, упрощённая)
@@ -4281,7 +4361,7 @@ function startDemo() {
     renderRide();
     if (t >= DUR) {
       clearInterval(iv);
-      DEMO = false; save = realSave;
+      DEMO = false; save = realSave; setTimeout(() => { try { fbPull(); } catch(e) {} }, 3000);
       S = JSON.parse(backup);
       track = []; if (miniLine) miniLine.setLatLngs([]);
       lean = 0; latG = 0; gLong = 0; speedMs = 0; cur = null; lastPt = null;
@@ -4741,9 +4821,10 @@ function openTransfer() {
     <p class="muted" style="font-size:12px">Загрузка заменит данные на этом телефоне данными из файла.</p>`);
 }
 async function bkData() {
+  const S2 = Object.assign({}, S, { set:Core.noKeys(S.set) });   // ключ Claude в копии не кладём
   let trk = {}; try { trk = await idbAll('trk'); } catch(e) {}
   Object.keys(localStorage).filter(k => k.startsWith('trk_')).forEach(k => { try { trk[k.slice(4)] = JSON.parse(localStorage.getItem(k)); } catch(e) {} });
-  return { app:'800mtx-dash', v:1, t:Date.now(), S, trk };
+  return { app:'800mtx-dash', v:1, t:Date.now(), S:S2, trk };
 }
 async function exportAll() {
   saveTrack(true); save(true);
@@ -4762,7 +4843,7 @@ function importAll(f) {
 async function doImport() {
   const d = window._imp; if (!d) return;
   try { for (const [k, v] of Object.entries(d.trk || {})) await idbPut('trk', +k, v); } catch(e) { toast('Не удалось записать треки', 2000); return; }
-  S = d.S; save(true); toast('Данные загружены, перезапускаю…', 1500); setTimeout(() => location.reload(), 1200);
+  const ak = S.set.aiKey; S = d.S; if (ak && S.set && !S.set.aiKey) S.set.aiKey = ak; save(true); toast('Данные загружены, перезапускаю…', 1500); setTimeout(() => location.reload(), 1200);
 }
 
 /* ====== Автокопии данных (Android) ======
@@ -4779,6 +4860,7 @@ function bkMark(urgent) {
   if (urgent && !bkTimer) bkTimer = setTimeout(() => { bkTimer = null; autoBackup(); }, 5000);
 }
 async function autoBackup(force) {
+  if (DEMO) return;
   if (!BK || bkBusy || DEMO) return false;
   if (localStorage.getItem('bkHold')) {
     if ((S.rides || []).length >= 2) localStorage.removeItem('bkHold');   // уже ездит с новыми данными — копируем их
@@ -5135,7 +5217,9 @@ function oemSize() {
   if (bx.offsetWidth !== sz) { bx.style.width = bx.style.height = sz + 'px'; }
   if (bx._rb !== sz) { bx._rb = sz; bx.style.setProperty('--rb', sz + 'px'); }
   // карта во весь экран под затемнением, её центр — в центре круга
-  const vr = v.getBoundingClientRect(), br = bx.getBoundingClientRect();
+  // экран приложения масштабируется (transform), поэтому размеры на экране переводим обратно в пиксели разметки
+  const V0 = v.getBoundingClientRect(), B0 = bx.getBoundingClientRect(), sk = v.offsetWidth ? V0.width / v.offsetWidth : 1;
+  const vr = { left:0, top:0, width:V0.width / sk, height:V0.height / sk }, br = { left:(B0.left - V0.left) / sk, top:(B0.top - V0.top) / sk, width:B0.width / sk, height:B0.height / sk };
   const cx = br.left - vr.left + br.width / 2, cy = br.top - vr.top + br.height / 2, R = br.width * 0.48;
   const W = Math.ceil(2 * Math.max(cx, vr.width - cx)), H = Math.ceil(2 * Math.max(cy, vr.height - cy));
   const m = $('mini');
@@ -5197,10 +5281,10 @@ function renderOem() {
   if (!document.documentElement.classList.contains('oem')) return;
   const fresh = DEMO || (Date.now() - lastFixT < 8000);
   const fs = fuelStats(), warn = S.set.fuelWarnKm || 60, low = fs.range != null && fs.range < Math.max(warn, 100);
-  const svcL = (typeof svcLeft === 'function') ? svcLeft() : null;
+  const svcI = svcTopItem();
   oCls('oLGps', 'olamp ' + (fresh && cur ? 'g' : 'a'));
   oCls('oLFuel', 'olamp' + (low ? ' a' : ''));
-  oCls('oLSvc', 'olamp' + (svcL !== null && svcL <= 500 ? ' a' : ''));
+  oCls('oLSvc', 'olamp' + (svcI && svcI.warn ? ' a' : ''));
   const rainTxt = oTxt('wxRain'), rain = /дожд|ливень|rain/i.test(rainTxt) && !/без|нет/i.test(rainTxt);
   oCls('oLRain', 'olamp' + (rain ? ' b' : ''));
   oCls('oLSos', 'olamp' + (S.set.sos ? ' rd' : '')); $('oLSos').style.display = S.set.sos ? '' : 'none';
@@ -5212,22 +5296,26 @@ function renderOem() {
   oSet('oFuel', fs.range != null ? `${fmtInt(fs.range)}<small>км</small>` : (cfRange() != null ? `${fmtInt(cfRange())}<small>км</small>` : '—'));
   oSet('oFuelL', fs.rem != null ? `${fs.rem.toFixed(1)} л${cfRange() != null ? ' · CFMOTO ' + fmtInt(cfRange()) : ''}` : (cfRange() != null ? 'CFMOTO · без доп. баков' : 'отметь заправку'));
   const w = oTxt('wxWind'); oSet('oWx', `${oTxt('wxTemp') || '--°'}${w ? '<small>' + w + '</small>' : ''}`);
-  oSet('oRain', rainTxt ? '🌧 ' + rainTxt : '—');
-  const sun = (oTxt('wxSun').match(/\d{1,2}:\d{2}/) || [''])[0]; oSet('oSun', sun ? '🌅 ' + sun : '—');
-  oSet('oSvc2', svcL !== null ? (svcL < 0 ? '🔧 ТО просрочено' : '🔧 ТО ' + fmtInt(svcL) + ' км') : '—');
+  oSet('oRain', rainShort() ? '🌧 ' + rainShort() : rainTxt ? '🌧 ' + (/\d/.test(oTxt('wxProb')) ? oTxt('wxProb') + ' · ' : '') + rainTxt.replace('🌧', '').trim() : '—');
+  const sun = (oTxt('sunT').match(/\d{1,2}:\d{2}/) || [''])[0]; oSet('oSun', sun ? '🌅 ' + sun : '—');
+  oSet('oSvc2', svcI ? '🔧 ' + esc(svcTxt(svcI, true)) : '🔧 отметь ТО');
   const lv = oTxt('leanVal').replace(/\s+/g, ''), noLean = !DEMO && !motionOn;
   const crs = meB != null && speedMs * 3.6 > 3 ? RUMB[Math.round(meB / 45) % 8] + ' ' + Math.round(meB) + '°' : null;
   if (noLean) {   // планшет без датчика наклона: высота + курс
     oSet('oLeanLbl', 'Высота'); oSet('oLean', altM != null ? `${fmtInt(altM)}<small>м</small>` : '—');
     oSet('oLeanRow', `<span>курс</span><b>${crs || '—'}</b>`); oSet('oAlt', '');
   } else {
-    oSet('oLeanLbl', 'Наклон'); oSet('oLean', /\d/.test(lv) ? lv : '0°');
+    oSet('oLeanLbl', 'Наклон'); oSet('oLean', !DEMO && leanOff ? 'выкл' : /\d/.test(lv) ? lv : '—');
     oSet('oLeanRow', `<span>макс L</span><b>${oTxt('maxL') || '0°'}</b><span>R</span><b>${oTxt('maxR') || '0°'}</b>`);
     oSet('oAlt', altM != null ? `⛰ ${fmtInt(altM)} м${crs ? ' · ' + crs : ''}` : (crs ? '🧭 ' + crs : ''));
   }
   let txt = '', red = false;
   if (low) { txt = `⛽ Заправься · ${fmtInt(fs.range)} км`; red = fs.range < 40; }
-  else if (svcL !== null && svcL <= 500) txt = svcL < 0 ? '🔧 ТО просрочено' : `🔧 ТО через ${fmtInt(svcL)} км`;
+  else if (!DEMO && lastFixT && Date.now() - lastFixT > 15000) { txt = '📡 Нет GPS'; red = true; }
+  else if ($('sunChip').style.display !== 'none') txt = $('sunChip').innerText;
+  else if ($('restTip').style.display !== 'none') txt = $('restTip').innerText;
+
+  else if (svcI && svcI.warn) txt = '🔧 ' + svcTxt(svcI, true);
   else if (DEMO) txt = 'Симуляция';
   oSet('oBadge', txt); oCls('oBadge', 'obadge' + (txt ? ' on' : '') + (red ? ' rd' : ''));
   const st = musSt || {}, mt = oTxt('musT'), ma = oTxt('musA'), mOn = !!(MC && getComputedStyle($('musBar')).display !== 'none');
@@ -5235,9 +5323,9 @@ function renderOem() {
   if (mOn) { oSet('oMusT', '🎵 ' + esc(mt) + (ma ? ' · <span style="color:var(--o-dim)">' + esc(ma) + '</span>' : '')); oSet('oMusPP', (st.playing || st.active) ? '⏸' : '▶'); }
   let prog = null;
   if (S.route && S.route.geom && S.route.geom.length > 1 && !routeCum) { const g = S.route.geom; routeCum = [0]; for (let i = 1; i < g.length; i++) routeCum.push(routeCum[i-1] + hav(g[i-1][0], g[i-1][1], g[i][0], g[i][1])); }
-  if (S.route && S.route.geom && cur && routeCum && routeCum.length === S.route.geom.length) { let bi = 0, bd = 1e9; S.route.geom.forEach((g, i) => { const d = hav(cur.lat, cur.lon, g[0], g[1]); if (d < bd) { bd = d; bi = i; } }); const T = routeCum[routeCum.length - 1]; prog = T > 0 ? routeCum[bi] / T : 0; }
+  if (S.route && routeCum && S.route.along != null) { const T = routeCum[routeCum.length - 1]; prog = T > 0 ? S.route.along / T : 0; }
   let rprog = prog;
-  if (prog == null) { const sl = svcLeft(); if (sl != null) rprog = Math.max(0, Math.min(1, 1 - sl / (S.set.interval || 6000))); }   // нет маршрута — правая шкала показывает, сколько пройдено до ТО
+  if (prog == null && svcI) rprog = Math.max(0, Math.min(1, svcI.fr));   // нет маршрута — правая шкала показывает, сколько пройдено до ТО
   oemArcs(fs.frac != null ? fs.frac : null, rprog, prog != null);
   renderOemNav();
   oSet('oClock', new Date().toTimeString().slice(0, 5));
@@ -5287,62 +5375,60 @@ async function fbInit() {
 function fbPayload() {
   const p = {
     v:1,
-    odoKm:S.odoKm||0, odoOffset:S.odoOffset||0,
+    odoKm:S.odoKm||0, odoOffset:S.odoOffset||0, svc:S.svc||{}, del:S.del||{},
     rides:S.rides||[], fuel:S.fuel||[], marks:S.marks||[],
-    stat:S.stat||{}, ach:S.ach||{}, svcAt:(S.svcAt==null?null:S.svcAt),
+    stat:S.stat||{}, ach:S.ach||{}, svcAt:(S.svc&&S.svc.oil&&S.svc.oil.at!=null?S.svc.oil.at:null),
     packs:S.packs||{}, packIndex:(S.packIndex==null?null:S.packIndex),
     tripMax:S.tripMax||0, tripMoving:S.tripMoving||0,
-    set:S.set||{}, rev:Date.now()
+    set:Core.noKeys(S.set), rev:Date.now()
   };
   return JSON.parse(JSON.stringify(p));   // убираем undefined/NaN — Firestore их не принимает
 }
 // Слияние облачных данных в локальные. Возвращает true, если что-то изменилось.
 function fbMerge(r) {
-  if (!r) return false;
-  const before = JSON.stringify([S.odoKm, S.odoOffset, S.rides, S.fuel, S.marks, S.stat, S.ach, S.svcAt, S.tripMax, S.tripMoving]);
+  if (!r || DEMO) return false;
+  const before = JSON.stringify([S.odoKm, S.odoOffset, S.rides, S.fuel, S.marks, S.stat, S.ach, S.svc, S.del, S.tripMax, S.tripMoving]);
   const fresh = !((S.rides && S.rides.length) || (S.fuel && S.fuel.length) || S.odoKm > 0);
   // пробег: берём больший суммарный
   const rTot = (r.odoKm||0) + (r.odoOffset||0), lTot = (S.odoKm||0) + (S.odoOffset||0);
-  if (rTot > lTot) { S.odoKm = r.odoKm||0; S.odoOffset = r.odoOffset||0; }
-  // поездки: объединяем по id, при совпадении берём более полную
-  if (Array.isArray(r.rides)) {
-    const m = new Map(); (S.rides||[]).forEach(x => x && m.set(x.id, x));
-    r.rides.forEach(x => { if (!x) return; const e = m.get(x.id); if (!e || (x.km||0) > (e.km||0) || (x.end||0) > (e.end||0)) m.set(x.id, x); });
-    S.rides = [...m.values()].sort((a, b) => (a.start||a.id||0) - (b.start||b.id||0));
-  }
-  // заправки: объединяем по времени t
-  if (Array.isArray(r.fuel)) {
-    const m = new Map(); (S.fuel||[]).forEach(x => x && m.set(x.t, x));
-    r.fuel.forEach(x => { if (x && !m.has(x.t)) m.set(x.t, x); });
-    S.fuel = [...m.values()].sort((a, b) => (a.t||0) - (b.t||0));
-  }
-  // метки на карте: объединяем по id/времени
-  if (Array.isArray(r.marks)) {
-    const key = x => x && (x.id != null ? x.id : x.t);
-    const m = new Map(); (S.marks||[]).forEach(x => { const k = key(x); if (k != null) m.set(k, x); });
-    r.marks.forEach(x => { const k = key(x); if (k != null && !m.has(k)) m.set(k, x); });
-    S.marks = [...m.values()];
-  }
+  if (rTot > lTot && !S.cfOdoLast) S.odoOffset = rTot - (S.odoKm||0);   // счётчик этого устройства не трогаем: по нему считается топливо
+  // списки объединяем; удалённое на одном устройстве не возвращается с другого
+  S.del = Core.mergeDel(S.del, r.del);
+  const okF = a => (a || []).filter(x => x && x.t > 1e12);
+  S.rides = Core.mergeList('rides', S.rides, r.rides, S.del); S.fuel = Core.mergeList('fuel', okF(S.fuel), okF(r.fuel), S.del); S.marks = Core.mergeList('marks', S.marks, r.marks, S.del);
+  S.svc = Core.svcMerge(S.svc, r.svc);
   // рекорды: по каждому полю берём максимум
   if (r.stat) { S.stat = S.stat || {}; for (const k in r.stat) { const v = +r.stat[k]; if (!isNaN(v) && v > (+S.stat[k] || 0)) S.stat[k] = v; } }
   // достижения: объединяем
   if (r.ach) { S.ach = S.ach || {}; for (const k in r.ach) { if (r.ach[k] && !S.ach[k]) S.ach[k] = r.ach[k]; } }
-  if (r.svcAt != null && (S.svcAt == null || r.svcAt > S.svcAt)) S.svcAt = r.svcAt;
   if ((r.tripMax||0) > (S.tripMax||0)) S.tripMax = r.tripMax;
   if ((r.tripMoving||0) > (S.tripMoving||0)) S.tripMoving = r.tripMoving;
   // настройки переносим только на «чистое» устройство (первый вход, данных ещё не было)
-  if (fresh && r.set) { S.set = Object.assign({}, S.set, r.set); try { S.set = Object.assign({}, DEF.set, S.set); } catch(e) {} }
+  if (fresh && r.set) { S.set = Object.assign({}, S.set, Core.noKeys(r.set)); try { S.set = Object.assign({}, DEF.set, S.set); } catch(e) {} }
   if (fresh && r.packs) S.packs = r.packs;
   if (fresh && r.packIndex != null) S.packIndex = r.packIndex;
-  return JSON.stringify([S.odoKm, S.odoOffset, S.rides, S.fuel, S.marks, S.stat, S.ach, S.svcAt, S.tripMax, S.tripMoving]) !== before;
+  return JSON.stringify([S.odoKm, S.odoOffset, S.rides, S.fuel, S.marks, S.stat, S.ach, S.svc, S.del, S.tripMax, S.tripMoving]) !== before;
 }
 function fbAfterSync() {
   try { renderRide(); } catch(e) {}
   try { if (document.documentElement.classList.contains('oem')) renderOem(); } catch(e) {}
   try { if ($('modal').style.display === 'flex' && /Журнал|Заправк/.test($('sheet').textContent || '')) {} } catch(e) {}
 }
+// Треки поездок — отдельными документами, сжатыми. Если правила облака это запрещают, остаётся всё как было
+const b64 = u => { let t = ''; for (let i = 0; i < u.length; i += 8192) t += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(t); };
+async function trkZip(a) { return b64(new Uint8Array(await new Response(new Blob([JSON.stringify(a)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())); }
+async function trkUnzip(z) { return JSON.parse(await new Response(new Blob([Uint8Array.from(atob(z), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); }
+const fbTrk = id => FB.db.doc('users/' + fbUser.uid).collection('tracks').doc(String(id));
+let trkBusy = false, trkDeny = false;
+async function fbTracks() {
+  if (trkBusy || trkDeny || DEMO || !fbUser || !FB || typeof CompressionStream === 'undefined') return; trkBusy = true; S.trkUp = S.trkUp || {};
+  try { for (const r of (S.rides || []).slice().reverse()) { if (!r.trk || S.trkUp[r.id] || DEMO || !fbUser) continue;
+    let a = loadTrack(r.id); if (!a.length) { try { a = await idbGet('trk', r.id) || []; } catch(e) { a = []; } } if (!a.length) continue;
+    const z = await trkZip(a); if (z.length < 9e5) await fbTrk(r.id).set({ z, n:a.length }); S.trkUp[r.id] = 1; } save(); }
+  catch(e) { if (e && e.code === 'permission-denied') trkDeny = true; } trkBusy = false; try { fbRenderAcc(); } catch(e) {}
+}
 async function fbPull() {
-  if (!fbUser || !FB) return;
+  if (!fbUser || !FB || DEMO) return;
   fbPulling = true;
   try {
     const ref = FB.db.doc('users/' + fbUser.uid);
@@ -5350,7 +5436,8 @@ async function fbPull() {
     const changed = snap && snap.exists ? fbMerge(snap.data()) : false;
     if (changed) { save(true); fbAfterSync(); }
     await ref.set(fbPayload(), { merge:true });   // засеваем/обновляем облако объединёнными данными
-    S._lastSync = Date.now(); fbStat('ok');
+    if (snap && snap.exists && ((snap.data().set || {}).aiKey !== undefined)) ref.update({ 'set.aiKey':firebase.firestore.FieldValue.delete() }).catch(() => {});   // ключ Claude в облаке не храним
+    S._lastSync = Date.now(); fbStat('ok'); setTimeout(fbTracks, 5000);
   } catch(e) { fbStat('err'); }
   finally { fbPulling = false; }
 }
@@ -5360,16 +5447,16 @@ async function fbStartSync() {
   if (fbUnsub) fbUnsub();
   try {
     fbUnsub = FB.db.doc('users/' + fbUser.uid).onSnapshot(snap => {
-      if (!snap.exists || snap.metadata.hasPendingWrites || fbPulling) return;
+      if (!snap.exists || snap.metadata.hasPendingWrites || fbPulling || DEMO) return;
       if (fbMerge(snap.data())) { save(true); fbAfterSync(); fbPush(); }
       S._lastSync = Date.now(); fbStat('ok'); try { fbRenderAcc(); } catch(e) {}
     }, () => fbStat('err'));
   } catch(e) {}
 }
 function fbPush(now) {
-  if (!fbUser || !FB) return;
+  if (!fbUser || !FB || DEMO) return;
   clearTimeout(fbPushT);
-  const w = () => { if (!fbUser || !FB) return; FB.db.doc('users/' + fbUser.uid).set(fbPayload(), { merge:true }).then(() => { S._lastSync = Date.now(); fbStat('ok'); }).catch(() => fbStat('err')); };
+  const w = () => { if (!fbUser || !FB || DEMO) return; FB.db.doc('users/' + fbUser.uid).set(fbPayload(), { merge:true }).then(() => { S._lastSync = Date.now(); fbStat('ok'); }).catch(() => fbStat('err')); };
   now ? w() : (fbPushT = setTimeout(w, 4000));
 }
 function fbStat(s) { const el = $('fbSyncLbl'); if (!el) return; if (s === 'ok') el.textContent = '✅ синхронизировано ' + new Date().toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' }); else if (s === 'err') el.textContent = '⚠ нет связи — синхронизируется позже'; }
